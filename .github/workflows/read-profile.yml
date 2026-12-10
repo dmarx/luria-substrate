@@ -1,0 +1,27 @@
+name: Read path profile
+on:
+  push:
+    branches: [prototype/read-path]
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  profile:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - run: |
+          mkdir -p read-results
+          for workload in dogfood synthetic; do
+            for format in compact interned; do
+              python -m luria_substrate.read_profile --storage "$format" --workload "$workload" --documents 512 --output "read-results/$workload-$format.json"
+            done
+          done
+      - uses: actions/upload-artifact@v4
+        with:
+          name: read-profile
+          path: read-results
