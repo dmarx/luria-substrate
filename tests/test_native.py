@@ -4,7 +4,8 @@ import unittest
 from pathlib import Path
 from uuid import uuid4
 
-from luria_substrate import Record, InvalidMutation, StaleHead, IncompatiblePlan
+from luria_substrate import (Record, InvalidMutation, StaleHead, IncompatiblePlan,
+                             AccessPath, Collection, Domain, Operator)
 from luria_substrate.graph import open_graph
 
 
@@ -211,3 +212,66 @@ class NativeTests(unittest.TestCase):
                                  {(*relations[r], r) for r in live})
                 self.assertEqual(record.facts("asserted_edge"), {relations[r] for r in live})
                 self.assertEqual(record.head, i + 2)
+
+    def test_extension_operators_observe_semantic_deltas(self):
+        # A governance operator that reports members with no outgoing edge.
+        claim, supports, title = (str(uuid4()) for _ in range(3))
+        def unsupported(key, reader):
+            (oid,) = key
+            return {key} if not reader.lookup("outgoing", (oid, supports)) else set()
+        extension = dict(
+            collections=(Collection("unsupported", 1),),
+            paths=(AccessPath("unsupported_members", "unsupported", ()),),
+            operators=(Operator("unsupported", "unsupported", ("outgoing",), unsupported,
+                                Domain("type_members", (claim,), (1,)),
+                                version="1:" + supports),),
+        )
+        with tempfile.TemporaryDirectory() as tmp:
+            path = Path(tmp) / "native.db"
+            with Record(path, **extension) as record:
+                t = tx(record)
+                t.create("type", object_id=claim)
+                t.create("predicate", object_id=supports)
+                t.create("field", object_id=title)
+                a = t.create(type_id=claim)
+                b = t.create(type_id=claim)
+                t.commit()
+                self.assertEqual(record.facts("unsupported"), {(a,), (b,)})
+                t = tx(record)
+                t.revise(a, properties={title: "new expression"})
+                stats = t.commit().operators
+                self.assertEqual(stats["unsupported"].evaluated, 0)
+                t = tx(record)
+                rid = t.relate(a, supports, b)
+                stats = t.commit().operators
+                self.assertEqual(stats["unsupported"].evaluated, 1)
+                self.assertEqual(record.facts("unsupported"), {(b,)})
+            with Record(path, **extension) as record:
+                t = tx(record)
+                t.withdraw(rid)
+                t.commit()
+                self.assertEqual(record.facts("unsupported"), {(a,), (b,)})
+            with self.assertRaises(IncompatiblePlan):
+                Record(path)
+        with self.assertRaises(InvalidMutation):
+            Record(collections=(Collection("arbitrary_base", 1),))
+
+    def test_snapshot_read_isolation(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            path = Path(tmp) / "native.db"
+            with Record(path) as reader, Record(path) as writer:
+                t = tx(writer)
+                a = t.create(code="A")
+                t.commit()
+                with reader.snapshot() as head:
+                    self.assertEqual(head, 1)
+                    t = tx(writer)
+                    t.revise(a, code="B")
+                    t.commit()
+                    self.assertEqual(reader.head, 1)
+                    self.assertEqual(reader.get(a).data["code"], "A")
+                    with reader.snapshot() as nested:
+                        self.assertEqual(nested, head)
+                    self.assertEqual(reader.resolve("A"), a)
+                self.assertEqual(reader.head, 2)
+                self.assertEqual(reader.resolve("B"), a)
