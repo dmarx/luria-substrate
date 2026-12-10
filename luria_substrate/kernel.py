@@ -2,6 +2,8 @@
 from __future__ import annotations
 
 from collections import OrderedDict
+from contextlib import contextmanager
+import os
 import hashlib
 import json
 import sqlite3
@@ -10,6 +12,7 @@ from pathlib import Path
 from typing import Callable, Iterable
 
 from .value_pool import ValuePool, SCALAR_SCHEMA
+from .read_cache import WeightedLRU
 
 Scalar = str | int
 Row = tuple[Scalar, ...]
@@ -201,6 +204,12 @@ class Store:
             raise ValueError("unknown storage format")
         self.storage = storage
         self._token_cache = None
+        self._optimize = storage == "interned" and os.environ.get("LURIA_INTERNED_CACHE") != "0"
+        self._read_depth = 0
+        self._read_epoch = None
+        self._read_tokens = WeightedLRU(4 << 20) if self._optimize else None
+        self._read_decoded = WeightedLRU(8 << 20) if self._optimize else None
+        self._fast_tokens = None
         collections, paths, operators = tuple(collections), tuple(paths), tuple(operators)
         self.collections = {c.name: c for c in collections}
         self.paths = {p.name: p for p in paths}
@@ -279,7 +288,7 @@ class Store:
             if storage != "json" and set(self._symbols) != (
                     set(self.collections) | set(self.paths) | {o.name for o in operators}):
                 raise IncompatiblePlan("physical symbol dictionary differs")
-            self._values = ValuePool(self.db) if storage == "interned" else None
+            self._values = ValuePool(self.db, optimize=self._optimize) if storage == "interned" else None
             self.db.commit()
         except BaseException:
             self.db.close()
@@ -301,7 +310,48 @@ class Store:
     def _symbol(self, name):
         return self._symbols[name] if self.storage != "json" else name
 
+    @contextmanager
+    def read_scope(self):
+        """Cache only immutable positive handles and decoded physical tuples.
+
+        An outer autocommit scope may span a Record.snapshot. A caller-owned
+        SQL transaction never uses or populates the committed cache. The
+        native snapshot contract prohibits writes inside a read scope.
+        """
+        if not self._optimize or self._read_depth or self.db.in_transaction:
+            yield
+            return
+        epoch = (self.db.total_changes, self.db.execute("PRAGMA data_version").fetchone()[0])
+        if epoch != self._read_epoch:
+            self._read_tokens.clear()
+            self._read_decoded.clear()
+            self._read_epoch = epoch
+        self._read_depth = 1
+        self._fast_tokens = self._read_tokens
+        self._values.decoded_cache = self._read_decoded
+        self._values.scalar_cache = None
+        try:
+            yield
+        finally:
+            self._fast_tokens = None
+            self._values.decoded_cache = None
+            self._read_depth = 0
+
     def _token(self, row, *, create=False):
+        if self._optimize:
+            # Preserve the existing row type contract before Python equality
+            # can alias bool and int. Scalar encoding handles surrogate pairs.
+            if not isinstance(row, tuple) or any(type(x) not in (str, int) for x in row):
+                raise TypeError("rows and keys must be tuples of strings or integers")
+            cache = self._fast_tokens
+            if cache is not None:
+                found = cache.get(row)
+                if found is not None:
+                    return found
+            token = self._values.token(row, create)
+            if cache is not None and token is not None:
+                cache.put(row, token)
+            return token
         raw = encode(row)
         if self.storage == "json":
             return raw
@@ -349,6 +399,10 @@ class Store:
         return frozenset(decode(raw) for raw in data)
 
     def facts(self, collection: str) -> frozenset[Row]:
+        with self.read_scope():
+            return self._facts(collection)
+
+    def _facts(self, collection: str) -> frozenset[Row]:
         if collection not in self.collections:
             raise KeyError(collection)
         sql = ("SELECT p.data FROM fact f JOIN tuple_pool p ON f.row=p.id WHERE f.collection=?"
@@ -356,6 +410,10 @@ class Store:
         return self._decode_rows(self.db.execute(sql, (self._symbol(collection),)))
 
     def lookup(self, path: str, key: Row = ()) -> frozenset[Row]:
+        with self.read_scope():
+            return self._lookup(path, key)
+
+    def _lookup(self, path: str, key: Row = ()) -> frozenset[Row]:
         p = self.paths[path]
         if len(key) != len(p.columns):
             raise ValueError("access key arity mismatch")
@@ -479,7 +537,11 @@ class Store:
             self._validate_row(collection, row)
             if collection in self.outputs:
                 raise ValueError("cannot author derived facts")
+        if self._read_depth:
+            raise RuntimeError("cannot write inside a read scope")
         self.db.execute("BEGIN IMMEDIATE")
+        if self._optimize:
+            self._fast_tokens = WeightedLRU(4 << 20)
         self._token_cache = OrderedDict() if self.storage != "json" else None
         if self._values is not None:
             self._values.begin()
@@ -509,6 +571,7 @@ class Store:
             raise
         finally:
             self._token_cache = None
+            self._fast_tokens = None
             if self._values is not None:
                 self._values.end()
 

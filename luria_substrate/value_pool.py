@@ -12,6 +12,8 @@ from itertools import islice
 import json
 import re
 
+from .read_cache import WeightedLRU
+
 # Atoms: arbitrary precision integer, raw UTF-8 string (surrogatepass),
 # structured string skeleton. Tuple BLOB: concatenated positive varints.
 SCALAR_SCHEMA = """
@@ -115,17 +117,24 @@ def _skeleton_parts(data):
 
 class ValuePool:
     """Append-only physical atom/tuple pools with transaction-local caches."""
-    def __init__(self, db):
+    def __init__(self, db, *, optimize=False):
         self.db = db
+        self.optimize = optimize
+        self.decoded_cache = None
+        self.scalar_cache = None
         self.write_cache = None
         self.read_cache = None
 
     def begin(self):
         self.write_cache = OrderedDict()
         self.read_cache = OrderedDict()
+        if self.optimize:
+            self.decoded_cache = WeightedLRU(8 << 20)
+            self.scalar_cache = WeightedLRU(4 << 20)
 
     def end(self):
         self.write_cache = self.read_cache = None
+        self.decoded_cache = self.scalar_cache = None
 
     @staticmethod
     def _remember(cache, key, value):
@@ -157,6 +166,19 @@ class ValuePool:
         return self._remember(cache, key, aid)
 
     def scalar(self, value, create):
+        if type(value) not in (int, str):
+            raise TypeError("unsupported scalar")
+        cache = self.scalar_cache
+        if cache is not None:
+            found = cache.get(value)
+            if found is not None:
+                return found
+        aid = self._scalar(value, create)
+        if cache is not None and aid is not None:
+            cache.put(value, aid)
+        return aid
+
+    def _scalar(self, value, create):
         if type(value) is int:
             return self._atom(0, str(value).encode("ascii"), create)
         if type(value) is not str:
@@ -241,6 +263,24 @@ class ValuePool:
             yield from self._decode_batch(batch)
 
     def _decode_batch(self, batch):
+        cache = self.decoded_cache
+        if cache is None:
+            return self._decode_uncached(batch)
+        result = {}
+        missing = []
+        for packed in dict.fromkeys(batch):
+            found = cache.get(packed)
+            if found is None:
+                missing.append(packed)
+            else:
+                result[packed] = found
+        for packed, row in zip(missing, self._decode_uncached(missing)):
+            result[packed] = cache.put(packed, row)
+        return [result[packed] for packed in batch]
+
+    def _decode_uncached(self, batch):
+        if not batch:
+            return []
         tuples = tuple(tuple(handles(data)) for data in batch)
         atoms = self._atoms(aid for ids in tuples for aid in ids)
         skeletons = {aid: tuple(_skeleton_parts(raw)) for aid, (kind, raw) in atoms.items() if kind == 2}
