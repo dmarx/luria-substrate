@@ -403,6 +403,7 @@ def main(argv=None):
     parser.add_argument("--namespace", required=True)
     parser.add_argument("--source-ref", required=True, help="caller-supplied source revision label")
     parser.add_argument("--code", action="append", required=True)
+    parser.add_argument("--storage", choices=("json", "compact"), default="json")
     args = parser.parse_args(argv)
     dest = args.database.absolute()
     def check():
@@ -412,7 +413,7 @@ def main(argv=None):
     start = perf_counter()
     sample = read_sample(args.project, namespace=args.namespace, source_ref=args.source_ref, codes=args.code)
     read_seconds = perf_counter() - start
-    with RealizationRecord() as record:
+    with RealizationRecord(storage=args.storage) as record:
         report = import_sample(record, sample)
         with tempfile.TemporaryDirectory(prefix=".native-import-", dir=dest.parent) as tmp:
             candidate = Path(tmp) / "record.db"
@@ -425,6 +426,7 @@ def main(argv=None):
                 db.close()
             check()
             os.link(candidate, dest)
+        report["storage"] = args.storage
         report["database_bytes"] = dest.stat().st_size
         report["seconds"]["read_source"] = read_seconds
         print(json.dumps(report, indent=2))

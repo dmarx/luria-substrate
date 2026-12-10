@@ -17,7 +17,7 @@ import tempfile
 from time import perf_counter
 import zlib
 
-from .kernel import decode, encode
+from .kernel import decode, encode, physical_manifest
 
 
 # Column roles: symbol, tuple/key, and (for commits) plain values.
@@ -302,8 +302,11 @@ def investigate(path, *, variants=VARIANTS):
             original.backup(src)
             original.rollback()
             src.execute("VACUUM")
-            report = {"input": path.name, "physical": before,
-                      "logical": _logical_profile(src),
+            storage, _ = physical_manifest(src)
+            if storage == "compact" and variants:
+                raise ValueError("compact databases require --profile-only; static experiments start from JSON storage")
+            report = {"input": path.name, "storage": storage, "physical": before,
+                      "logical": _logical_profile(src) if storage == "json" else None,
                       "vacuumed_baseline": page_profile(src), "variants": {}}
             report["input_file_bytes"] = path.stat().st_size
             report["input_wal_bytes"] = (Path(str(path)+"-wal").stat().st_size

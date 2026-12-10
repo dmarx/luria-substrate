@@ -6,6 +6,7 @@ import json
 from pathlib import Path
 import random
 import tempfile
+from time import perf_counter
 from uuid import NAMESPACE_URL, uuid5
 
 from .journal import Journal
@@ -14,7 +15,7 @@ from .text import Placement
 from .storage_probe import investigate
 
 
-def synthetic(path, documents, words=480):
+def synthetic(path, documents, words=480, *, storage="json", metrics=None):
     """Nonidentical prose-like bodies, duplicated metadata, graph, edits.
 
     Fixed seed and explicit IDs; text is sampled from a finite vocabulary
@@ -27,7 +28,11 @@ def synthetic(path, documents, words=480):
     def id(*parts):
         return str(uuid5(NAMESPACE_URL, "luria-storage-fixture/" + "/".join(map(str, parts))))
     total = 0
-    with RealizationRecord(path) as r:
+    with RealizationRecord(path, storage=storage) as r:
+        if metrics is not None:
+            r._store.db.execute("PRAGMA wal_autocheckpoint=0")
+            r._store.db.execute("PRAGMA wal_checkpoint(TRUNCATE)")
+        start = perf_counter()
         tx = r.transaction(actor="benchmark", reason="synthetic document graph")
         typ = tx.define_type(object_id=id("type"), code="DOC")
         field = tx.define_field("json", object_id=id("field"))
@@ -52,11 +57,26 @@ def synthetic(path, documents, words=480):
             tx.relate(ids[i], predicate, ids[i-1], object_id=id("edge", i, 0))
             if i >= 3:
                 tx.relate(ids[i], predicate, ids[i-3], object_id=id("edge", i, 1))
+        staged = perf_counter()
         tx.commit(strict=True)
+        if metrics is not None:
+            metrics["cold_stage_seconds"] = staged - start
+            metrics["cold_commit_seconds"] = perf_counter() - staged
+            metrics["cold_wal_bytes"] = Path(str(path)+"-wal").stat().st_size
+            metrics["warm_commits"] = []
         for i in range(0, documents, max(1, documents//8)):
+            if metrics is not None:
+                r._store.db.execute("PRAGMA wal_checkpoint(TRUNCATE)")
+            t0 = perf_counter()
             tx = r.transaction(actor="benchmark", reason="small local edit")
             tx.replace_range(ids[i], 2, 10, "Revised document")
-            tx.commit(strict=True)
+            result = tx.commit(strict=True)
+            if metrics is not None:
+                metrics["warm_commits"].append({
+                    "seconds": perf_counter()-t0,
+                    "wal_bytes": Path(str(path)+"-wal").stat().st_size,
+                    "evaluated": sum(s.evaluated for s in result.operators.values()),
+                })
     return total
 
 

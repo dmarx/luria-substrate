@@ -71,6 +71,10 @@ A bounded source-to-native import preserves source bytes, interpreted metadata a
 
 `python -m luria_substrate.storage_probe knowledge.db` measures physical SQLite pages and compares disposable compact layouts without changing the database. See [measured results and proposed engineering sequence](docs/storage-investigation.md).
 
+## Compact storage (opt-in)
+
+Use `RealizationRecord(path, storage="compact")` or `python -m luria_substrate.migration source.db target.db --storage compact` to use integer physical tuple handles without changing the logical plan. See [compact Store](docs/compact-store.md).
+
 ## Architecture and correctness contract
 
 A collection has a name and fixed tuple arity. Values are strings or integers;

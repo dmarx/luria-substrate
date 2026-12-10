@@ -1,6 +1,7 @@
 """Transactional, keyed incremental maintenance. Experimental, not a Luria replacement."""
 from __future__ import annotations
 
+from collections import OrderedDict
 import hashlib
 import json
 import sqlite3
@@ -142,7 +143,12 @@ COMPACT_SCHEMA = (SCHEMA.replace("collection TEXT", "collection INTEGER")
                   .replace("row TEXT", "row INTEGER")
                   .replace("path TEXT", "path INTEGER")
                   .replace("key TEXT", "key INTEGER")
-                  .replace("op TEXT", "op INTEGER")) + """
+                  .replace("op TEXT", "op INTEGER")
+                  .replace("collection INTEGER NOT NULL", "collection INTEGER NOT NULL REFERENCES symbol_pool(id)")
+                  .replace("path INTEGER NOT NULL", "path INTEGER NOT NULL REFERENCES symbol_pool(id)")
+                  .replace("op INTEGER NOT NULL", "op INTEGER NOT NULL REFERENCES symbol_pool(id)")
+                  .replace("row INTEGER NOT NULL", "row INTEGER NOT NULL REFERENCES tuple_pool(id)")
+                  .replace("key INTEGER NOT NULL", "key INTEGER NOT NULL REFERENCES tuple_pool(id)")) + """
 CREATE TABLE IF NOT EXISTS tuple_pool (
     id INTEGER PRIMARY KEY, digest BLOB NOT NULL, data TEXT NOT NULL
 );
@@ -183,6 +189,7 @@ class Store:
         if storage not in ("json", "compact"):
             raise ValueError("unknown storage format")
         self.storage = storage
+        self._token_cache = None
         collections, paths, operators = tuple(collections), tuple(paths), tuple(operators)
         self.collections = {c.name: c for c in collections}
         self.paths = {p.name: p for p in paths}
@@ -286,18 +293,28 @@ class Store:
         raw = encode(row)
         if self.storage == "json":
             return raw
+        cache = self._token_cache if len(raw) <= 1024 else None
+        if cache is not None and raw in cache:
+            cache.move_to_end(raw)
+            return cache[raw]
+        def remember(value):
+            if cache is not None:
+                cache[raw] = value
+                if len(cache) > 4096:
+                    cache.popitem(last=False)
+            return value
         digest = tuple_digest(raw)
         # Hash collisions are allowed. Only exact canonical bytes are
         # equal; no physical ID or hash participates in logical identity.
         for i, data in self.db.execute("SELECT id,data FROM tuple_pool WHERE digest=?", (digest,)):
             if data == raw:
-                return i
+                return remember(i)
         if not create:
             return None
         if not self.db.in_transaction:
             raise RuntimeError("tuple allocation requires a write transaction")
-        return self.db.execute("INSERT INTO tuple_pool(digest,data) VALUES (?,?)",
-                               (digest, raw)).lastrowid
+        return remember(self.db.execute("INSERT INTO tuple_pool(digest,data) VALUES (?,?)",
+                                        (digest, raw)).lastrowid)
 
     def _decode_token(self, token):
         if self.storage == "json":
@@ -439,6 +456,7 @@ class Store:
             if collection in self.outputs:
                 raise ValueError("cannot author derived facts")
         self.db.execute("BEGIN IMMEDIATE")
+        self._token_cache = OrderedDict() if self.storage == "compact" else None
         try:
             parent = self.head
             if expected_head is not None and expected_head != parent:
@@ -463,6 +481,8 @@ class Store:
         except BaseException:
             self.db.rollback()
             raise
+        finally:
+            self._token_cache = None
 
     def base_at(self, revision: int) -> frozenset[Fact]:
         """Reconstruct authoritative base tuples by replay (linear history)."""
