@@ -1,0 +1,16 @@
+# Substrate collaboration entrypoint
+
+The project keeps its own governing record using the native substrate.
+Before changing code or policy, run from the repository root:
+
+    python -m luria_substrate.project_record context
+    python -m luria_substrate.project_record list
+
+Use `python -m luria_substrate.project_record show CODE` and `search QUERY`
+to inspect the relevant choices, provenance and unresolved questions.
+[Working with the native record](docs/project-record.md) explains how to
+file and validate a contribution using the native transaction API.
+
+This file is a bootloader, not a separate policy store. The native
+working-context view supplies the current record; proposed entries
+are not governing instructions.

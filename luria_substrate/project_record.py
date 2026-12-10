@@ -1,0 +1,177 @@
+"""Read and contribute to substrate's own native collaboration record."""
+from __future__ import annotations
+
+import argparse
+import json
+from pathlib import Path
+import sys
+
+from .journal import Journal, JournalError
+from .text import Placement
+
+GOVERNING = ("PRINCIPLE", "GUIDELINE", "DECISION")
+ENTRY_TYPES = GOVERNING + ("OBSERVATION", "QUESTION")
+STANDINGS = ("Active", "Proposed", "Deferred", "Superseded", "Rejected")
+
+
+def resolve(record, code):
+    oid = record.resolve(code)
+    if oid is None:
+        raise JournalError(f"unknown code: {code}")
+    return oid
+
+
+def _members(record, name):
+    typ = resolve(record, name)
+    return {oid for _, oid in record.lookup("type_members", (typ,))}
+
+
+def check(record):
+    """Project publication policy. Findings remain distinct from enforcement."""
+    failures = []
+    for row in sorted(record.findings()):
+        failures.append(f"contract: {row}")
+    for kind in ENTRY_TYPES:
+        for oid in sorted(_members(record, kind)):
+            rev = record.get(oid)
+            code = rev.data["code"] or oid
+            if rev.kind != "composition" or not rev.data["code"]:
+                failures.append(f"{code}: entry requires coded composition")
+                continue
+            body = record.realize(oid).text
+            if not body.startswith("\n## ") or not body.strip():
+                failures.append(f"{code}: entry needs a readable section heading")
+            standing = rev.data["standing"]
+            props = rev.data["properties"]
+            if standing in (resolve(record, "Proposed"), resolve(record, "Deferred")):
+                condition = props.get(resolve(record, "promotion-condition"))
+                if type(condition) is not str or not condition.strip():
+                    failures.append(f"{code}: provisional entry needs promotion-condition")
+            if kind in GOVERNING:
+                links = set()
+                for pred in ("origin", "evidence"):
+                    links |= record.lookup("outgoing", (oid, resolve(record, pred)))
+                if not links:
+                    failures.append(f"{code}: governing entry needs origin or evidence")
+                if standing == resolve(record, "Active"):
+                    for _, _, target in record.lookup("outgoing", (oid, resolve(record, "depends-on"))):
+                        premise = record.get(target)
+                        if premise.data["withdrawn"] or premise.data["standing"] != standing:
+                            failures.append(f"{code}: active policy relies on non-active premise "
+                                            f"{premise.data['code'] or target}")
+    if failures:
+        raise JournalError("\n".join(failures))
+
+
+def title(record, oid):
+    body = record.realize(oid).text
+    return body.lstrip().splitlines()[0].removeprefix("## ")
+
+
+def describe(record, oid):
+    rev = record.get(oid)
+    data = rev.data
+    standing = record.get(data["standing"]).data["code"] if data["standing"] else "-"
+    print(f"{data['code'] or oid} [{standing}] revision {rev.number}")
+    if rev.kind == "composition":
+        print(record.realize(oid).text.strip())
+    else:
+        print(json.dumps(data, indent=2))
+    for pred in ("origin", "evidence", "depends-on"):
+        for _, _, target in sorted(record.lookup("outgoing", (oid, resolve(record, pred)))):
+            obj = record.get(target)
+            locator = obj.data["properties"].get(resolve(record, "source-locator"))
+            print(f"{pred}: {obj.data['code'] or target}" + (f" — {locator}" if locator else ""))
+    condition = data["properties"].get(resolve(record, "promotion-condition"))
+    if condition:
+        print(f"Promotion condition: {condition}")
+
+
+def propose(journal, args):
+    r = journal.record
+    code = args.code
+    if r.resolve(code) is not None:
+        raise JournalError(f"code already exists: {code}; revise rather than replace it")
+    body = Path(args.body).read_text(encoding="utf-8") if args.body != "-" else sys.stdin.read()
+    if not body.strip() or not args.title.strip() or "\n" in args.title:
+        raise JournalError("entry needs title and body")
+    text = f"\n## {args.title.strip()}\n\n{body.strip()}\n"
+    tx = r.transaction(actor=args.actor, reason=args.reason)
+    fragment = tx.fragment(text)
+    entry = tx.composition([Placement.slice(fragment, 0, len(text))], code=code,
+                           type_id=resolve(r, args.kind), standing=resolve(r, "Proposed"),
+                           properties={resolve(r, "promotion-condition"): args.when})
+    for pred, values in (("origin", args.origin), ("evidence", args.evidence),
+                         ("depends-on", args.depends_on)):
+        for target in values:
+            tx.relate(entry, resolve(r, pred), resolve(r, target))
+    result = journal.append(tx)
+    print(f"Filed {code} at native commit {result.revision} (Proposed)")
+
+
+def main():
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("--journal", type=Path, default=Path("record/transactions"))
+    sub = parser.add_subparsers(dest="command", required=True)
+    sub.add_parser("check")
+    sub.add_parser("context")
+    sub.add_parser("list")
+    show = sub.add_parser("show")
+    show.add_argument("code")
+    search = sub.add_parser("search")
+    search.add_argument("query")
+    build = sub.add_parser("materialize")
+    build.add_argument("destination", type=Path)
+    p = sub.add_parser("propose")
+    p.add_argument("kind", choices=ENTRY_TYPES)
+    p.add_argument("code")
+    p.add_argument("--title", required=True)
+    p.add_argument("--body", required=True, help="UTF-8 file or - for stdin")
+    p.add_argument("--when", required=True, help="condition for promotion")
+    p.add_argument("--actor", required=True)
+    p.add_argument("--reason", required=True)
+    p.add_argument("--origin", action="append", default=[])
+    p.add_argument("--evidence", action="append", default=[])
+    p.add_argument("--depends-on", action="append", default=[])
+    args = parser.parse_args()
+    with Journal(args.journal, validate=check) as journal:
+        r = journal.record
+        if args.command == "check":
+            if not r.head:
+                raise JournalError("project record is empty")
+            for code in ("WORKING-CONTEXT", "OPEN-PROPOSALS"):
+                if r.preview(resolve(r, code)).status != "ok":
+                    raise JournalError(f"blocked required view: {code}")
+            print(json.dumps({"head": r.head, "journal_digest": journal.digest,
+                              "identities": len(r.facts("identity")),
+                              "contract_findings": len(r.findings()),
+                              "migration_obligations": len(r.obligations())}))
+        elif args.command == "context":
+            print(r.preview(resolve(r, "WORKING-CONTEXT")).text.strip())
+            print("\n--- PROPOSED / DEFERRED (not governing) ---")
+            print(r.preview(resolve(r, "OPEN-PROPOSALS")).text.strip())
+        elif args.command == "list":
+            for kind in ENTRY_TYPES:
+                print(kind)
+                for oid in sorted(_members(r, kind), key=lambda v: r.get(v).data["code"]):
+                    data = r.get(oid).data
+                    standing = r.get(data["standing"]).data["code"] if data["standing"] else "-"
+                    print(f"  {data['code']} [{standing}] {title(r, oid)}")
+        elif args.command == "show":
+            describe(r, resolve(r, args.code))
+        elif args.command == "search":
+            for hit in r.search(args.query, kind="composition"):
+                code = r.get(hit.target).data["code"]
+                if code:
+                    print(f"{code}@{hit.revision}: {title(r, hit.target)}")
+                    for fragment in r.read_selection(hit.selection) if hit.selection else ():
+                        print(f"  {fragment}")
+        elif args.command == "materialize":
+            journal.materialize(args.destination)
+            print(f"Materialized commit {r.head} at {args.destination}")
+        elif args.command == "propose":
+            propose(journal, args)
+
+
+if __name__ == "__main__":
+    main()

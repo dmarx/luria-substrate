@@ -3,6 +3,10 @@
 Experimental embedded kernel for Luria's versioned, incrementally maintained
 knowledge model. This is a first vertical slice, not a replacement for Luria.
 
+## The project's own record
+
+Substrate now dogfoods its native record for steering collaboration. Start with `python -m luria_substrate.project_record context`; use `list`, `show`, `search`, and `check` to inspect the record. See [the contributor guide](docs/project-record.md) for native semantic transactions, provenance and publication.
+
 ## Run
 
 Python 3.11+; no runtime dependencies. From the checkout:
