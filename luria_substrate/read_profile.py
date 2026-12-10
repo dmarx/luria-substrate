@@ -12,6 +12,7 @@ import json
 import os
 from pathlib import Path
 import pstats
+import resource
 import tempfile
 from time import perf_counter
 
@@ -80,6 +81,9 @@ def measure(storage, workload, documents=128):
                     "wall_seconds": elapsed, "sql_counts": dict(counts),
                     "profile_top": sorted(functions, key=lambda x:-x["self_seconds"])[:15],
                 }
+            result["peak_rss_kib"] = resource.getrusage(resource.RUSAGE_SELF).ru_maxrss
+            if r._store._optimize:
+                result["cache_accounted_bytes"] = r._store._read_tokens.bytes + r._store._read_decoded.bytes
             return result
 
 
