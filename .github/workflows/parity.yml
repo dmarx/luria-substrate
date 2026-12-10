@@ -13,3 +13,14 @@ jobs:
       - run: python -m pip install "luria @ git+https://github.com/dmarx/luria.git@6a9d836918445dae08bdeeaad90b2daa9b8c6bb8"
       - run: python -c "import luria, clingo"
       - run: python -m unittest discover -s tests -v
+      - uses: actions/checkout@v4
+        with:
+          repository: dmarx/luria
+          ref: 6a9d836918445dae08bdeeaad90b2daa9b8c6bb8
+          path: pilot-source
+      - name: Native import of a real upstream sample
+        run: |
+          python -m luria_substrate.native_import pilot-source "$RUNNER_TEMP/native-pilot.db" \
+            --namespace dmarx/luria --source-ref 6a9d836918445dae08bdeeaad90b2daa9b8c6bb8 \
+            --code ADR-007 --code ADR-035 --code ADR-019 --code ADR-009 \
+            --code DP-006 --code DP-012 --code DP-017 --code DP-018

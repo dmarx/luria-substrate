@@ -63,6 +63,10 @@ Phase 8 adds an opt-in native realization plan: shared parameterized query bindi
 
 Phase 9 supports explicit copy-and-upgrade between built-in native plans while preserving authoritative history. See [the migration guide](docs/plan-migration.md).
 
+## Native import pilot
+
+A bounded source-to-native import preserves source bytes, interpreted metadata and typed references, and compares the induced held relation set against upstream Clingo. See [the pilot guide](docs/native-import-pilot.md).
+
 ## Architecture and correctness contract
 
 A collection has a name and fixed tuple arity. Values are strings or integers;
