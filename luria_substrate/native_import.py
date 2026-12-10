@@ -403,7 +403,7 @@ def main(argv=None):
     parser.add_argument("--namespace", required=True)
     parser.add_argument("--source-ref", required=True, help="caller-supplied source revision label")
     parser.add_argument("--code", action="append", required=True)
-    parser.add_argument("--storage", choices=("json", "compact"), default="json")
+    parser.add_argument("--storage", choices=("json", "compact", "interned"), default="json")
     args = parser.parse_args(argv)
     dest = args.database.absolute()
     def check():

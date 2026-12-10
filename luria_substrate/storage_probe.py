@@ -303,8 +303,8 @@ def investigate(path, *, variants=VARIANTS):
             original.rollback()
             src.execute("VACUUM")
             storage, _ = physical_manifest(src)
-            if storage == "compact" and variants:
-                raise ValueError("compact databases require --profile-only; static experiments start from JSON storage")
+            if storage != "json" and variants:
+                raise ValueError("non-JSON databases require --profile-only; static experiments start from JSON storage")
             report = {"input": path.name, "storage": storage, "physical": before,
                       "logical": _logical_profile(src) if storage == "json" else None,
                       "vacuumed_baseline": page_profile(src), "variants": {}}

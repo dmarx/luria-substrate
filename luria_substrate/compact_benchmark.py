@@ -90,8 +90,10 @@ def measure(storage, workload, *, documents=128, words=480, pilot=None, journal=
                         "evaluated": sum(s.evaluated for s in commit.operators.values()),
                     })
             result["final_head"] = r.head
-            if storage == "compact":
+            if storage != "json":
                 result["tuple_pool_rows"] = db.execute("SELECT count(*) FROM tuple_pool").fetchone()[0]
+            if storage == "interned":
+                result["atom_pool_rows"] = dict(db.execute("SELECT kind,count(*) FROM atom_pool GROUP BY kind"))
             assert db.execute("PRAGMA integrity_check").fetchone() == ("ok",)
             assert not list(db.execute("PRAGMA foreign_key_check"))
         result["final_checkpointed_bytes"] = path.stat().st_size
@@ -106,7 +108,7 @@ def measure(storage, workload, *, documents=128, words=480, pilot=None, journal=
 
 def main(argv=None):
     p = argparse.ArgumentParser(description=__doc__)
-    p.add_argument("--storage", choices=("json", "compact"), required=True)
+    p.add_argument("--storage", choices=("json", "compact", "interned"), required=True)
     p.add_argument("--workload", choices=("synthetic", "dogfood", "pilot"), required=True)
     p.add_argument("--documents", type=int, default=128)
     p.add_argument("--words", type=int, default=480)

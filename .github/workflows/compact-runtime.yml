@@ -1,14 +1,14 @@
 name: Compact runtime benchmark
 on:
   push:
-    branches: [prototype/compact-store]
+    branches: [prototype/compact-store, prototype/interned-values]
   workflow_dispatch:
 permissions:
   contents: read
 jobs:
   compare:
     runs-on: ubuntu-latest
-    timeout-minutes: 15
+    timeout-minutes: 25
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-python@v5
@@ -23,7 +23,7 @@ jobs:
       - name: Measure runtime formats in isolated processes
         run: |
           mkdir -p compact-results
-          for format in json compact; do
+          for format in json compact interned; do
             python -m luria_substrate.compact_benchmark --storage "$format" --workload pilot --pilot pilot-source --output "compact-results/pilot-$format.json"
             python -m luria_substrate.compact_benchmark --storage "$format" --workload dogfood --output "compact-results/dogfood-$format.json"
             for n in 128 512; do
