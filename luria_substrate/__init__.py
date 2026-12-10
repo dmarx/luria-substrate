@@ -2,3 +2,7 @@
 from .kernel import AccessPath, Collection, Commit, Domain, IncompatiblePlan, Operator, Reader, StaleHead, Store
 
 __all__ = ["AccessPath", "Collection", "Commit", "Domain", "IncompatiblePlan", "Operator", "Reader", "StaleHead", "Store"]
+
+from .native import CommitInfo, InvalidMutation, ObjectRevision, Record, SemanticEvent, Transaction
+
+__all__ += ["CommitInfo", "InvalidMutation", "ObjectRevision", "Record", "SemanticEvent", "Transaction"]
