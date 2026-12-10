@@ -1,0 +1,30 @@
+name: Storage investigation
+on:
+  push:
+    branches: [prototype/storage-investigation]
+  workflow_dispatch:
+permissions:
+  contents: read
+  actions: read
+jobs:
+  compare:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - uses: actions/download-artifact@v4
+        with:
+          name: native-luria-pilot
+          run-id: 48647567305
+          github-token: ${{ secrets.GITHUB_TOKEN }}
+          path: pilot-input
+      - name: Compare physical layouts
+        run: |
+          python -m luria_substrate.storage_benchmark --pilot pilot-input/native-pilot.db --sizes 32 128 512 --output storage-report.json
+      - uses: actions/upload-artifact@v4
+        with:
+          name: storage-investigation
+          path: storage-report.json
+          if-no-files-found: error
