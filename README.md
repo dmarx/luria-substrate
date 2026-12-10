@@ -35,6 +35,10 @@ edges are independently maintained for clarity in this first slice.
 
 The second vertical slice imports Luria's normalized facts, maintains typed/converse relations, evaluates parsed graph patterns, and checks chain invariants. See [the integration guide](docs/luria-integration.md) for installation, usage, parity coverage and limitations.
 
+## Historical replay benchmark
+
+See [the replay guide](docs/replay-benchmark.md) for the pinned Nucleation workload, durable warm/cold comparison, and optional upstream oracle timings.
+
 ## Architecture and correctness contract
 
 A collection has a name and fixed tuple arity. Values are strings or integers;
