@@ -35,6 +35,10 @@ edges are independently maintained for clarity in this first slice.
 
 The second vertical slice imports Luria's normalized facts, maintains typed/converse relations, evaluates parsed graph patterns, and checks chain invariants. See [the integration guide](docs/luria-integration.md) for installation, usage, parity coverage and limitations.
 
+## Historical replay and cached ingestion
+
+See [historical replay](docs/replay-benchmark.md) and [incremental source ingestion](docs/source-cache.md) for the real Nucleation workload, optional persistent source contributions, and parity checks.
+
 ## Architecture and correctness contract
 
 A collection has a name and fixed tuple arity. Values are strings or integers;
