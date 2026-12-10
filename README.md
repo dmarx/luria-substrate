@@ -47,6 +47,10 @@ Phase 5 adds a native authoring API with stable object identities, immutable rev
 
 Phase 6 adds an opt-in native text plan: immutable attributed fragments, versioned piece-list compositions, overlapping revision-pinned annotations, exact source maps and atomic FTS5 search. See [the text guide](docs/native-text.md).
 
+## Reflective ontology
+
+Phase 7 adds an opt-in ontology plan with versioned contracts, explicit vocabulary membership, standing transitions, revision-pinned conceptual transformations, and maintained migration obligations. See [the ontology guide](docs/reflective-ontology.md).
+
 ## Architecture and correctness contract
 
 A collection has a name and fixed tuple arity. Values are strings or integers;
