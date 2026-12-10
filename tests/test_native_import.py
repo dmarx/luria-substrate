@@ -97,6 +97,54 @@ patterns:
                              (self.root / "luria.yaml").read_text(encoding="utf-8"))
             self.assertFalse(r.findings())
 
+    def test_field_contracts_and_normalized_export(self):
+        config = self.root / "luria.yaml"
+        text = config.read_text(encoding="utf-8")
+        config.write_text(text.replace("schemes:", """
+vocabularies:
+  statuses: {Active: {}, Proposed: {}, Superseded: {}, Unobserved: {}}
+  choices: {one: {}, two: {}, unobserved: {}}
+schemes:""").replace("    references:", """
+    alias: "CLAIM-example-{number}"
+    transitions: {Proposed: [Active]}
+    fields:
+      status: {vocabulary: statuses}
+      choices: {vocabulary: choices, many: true, required: true}
+      rank: {type: integer, min: 1}
+      rationale: {required_when: {status: [Proposed]}}
+    references:""", 1), encoding="utf-8")
+        first = self.root / "record/claims.d/CLAIM-001.md"
+        first.write_bytes(first.read_bytes().replace(b"CLAIM-003", b"CLAIM-example-3")
+                          .replace(b"version: 4", b"choices: [two, one, two]\r\nrank: null\r\nversion: 4"))
+        sample = self.sample()
+        with RealizationRecord() as r:
+            report = import_sample(r, sample)
+            typ = r.get(r.resolve("CLAIM")).data["ontology"]
+            choices = r.resolve("@legacy/scheme-field/CLAIM/choices")
+            self.assertIn(choices, typ["required"])
+            choice_spec = r.get(choices).data["ontology"]
+            vocab = r.get(choice_spec["vocabulary"]).data["ontology"]
+            self.assertEqual({r.get(oid).data["code"].rsplit("/", 1)[1] for oid in vocab["members"]},
+                             {"one", "two", "unobserved"})
+            subject = r.get(r.resolve("CLAIM-001")).data["properties"]
+            self.assertEqual([r.get(oid).data["code"].rsplit("/", 1)[1] for oid in subject[choices]],
+                             ["two", "one", "two"])
+            rank = r.resolve("@legacy/scheme-field/CLAIM/rank")
+            self.assertNotIn(rank, subject)
+            self.assertIsNone(recover_source(r, "CLAIM-001")[1]["rank"])
+            self.assertNotIn("rank", recover_source(r, "CLAIM-002")[1])
+            self.assertIn(("CLAIM-001", "rests_on", "CLAIM-003", "outside-sample"), native_references(r))
+            self.assertIn(["CLAIM-004", "rationale", True, False], report["conditional_readings"])
+            self.assertIn("transitions", report["contract_mapping"]["CLAIM"]["unsupported"])
+            self.assertIsNone(typ["transitions"])
+            standing = r.get(typ["standing_vocabulary"]).data["ontology"]
+            self.assertIn(r.resolve("@legacy/standing/CLAIM/Unobserved"), standing["members"])
+        with RealizationRecord() as r:
+            with patch("luria_substrate.native_import.native_normalized_rows", return_value=set()):
+                with self.assertRaisesRegex(ImportError, "normalized field rows"):
+                    import_sample(r, sample)
+            self.assertEqual(r.head, 0)
+
     def test_empty_and_absent_frontmatter_preserve_coordinates(self):
         for raw, expected in ((b"---\r\n---\r\nbody\r\n", "body\r\n"),
                               (b"body\r\n", "body\r\n")):
