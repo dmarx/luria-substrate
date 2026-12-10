@@ -97,10 +97,27 @@ before exposing mutations to an agent.
 
 Historical object queries use the immutable revision index; they do not
 replay the entire database. Historical derived collections are not retained.
-Current multi-call reads need external snapshot coordination if another
-writer may commit between calls. Linear history, no branching, no
+Use `with record.snapshot() as head:` to pin a consistent multi-call read
+snapshot across concurrent commits. Do not mutate on that connection inside
+the snapshot. Linear history, no branching, no
 garbage collection, no wall-clock/valid-time model, no migration from
 Markdown projections yet. Native and compatibility databases are separate.
+
+## Extending maintained computation
+
+Record accepts optional collections, access paths and operators with the
+same contracts as Store. Every additional collection must have a producer;
+extensions cannot introduce arbitrary authoritative facts or replace native
+collections. Declare them in dependency order after the built-in projections,
+and supply the same versioned plan when reopening the database.
+
+For example, a governance operator keyed by classification can read the
+outgoing relation access path. Introducing an assertion invalidates the
+affected partition. Editing an unrelated property changes an object revision
+but not the edge or classification collection, so that operator is not
+reevaluated. Operator code remains trusted, deterministic Python and must
+use Reader for all inputs. Changing the plan requires rebuilding into a
+new database; live plan migration is not implemented.
 
 ## Next
 

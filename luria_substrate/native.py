@@ -6,6 +6,7 @@ mutation boundary is Record.transaction(), not Store.apply().
 """
 from __future__ import annotations
 
+from contextlib import contextmanager
 from dataclasses import dataclass
 import json
 import math
@@ -168,8 +169,21 @@ class Record:
     API is provided by Record. This is an embedded, single-connection API;
     use a different instance per process/thread.
     """
-    def __init__(self, filename: str | Path = ":memory:"):
-        self._store = Store(filename, COLLECTIONS, PATHS, OPERATORS)
+    def __init__(self, filename: str | Path = ":memory:", *,
+                 collections=(), paths=(), operators=()):
+        """Optional trusted operators may extend derived state, not base facts.
+
+        Definitions form part of the persistent plan; supply the identical
+        versioned plan on reopen. Existing native collections cannot be
+        replaced. Extensions run after native projections.
+        """
+        collections, paths, operators = tuple(collections), tuple(paths), tuple(operators)
+        names = {c.name for c in collections}
+        outputs = {o.output for o in operators}
+        if names != outputs:
+            raise InvalidMutation("extension collections must all be derived")
+        self._store = Store(filename, COLLECTIONS + collections,
+                            PATHS + paths, OPERATORS + operators)
 
     def close(self):
         self._store.close()
@@ -183,6 +197,23 @@ class Record:
     @property
     def head(self):
         return self._store.head
+
+    @contextmanager
+    def snapshot(self):
+        """Coherent current reads on this connection; yield the pinned head.
+
+        Nested calls (including candidate validation) share the surrounding
+        transaction. Do not attempt a mutation within a snapshot.
+        """
+        db = self._store.db
+        if db.in_transaction:
+            yield self.head
+            return
+        db.execute("BEGIN")
+        try:
+            yield self.head
+        finally:
+            db.rollback()
 
     def get(self, object_id) -> ObjectRevision | None:
         rows = self._store.lookup("current_of", (_id(object_id),))
