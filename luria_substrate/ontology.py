@@ -278,9 +278,9 @@ class ContractViolation(InvalidMutation):
 
 class OntologyRecord(TextRecord):
     """Separate opt-in computation plan with native text and ontology."""
-    def __init__(self, filename=":memory:", *, collections=(), paths=(), operators=()):
+    def __init__(self, filename=":memory:", *, collections=(), paths=(), operators=(), storage="json"):
         super().__init__(filename, collections=COLLECTIONS + tuple(collections),
-                         paths=PATHS + tuple(paths), operators=OPERATORS + tuple(operators))
+                         paths=PATHS + tuple(paths), operators=OPERATORS + tuple(operators), storage=storage)
 
     def transaction(self, *, actor, reason, expected_head=None):
         return OntologyTransaction(self, actor, reason,

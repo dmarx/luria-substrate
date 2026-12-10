@@ -276,9 +276,9 @@ class Preview:
 
 class RealizationRecord(OntologyRecord):
     """Opt-in native plan for maintained view definitions and frozen captures."""
-    def __init__(self, filename=":memory:", *, collections=(), paths=(), operators=()):
+    def __init__(self, filename=":memory:", *, collections=(), paths=(), operators=(), storage="json"):
         super().__init__(filename, collections=COLLECTIONS + tuple(collections),
-                         paths=PATHS + tuple(paths), operators=OPERATORS + tuple(operators))
+                         paths=PATHS + tuple(paths), operators=OPERATORS + tuple(operators), storage=storage)
 
     def transaction(self, *, actor, reason, expected_head=None):
         return RealizationTransaction(self, actor, reason,

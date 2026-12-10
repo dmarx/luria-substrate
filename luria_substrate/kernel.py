@@ -1,6 +1,7 @@
 """Transactional, keyed incremental maintenance. Experimental, not a Luria replacement."""
 from __future__ import annotations
 
+import hashlib
 import json
 import sqlite3
 from dataclasses import dataclass
@@ -134,6 +135,41 @@ CREATE INDEX IF NOT EXISTS contribution_support
 """
 
 
+# A separate physical version; old readers see a deliberately incompatible
+# plan marker rather than silently interpreting integer handles as JSON.
+COMPACT_MARKER = "compact-rows-v1"
+COMPACT_SCHEMA = (SCHEMA.replace("collection TEXT", "collection INTEGER")
+                  .replace("row TEXT", "row INTEGER")
+                  .replace("path TEXT", "path INTEGER")
+                  .replace("key TEXT", "key INTEGER")
+                  .replace("op TEXT", "op INTEGER")) + """
+CREATE TABLE IF NOT EXISTS tuple_pool (
+    id INTEGER PRIMARY KEY, digest BLOB NOT NULL, data TEXT NOT NULL
+);
+CREATE INDEX IF NOT EXISTS tuple_digest ON tuple_pool(digest);
+CREATE TABLE IF NOT EXISTS symbol_pool (
+    id INTEGER PRIMARY KEY, name TEXT UNIQUE NOT NULL
+);
+"""
+
+
+def tuple_digest(raw: str) -> bytes:
+    return hashlib.sha256(raw.encode("ascii")).digest()
+
+
+def physical_manifest(db):
+    """Return (physical format, logical manifest), rejecting unknown formats."""
+    meta = dict(db.execute("SELECT name,value FROM metadata"))
+    storage = meta.get("physical_format", "json")
+    if storage == "json":
+        if meta.get("plan") == COMPACT_MARKER or "logical_plan" in meta:
+            raise IncompatiblePlan("inconsistent physical metadata")
+        return storage, meta.get("plan")
+    if storage == "compact" and meta.get("plan") == COMPACT_MARKER and "logical_plan" in meta:
+        return storage, meta["logical_plan"]
+    raise IncompatiblePlan("unknown or inconsistent physical format")
+
+
 class Store:
     """A single-writer database with atomic base and maintained state.
 
@@ -142,7 +178,11 @@ class Store:
     """
 
     def __init__(self, filename: str | Path, collections: Iterable[Collection],
-                 paths: Iterable[AccessPath], operators: Iterable[Operator]):
+                 paths: Iterable[AccessPath], operators: Iterable[Operator], *,
+                 storage: str = "json"):
+        if storage not in ("json", "compact"):
+            raise ValueError("unknown storage format")
+        self.storage = storage
         collections, paths, operators = tuple(collections), tuple(paths), tuple(operators)
         self.collections = {c.name: c for c in collections}
         self.paths = {p.name: p for p in paths}
@@ -192,15 +232,35 @@ class Store:
             self.db.execute("PRAGMA foreign_keys=ON")
             self.db.execute("PRAGMA journal_mode=WAL")
             self.db.execute("PRAGMA synchronous=FULL")
-            self.db.executescript(SCHEMA)
             self.db.execute("BEGIN IMMEDIATE")
-            previous = self.db.execute(
-                "SELECT value FROM metadata WHERE name='plan'"
-            ).fetchone()
+            # Check format before creating any data structures. All schema
+            # creation and metadata publication occur under the write lease.
+            exists = self.db.execute("SELECT 1 FROM sqlite_master WHERE type='table' AND name='metadata'").fetchone()
+            previous = None
+            if exists:
+                actual_storage, previous = physical_manifest(self.db)
+                if previous is not None and actual_storage != storage:
+                    raise IncompatiblePlan("physical format differs; use explicit storage or migrate")
+                if previous is not None and previous != manifest:
+                    raise IncompatiblePlan("plan changed; rebuild into a new database")
             if previous is None:
-                self.db.execute("INSERT INTO metadata VALUES ('plan', ?)", (manifest,))
-            elif previous[0] != manifest:
-                raise IncompatiblePlan("plan changed; rebuild into a new database")
+                for statement in (COMPACT_SCHEMA if storage == "compact" else SCHEMA).split(";"):
+                    if statement.strip():
+                        self.db.execute(statement)
+                if storage == "compact":
+                    self.db.executemany("INSERT INTO metadata VALUES (?,?)", (
+                        ("plan", COMPACT_MARKER), ("physical_format", storage),
+                        ("logical_plan", manifest)))
+                    names = sorted(set(self.collections) | set(self.paths) | {o.name for o in operators})
+                    self.db.executemany("INSERT INTO symbol_pool VALUES (?,?)", enumerate(names, 1))
+                else:
+                    self.db.execute("INSERT INTO metadata VALUES ('plan', ?)", (manifest,))
+            self.logical_manifest = manifest
+            self._symbols = (dict(self.db.execute("SELECT name,id FROM symbol_pool"))
+                             if storage == "compact" else {})
+            if storage == "compact" and set(self._symbols) != (
+                    set(self.collections) | set(self.paths) | {o.name for o in operators}):
+                raise IncompatiblePlan("physical symbol dictionary differs")
             self.db.commit()
         except BaseException:
             self.db.close()
@@ -219,20 +279,51 @@ class Store:
     def head(self) -> int:
         return self.db.execute("SELECT coalesce(max(revision),0) FROM commits").fetchone()[0]
 
+    def _symbol(self, name):
+        return self._symbols[name] if self.storage == "compact" else name
+
+    def _token(self, row, *, create=False):
+        raw = encode(row)
+        if self.storage == "json":
+            return raw
+        digest = tuple_digest(raw)
+        # Hash collisions are allowed. Only exact canonical bytes are
+        # equal; no physical ID or hash participates in logical identity.
+        for i, data in self.db.execute("SELECT id,data FROM tuple_pool WHERE digest=?", (digest,)):
+            if data == raw:
+                return i
+        if not create:
+            return None
+        if not self.db.in_transaction:
+            raise RuntimeError("tuple allocation requires a write transaction")
+        return self.db.execute("INSERT INTO tuple_pool(digest,data) VALUES (?,?)",
+                               (digest, raw)).lastrowid
+
+    def _decode_token(self, token):
+        if self.storage == "json":
+            return decode(token)
+        row = self.db.execute("SELECT data FROM tuple_pool WHERE id=?", (token,)).fetchone()
+        if row is None:
+            raise RuntimeError("missing physical tuple")
+        return decode(row[0])
+
     def facts(self, collection: str) -> frozenset[Row]:
         if collection not in self.collections:
             raise KeyError(collection)
-        return frozenset(decode(r[0]) for r in self.db.execute(
-            "SELECT row FROM fact WHERE collection=?", (collection,)
-        ))
+        sql = ("SELECT p.data FROM fact f JOIN tuple_pool p ON f.row=p.id WHERE f.collection=?"
+               if self.storage == "compact" else "SELECT row FROM fact WHERE collection=?")
+        return frozenset(decode(r[0]) for r in self.db.execute(sql, (self._symbol(collection),)))
 
     def lookup(self, path: str, key: Row = ()) -> frozenset[Row]:
         p = self.paths[path]
         if len(key) != len(p.columns):
             raise ValueError("access key arity mismatch")
-        return frozenset(decode(r[0]) for r in self.db.execute(
-            "SELECT row FROM access_entry WHERE path=? AND key=?", (path, encode(key))
-        ))
+        token = self._token(key)
+        if token is None:
+            return frozenset()
+        sql = ("SELECT p.data FROM access_entry a JOIN tuple_pool p ON a.row=p.id WHERE a.path=? AND a.key=?"
+               if self.storage == "compact" else "SELECT row FROM access_entry WHERE path=? AND key=?")
+        return frozenset(decode(r[0]) for r in self.db.execute(sql, (self._symbol(path), token)))
 
     def _validate_row(self, collection: str, row: Row):
         encode(row)
@@ -241,20 +332,21 @@ class Store:
 
     def _contains(self, collection: str, row: Row) -> bool:
         return self.db.execute(
-            "SELECT 1 FROM fact WHERE collection=? AND row=?", (collection, encode(row))
+            "SELECT 1 FROM fact WHERE collection=? AND row=?", (self._symbol(collection), self._token(row))
         ).fetchone() is not None
 
     def _change(self, collection: str, row: Row, insert: bool, changed: set[Key]) -> bool:
         if self._contains(collection, row) == insert:
             return False
-        raw = encode(row)
+        raw = self._token(row, create=insert)
+        symbol = self._symbol(collection)
         if insert:
-            self.db.execute("INSERT INTO fact VALUES (?,?)", (collection, raw))
+            self.db.execute("INSERT INTO fact VALUES (?,?)", (symbol, raw))
         else:
-            self.db.execute("DELETE FROM fact WHERE collection=? AND row=?", (collection, raw))
+            self.db.execute("DELETE FROM fact WHERE collection=? AND row=?", (symbol, raw))
         for path in self.by_collection[collection]:
             key = tuple(row[i] for i in path.columns)
-            params = (path.name, encode(key), raw)
+            params = (self._symbol(path.name), self._token(key, create=insert), raw)
             if insert:
                 self.db.execute("INSERT INTO access_entry VALUES (?,?,?)", params)
             else:
@@ -262,21 +354,22 @@ class Store:
             changed.add((path.name, key))
         return True
 
-    def _partition_keys(self, op: Operator) -> set[str]:
-        return {r[0] for r in self.db.execute("SELECT key FROM partition WHERE op=?", (op.name,))}
+    def _partition_keys(self, op: Operator) -> set[str | int]:
+        return {r[0] for r in self.db.execute("SELECT key FROM partition WHERE op=?", (self._symbol(op.name),))}
 
     def _maintain(self, op: Operator, changed: set[Key], initial: bool) -> OperatorStats:
         db = self.db
-        dirty: set[str] = set()
-        removed: set[str] = set()
+        symbol = self._symbol(op.name)
+        dirty: set[str | int] = set()
+        removed: set[str | int] = set()
         if initial or op.domain is None or (op.domain.path, op.domain.key) in changed:
             old_keys = self._partition_keys(op)
             if op.domain is None:
-                new_keys = {encode(())}
+                new_keys = {self._token((), create=True)}
             else:
                 d = op.domain
                 new_keys = {
-                    encode(tuple(row[i] for i in d.columns))
+                    self._token(tuple(row[i] for i in d.columns), create=True)
                     for row in self.lookup(d.path, d.key)
                 }
             dirty.update(new_keys - old_keys)
@@ -286,33 +379,33 @@ class Store:
                 if path in op.reads:
                     dirty.update(r[0] for r in db.execute(
                         "SELECT partition_key FROM dependency WHERE op=? AND path=? AND read_key=?",
-                        (op.name, path, encode(key))
+                        (symbol, self._symbol(path), self._token(key))
                     ))
         dirty -= removed
         touched: set[Row] = set()
         for key in sorted(removed | dirty):
-            old = {decode(r[0]) for r in db.execute(
-                "SELECT row FROM contribution WHERE op=? AND partition_key=?", (op.name, key)
+            old = {self._decode_token(r[0]) for r in db.execute(
+                "SELECT row FROM contribution WHERE op=? AND partition_key=?", (symbol, key)
             )}
             if key in removed:
-                db.execute("DELETE FROM partition WHERE op=? AND key=?", (op.name, key))
+                db.execute("DELETE FROM partition WHERE op=? AND key=?", (symbol, key))
                 touched.update(old)
                 continue
             reader = Reader(self, op.reads)
-            new = set(op.evaluate(decode(key), reader))
+            new = set(op.evaluate(self._decode_token(key), reader))
             for row in new:
                 self._validate_row(op.output, row)
-            db.execute("INSERT OR IGNORE INTO partition VALUES (?,?)", (op.name, key))
-            db.execute("DELETE FROM dependency WHERE op=? AND partition_key=?", (op.name, key))
+            db.execute("INSERT OR IGNORE INTO partition VALUES (?,?)", (symbol, key))
+            db.execute("DELETE FROM dependency WHERE op=? AND partition_key=?", (symbol, key))
             db.executemany("INSERT INTO dependency VALUES (?,?,?,?)", [
-                (op.name, key, path, encode(read_key))
+                (symbol, key, self._symbol(path), self._token(read_key, create=True))
                 for path, read_key in reader.dependencies
             ])
             db.executemany("DELETE FROM contribution WHERE op=? AND partition_key=? AND row=?", [
-                (op.name, key, encode(row)) for row in old - new
+                (symbol, key, self._token(row)) for row in old - new
             ])
             db.executemany("INSERT INTO contribution VALUES (?,?,?)", [
-                (op.name, key, encode(row)) for row in new - old
+                (symbol, key, self._token(row, create=True)) for row in new - old
             ])
             touched.update(old ^ new)
         # Publish only net set changes after ALL partitions have been updated.
@@ -320,7 +413,7 @@ class Store:
         for row in sorted(touched, key=encode):
             supported = db.execute(
                 "SELECT 1 FROM contribution WHERE op=? AND row=? LIMIT 1",
-                (op.name, encode(row))
+                (symbol, self._token(row))
             ).fetchone() is not None
             if self._change(op.output, row, supported, changed):
                 if supported:

@@ -170,7 +170,7 @@ class Record:
     use a different instance per process/thread.
     """
     def __init__(self, filename: str | Path = ":memory:", *,
-                 collections=(), paths=(), operators=()):
+                 collections=(), paths=(), operators=(), storage="json"):
         """Optional trusted operators may extend derived state, not base facts.
 
         Definitions form part of the persistent plan; supply the identical
@@ -183,7 +183,7 @@ class Record:
         if names != outputs:
             raise InvalidMutation("extension collections must all be derived")
         self._store = Store(filename, COLLECTIONS + collections,
-                            PATHS + paths, OPERATORS + operators)
+                            PATHS + paths, OPERATORS + operators, storage=storage)
 
     def close(self):
         self._store.close()

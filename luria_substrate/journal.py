@@ -127,10 +127,10 @@ def _bytes(data):
 class Journal:
     """Materialized native record with an append-only Git transaction transport."""
 
-    def __init__(self, directory, *, validate=None):
+    def __init__(self, directory, *, validate=None, storage="json"):
         self.directory = Path(directory)
         self.validate = validate
-        self.record = RealizationRecord()
+        self.record = RealizationRecord(storage=storage)
         self._closed = False
         try:
             self._entries = entries(self.directory)
