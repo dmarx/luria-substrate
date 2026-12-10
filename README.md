@@ -39,6 +39,10 @@ The second vertical slice imports Luria's normalized facts, maintains typed/conv
 
 See [historical replay](docs/replay-benchmark.md) and [incremental source ingestion](docs/source-cache.md) for the real Nucleation workload, optional persistent source contributions, and parity checks.
 
+## Native knowledge record
+
+Phase 5 adds a native authoring API with stable object identities, immutable revisions, typed ontology objects, independent relation assertions and semantic transactions. See [the native record guide](docs/native-record.md). Native records use a separate database plan from the Markdown adapter.
+
 ## Architecture and correctness contract
 
 A collection has a name and fixed tuple arity. Values are strings or integers;

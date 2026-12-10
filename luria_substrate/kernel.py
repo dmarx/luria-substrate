@@ -359,12 +359,12 @@ class Store:
                 if self._change(collection, row, True, changed):
                     actual_add.append((collection, row))
             stats = {op.name: self._maintain(op, changed, parent == 0) for op in self.operators}
-            if validate is not None:
-                validate(self)
             revision = parent + 1
             self.db.execute("INSERT INTO commits VALUES (?,?,?,?,?)", (
                 revision, actor, reason, json.dumps(actual_add), json.dumps(actual_remove)
             ))
+            if validate is not None:
+                validate(self)
             self.db.commit()
             return Commit(revision, len(actual_add), len(actual_remove), stats)
         except BaseException:
