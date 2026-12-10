@@ -10,3 +10,7 @@ __all__ += ["CommitInfo", "InvalidMutation", "ObjectRevision", "Record", "Semant
 from .text import Placement, Realization, SearchHit, Selection, SourceSlice, TextRecord, TextTransaction, UnmappedSelection
 
 __all__ += ["Placement", "Realization", "SearchHit", "Selection", "SourceSlice", "TextRecord", "TextTransaction", "UnmappedSelection"]
+
+from .ontology import ContractViolation, MigrationObligation, OntologyRecord, OntologyTransaction
+
+__all__ += ["ContractViolation", "MigrationObligation", "OntologyRecord", "OntologyTransaction"]
