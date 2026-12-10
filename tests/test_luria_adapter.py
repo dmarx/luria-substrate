@@ -4,6 +4,9 @@ from pathlib import Path
 import random
 import tempfile
 import unittest
+from unittest.mock import patch
+
+from luria_substrate import IncompatiblePlan
 
 from luria_substrate.luria_adapter import (
     Snapshot, open_record, read_project, sync, results, reference, ParityError,
@@ -90,6 +93,28 @@ class ParityTests(unittest.TestCase):
             facts.add(("status", ("x", "Rejected")))
             self.mutate(db, facts, patterns)
             self.assertNotIn(("argued_from", "a", "c"), results(db, patterns)["pattern_edge"])
+
+    def test_plan_mismatch_and_parity_failure_are_atomic(self):
+        patterns = self.patterns()
+        facts = self.base() | {("doc", ("a", "CLAIM"))}
+        with open_record(":memory:", patterns) as db:
+            self.mutate(db, facts, patterns)
+            before = db.base_at(1)
+            with self.assertRaises(IncompatiblePlan):
+                self.mutate(db, facts, {})
+            new = facts | {("doc", ("b", "CLAIM"))}
+            # Simulate an erroneous oracle result; candidate must not publish.
+            wrong = reference(Snapshot(frozenset(new), patterns))
+            wrong["held"] = {("CLAIM", "rests_on", "a", "b")}
+            with patch("luria_substrate.luria_adapter.reference", return_value=wrong):
+                with self.assertRaises(ParityError):
+                    self.mutate(db, new, patterns)
+            self.assertEqual(db.head, 1)
+            self.assertEqual(db.base_at(1), before)
+            self.assertNotIn(("b", "CLAIM"), db.facts("doc"))
+            with patch.object(db, "base_at", side_effect=AssertionError("history replay")):
+                self.mutate(db, new, patterns)
+            self.assertEqual(db.head, 2)
 
     def test_import_real_markdown_and_reconcile(self):
         with tempfile.TemporaryDirectory() as tmp:
