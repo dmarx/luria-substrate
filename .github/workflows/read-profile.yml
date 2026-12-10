@@ -20,6 +20,7 @@ jobs:
             for format in compact interned; do
               python -m luria_substrate.read_profile --storage "$format" --workload "$workload" --documents 512 --output "read-results/$workload-$format.json"
             done
+            LURIA_INTERNED_CACHE=0 python -m luria_substrate.read_profile --storage interned --workload "$workload" --documents 512 --output "read-results/$workload-interned-uncached.json"
           done
       - uses: actions/upload-artifact@v4
         with:

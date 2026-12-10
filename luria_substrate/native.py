@@ -209,11 +209,12 @@ class Record:
         if db.in_transaction:
             yield self.head
             return
-        db.execute("BEGIN")
-        try:
-            yield self.head
-        finally:
-            db.rollback()
+        with self._store.read_scope():
+            db.execute("BEGIN")
+            try:
+                yield self.head
+            finally:
+                db.rollback()
 
     def get(self, object_id) -> ObjectRevision | None:
         rows = self._store.lookup("current_of", (_id(object_id),))
