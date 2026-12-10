@@ -36,6 +36,17 @@ COLS = {
     "contribution": ("op", "partition_key", "row"),
 }
 VARIANTS = ("row_ids", "scalar_ids", "compressed_scalars", "compressed_history")
+PACKED_HISTORY = {"packed_history", "compressed_history"}
+MAX_COMPRESSED_ATOM_BYTES = 1 << 20
+
+
+def _decompress_atom(data):
+    reader = zlib.decompressobj()
+    raw = reader.decompress(data, MAX_COMPRESSED_ATOM_BYTES + 1)
+    if (len(raw) > MAX_COMPRESSED_ATOM_BYTES or not reader.eof
+            or reader.unused_data or reader.unconsumed_tail):
+        raise ValueError("invalid or oversized compressed atom")
+    return raw
 
 
 def _size(s):
@@ -168,7 +179,7 @@ class Pools:
         raw = json.dumps(value, ensure_ascii=True, separators=(",", ":")).encode("ascii")
         if raw not in self.atoms:
             codec, data = 0, raw
-            if self.compressed and len(raw) >= 128:
+            if self.compressed and 128 <= len(raw) <= MAX_COMPRESSED_ATOM_BYTES:
                 compressed = zlib.compress(raw, level=3)
                 if len(compressed) + 8 < len(raw):
                     codec, data = 1, compressed
@@ -196,7 +207,7 @@ def _read_pools(db, scalar):
         atoms = {}
         for i, digest, codec, raw in db.execute("SELECT id,digest,codec,data FROM packed_atom"):
             if codec == 1:
-                raw = zlib.decompress(raw)
+                raw = _decompress_atom(raw)
             elif codec != 0:
                 raise ValueError("unknown atom codec")
             if hashlib.sha256(raw).digest() != digest:
@@ -225,7 +236,7 @@ def verify_layout(source, candidate, variant):
         if original != restored:
             raise ValueError(f"layout mismatch: {table}")
     original = list(source.execute("SELECT * FROM commits ORDER BY revision"))
-    if variant == "compressed_history":
+    if variant in PACKED_HISTORY:
         restored = []
         for rev, actor, reason, added, removed in candidate.execute(
                 "SELECT * FROM packed_commits ORDER BY revision"):
@@ -266,7 +277,7 @@ def _build(source, candidate, variant):
     candidate.execute("CREATE INDEX packed_dependency_reverse ON "
                       "packed_dependency(op,path,read_key,partition_key)")
     candidate.execute("CREATE INDEX packed_contribution_support ON packed_contribution(op,row)")
-    if variant == "compressed_history":
+    if variant in PACKED_HISTORY:
         candidate.execute("CREATE TABLE packed_commits(revision INTEGER PRIMARY KEY,actor TEXT NOT NULL,"
                           "reason TEXT NOT NULL,added BLOB NOT NULL,removed BLOB NOT NULL)")
         for rev, actor, reason, added, removed in source.execute("SELECT * FROM commits"):
@@ -312,7 +323,7 @@ def investigate(path, *, variants=VARIANTS):
             report["input_wal_bytes"] = (Path(str(path)+"-wal").stat().st_size
                                          if Path(str(path)+"-wal").exists() else 0)
             for variant in variants:
-                if variant not in VARIANTS:
+                if variant not in (*VARIANTS, "packed_history"):
                     raise ValueError(f"unknown variant: {variant}")
                 candidate_path = Path(tmp) / f"{variant}.db"
                 db = sqlite3.connect(candidate_path, isolation_level=None)

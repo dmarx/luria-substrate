@@ -47,7 +47,7 @@ permanent replacement for native ontology. Avoid changing source files.
 | History | [#18 Successive snapshot reconciliation](https://github.com/dmarx/luria-substrate/issues/18) | Review identity policy; can begin alongside #16/17 |
 | Phase 11 | [#19 Native Nucleation benchmarks](https://github.com/dmarx/luria-substrate/issues/19) | [Bounded native pilot](native-nucleation-benchmark.md); scope and resources reviewed before representative corpus replay |
 | Phase 12 | [#20 Governance parity / acceptance matrix](https://github.com/dmarx/luria-substrate/issues/20) | [Scoped rule pilot and acceptance matrix](native-governance-pilot.md); owner reviews coverage and costs before replacement |
-| Storage | [#21 Churn, reclamation, compression, history](https://github.com/dmarx/luria-substrate/issues/21) | Use #19 evidence; separate experiments; no default change without review |
+| Storage | [#21 Churn, reclamation, compression, history](https://github.com/dmarx/luria-substrate/issues/21) | [Bounded churn and reclamation pilot](storage-churn.md); production format changes need separate review |
 | Phase 14 | [#22 Semantic changesets and checkpoints](https://github.com/dmarx/luria-substrate/issues/22) | Design alongside #18; needed for multi-writer collaboration, not initial import |
 | Text/realization | [#23 Passage reuse and richer queries](https://github.com/dmarx/luria-substrate/issues/23) | Driven by actual manuscript/prompt/annotation needs |
 | Phase 13 | [#24 Agent integration and mutation broker](https://github.com/dmarx/luria-substrate/issues/24) | Prototype using dogfood; enforce external security before giving agents write access |
