@@ -450,9 +450,9 @@ def import_sample(record, sample, *, actor="native-import-pilot", validate=None)
         "unsupported": [
             "Git historical revision reconstruction; source versions/aliases remain metadata",
             "automatic identity matching and reconciliation of independently edited branches",
-            "conditional field rules are evaluated at import, not maintained after edits",
+            "conditional field maintenance requires the opt-in governance plan",
             "reference fields preserve interpreted spellings; resolution is represented by separate relations",
-            "bounds, defaults, uniqueness, nonblank requiredness, invariants and group rules",
+            "uniqueness, invariants, group rules and field constraints outside the scoped governance plan",
             "standing transitions and enforcement of in-force/retirement/successor roles",
             "raw citation occurrences, inline typed references, acknowledgements, journals, fragments",
             "external/remote reference resolution, nonselected document bytes, included config files",
@@ -471,6 +471,7 @@ def main(argv=None):
     parser.add_argument("--source-ref", required=True, help="caller-supplied source revision label")
     parser.add_argument("--code", action="append", required=True)
     parser.add_argument("--storage", choices=("json", "compact", "interned"), default="json")
+    parser.add_argument("--governance", action="store_true", help="maintain and verify scoped legacy findings")
     parser.add_argument("--mapping", type=Path, help="reviewed JSON lineage for an existing pilot")
     parser.add_argument("--expected-head", type=int, help="required lease when reconciling")
     args = parser.parse_args(argv)
@@ -487,16 +488,35 @@ def main(argv=None):
     start = perf_counter()
     sample = read_sample(args.project, namespace=args.namespace, source_ref=args.source_ref, codes=args.code)
     read_seconds = perf_counter() - start
+    record_class = ImportRecord
+    validate = None
+    if args.governance:
+        from .import_governance import GovernanceRecord, governance_rows, upstream_findings
+
+        record_class = GovernanceRecord
+        expected = upstream_findings(args.project, sample)
+
+        def validate(candidate):
+            actual = governance_rows(candidate)
+            if actual != expected:
+                raise ImportError(f"governance parity differs: missing={sorted(expected - actual)}, "
+                                  f"extra={sorted(actual - expected)}")
+
     if args.mapping is not None:
         from .snapshot_import import reconcile_sample
 
         lineage = json.loads(args.mapping.read_text(encoding="utf-8"))
-        with ImportRecord(dest, storage=args.storage) as record:
-            report = reconcile_sample(record, sample, lineage, expected_head=args.expected_head)
+        with record_class(dest, storage=args.storage) as record:
+            report = reconcile_sample(record, sample, lineage, expected_head=args.expected_head,
+                                      validate=validate)
+            if args.governance and not report["idempotent"]:
+                report["governance_findings"] = sorted(governance_rows(record))
         print(json.dumps(report, indent=2))
         return
-    with ImportRecord(storage=args.storage) as record:
-        report = import_sample(record, sample)
+    with record_class(storage=args.storage) as record:
+        report = import_sample(record, sample, validate=validate)
+        if args.governance:
+            report["governance_findings"] = sorted(governance_rows(record))
         with tempfile.TemporaryDirectory(prefix=".native-import-", dir=dest.parent) as tmp:
             candidate = Path(tmp) / "record.db"
             db = sqlite3.connect(candidate)

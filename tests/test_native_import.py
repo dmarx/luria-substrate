@@ -10,13 +10,17 @@ import unittest
 from unittest.mock import patch
 
 from luria_substrate.import_projection import ImportRecord
+from luria_substrate.import_governance import (
+    GovernanceRecord, governance_rows, require_governance_clean, upstream_findings,
+)
+from luria_substrate.native import InvalidMutation
 from luria_substrate.kernel import StaleHead
 from luria_substrate.snapshot_import import reconcile_sample
 from luria_substrate.native_import import (ImportError, read_sample, import_sample,
     recover_source, recover_source_revision, native_references, native_held, main, _oracle, _split)
 from luria_substrate.migration import migrate
 from luria_substrate.realization import RealizationRecord
-from luria_substrate.source_cache import pack
+from luria_substrate.source_cache import pack, unpack
 
 HAS_LURIA = importlib.util.find_spec("luria") is not None
 
@@ -359,6 +363,104 @@ schemes:""").replace("    references:", """
                 self.assertEqual(record.get(oid).data["successors"], [])
                 self.assertNotEqual(record.resolve(code), oid)
             self.assertEqual(native_held(record), _oracle(second))
+
+    def governance_sample(self):
+        config = self.root / "luria.yaml"
+        text = config.read_text(encoding="utf-8")
+        text = text.replace("schemes:", """
+vocabularies:
+  statuses: {Active: {}, Proposed: {}, Superseded: {}}
+schemes:""")
+        text = text.replace("    references:", """
+    fields:
+      status: {vocabulary: statuses}
+      priority: {type: integer, min: 1, max: 5}
+      level: {type: integer, default: 2}
+      detail: {required_when: {level: ['2']}}
+      rationale: {required_when: {status: [Proposed]}}
+    references:""", 1)
+        text = text.replace("converse: supports}", "converse: supports, forbidden_when: {status: [Active]}}")
+        config.write_text(text, encoding="utf-8")
+        for code, priority, detail in [
+            ("CLAIM-001", "0", "present"), ("CLAIM-002", "[1, 2]", "present"),
+            ("CLAIM-004", "true", "null"),
+        ]:
+            path = self.root / "record/claims.d" / (code + ".md")
+            raw = path.read_bytes()
+            separator = b"\r\n" if b"\r\n" in raw else b"\n"
+            if code == "CLAIM-004":
+                raw = raw.replace(b"status: Proposed", 'status: "Proposed — awaiting review"'.encode())
+            path.write_bytes(raw.replace(b"title: ", f"priority: {priority}".encode() + separator
+                             + f"detail: {detail}".encode() + separator + b"title: ", 1))
+        return self.sample()
+
+    def test_governance_findings_match_upstream_and_opt_in_veto(self):
+        sample = self.governance_sample()
+        expected = {
+            ("CLAIM-001", "rests_on", "forbidden"),
+            ("CLAIM-001", "priority", "integer-range"),
+            ("CLAIM-002", "priority", "integer-shape"),
+            ("CLAIM-004", "detail", "required"),
+            ("CLAIM-004", "rationale", "required"),
+            ("CLAIM-004", "priority", "integer-type"),
+        }
+        self.assertEqual(upstream_findings(self.root, sample), expected)
+        with GovernanceRecord() as record:
+            with self.assertRaisesRegex(InvalidMutation, "imported governance findings"):
+                import_sample(record, sample, validate=require_governance_clean)
+            self.assertEqual(record.head, 0)
+            self.assertFalse(record.facts("identity"))
+            self.assertFalse(record.search("persistent"))
+            import_sample(record, sample)
+            self.assertEqual(governance_rows(record), expected)
+            self.assertEqual(native_held(record), _oracle(sample))
+            for code, doc in sample.docs.items():
+                self.assertEqual(recover_source(record, code)[0], doc.raw)
+
+    def test_governance_edits_track_negative_reads_and_unknowns(self):
+        sample = self.governance_sample()
+        path = self.root / "governance.db"
+        with GovernanceRecord(path) as record:
+            import_sample(record, sample)
+            oid = record.resolve("CLAIM-004")
+            metadata_field = record.resolve("@legacy/field/interpreted-meta")
+            properties = record.get(oid).data["properties"]
+            doc_path = self.root / sample.docs["CLAIM-004"].path
+            doc_path.write_bytes(doc_path.read_bytes().replace(b"priority: true",
+                                                               b"priority: 1\nrationale: supplied"))
+            edited = self.sample()
+
+            tx = record.transaction(actor="test", reason="Supply the absent rationale")
+            tx.revise(oid, properties={**properties, metadata_field: pack(edited.docs["CLAIM-004"].interpreted)})
+            commit = tx.commit()
+            self.assertEqual(commit.operators["import_governance_finding"].evaluated, 1)
+            self.assertEqual(governance_rows(record), upstream_findings(self.root, edited))
+            self.assertEqual(recover_source(record, "CLAIM-004")[0], sample.docs["CLAIM-004"].raw)
+
+            tx = record.transaction(actor="test", reason="Remove interpreted inputs")
+            tx.revise(oid, properties={key: value for key, value in properties.items() if key != metadata_field})
+            self.assertEqual(tx.commit().operators["import_governance_finding"].evaluated, 1)
+            self.assertEqual({row for row in governance_rows(record) if row[0] == "CLAIM-004"},
+                             {("CLAIM-004", "", "unknown-interpretation")})
+
+            tx = record.transaction(actor="test", reason="Restore interpretation without standing")
+            tx.revise(oid, properties=properties, standing=None)
+            tx.commit()
+            self.assertIn(("CLAIM-004", "rationale", "unknown-standing"), governance_rows(record))
+
+            priority = record.resolve("@legacy/scheme-field/CLAIM/priority")
+            spec_field = record.resolve("@legacy/field/legacy-field-spec")
+            spec = unpack(record.get(priority).data["properties"][spec_field])
+            tx = record.transaction(actor="test", reason="Lower the minimum for the CLAIM scheme")
+            tx.revise(priority, properties={spec_field: pack({**spec, "minimum": 0})})
+            self.assertEqual(tx.commit().operators["import_governance_finding"].evaluated, 3)
+            findings = governance_rows(record)
+            self.assertNotIn(("CLAIM-001", "priority", "integer-range"), findings)
+
+        migrated = self.root / "rebuild.db"
+        migrate(path, migrated, target="governance")
+        with GovernanceRecord(migrated) as record:
+            self.assertEqual(governance_rows(record), findings)
 
     def test_cli_atomic_publication_and_reopen(self):
         dest = self.root / "native.db"

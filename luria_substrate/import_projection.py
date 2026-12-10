@@ -74,14 +74,14 @@ def _held(key, reader):
 class ImportRecord(RealizationRecord):
     """Realization plan with per-assertion legacy held contributions."""
 
-    def __init__(self, path=":memory:", *, storage="json"):
+    def __init__(self, path=":memory:", *, storage="json", collections=(), paths=(), operators=()):
         super().__init__(path, storage=storage, collections=(
             Collection("import_converse", 5),
             Collection("import_held", 4),
-        ), paths=(
+        ) + tuple(collections), paths=(
             AccessPath("import_code_for", "public_code", (1,)),
             AccessPath("import_converse_for", "import_converse", (0, 1, 2)),
-        ), operators=(
+        ) + tuple(paths), operators=(
             Operator("import_converse", "import_converse", ("property_of", "code_of"),
                      _converses, Domain("ontology_kind", ("predicate",), (0,))),
             Operator("import_held", "import_held",
@@ -89,4 +89,4 @@ class ImportRecord(RealizationRecord):
                       "classification_of", "import_code_for", "definition_of",
                       "import_converse_for"),
                      _held, Domain("ontology_kind", ("relation",), (0,))),
-        ))
+        ) + tuple(operators))
