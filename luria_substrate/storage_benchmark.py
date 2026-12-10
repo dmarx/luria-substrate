@@ -65,8 +65,11 @@ def summary(label, report):
     result = {
         "workload": label, "original_bytes": report["physical"]["database_bytes"],
         "vacuumed_bytes": base["database_bytes"],
-        "variants": {n: {"bytes": v["database_bytes"], "ratio": round(v["ratio"], 4)}
+        "variants": {n: {"bytes": v["database_bytes"], "ratio": round(v["ratio"], 4),
+                          "top_objects": [[obj, data["bytes"]] for obj, data in
+                                          sorted(v["objects"].items(), key=lambda item: -item[1]["bytes"])[:5]]}
                      for n, v in report["variants"].items()},
+        "synthetic_source_bytes": report.get("synthetic_source_bytes"),
         "top_objects": [[name, v["bytes"], v["overflow_bytes"]]
                         for name, v in sorted(base["objects"].items(),
                                               key=lambda item: -item[1]["bytes"])[:12]],

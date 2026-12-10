@@ -244,8 +244,8 @@ def verify_layout(source, candidate, variant):
     # watermark, plus index/shadow tables, rather than just hit counts.
     for table, in source.execute("SELECT name FROM sqlite_master WHERE type='table' "
                                   "AND (name LIKE 'text_search_%' OR name='text_search')"):
-        if list(source.execute(f"SELECT * FROM {table} ORDER BY 1")) != list(
-                candidate.execute(f"SELECT * FROM {table} ORDER BY 1")):
+        if Counter(source.execute(f"SELECT * FROM {table}")) != Counter(
+                candidate.execute(f"SELECT * FROM {table}")):
             raise ValueError(f"layout mismatch: {table}")
 
 
