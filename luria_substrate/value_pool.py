@@ -8,6 +8,7 @@ from __future__ import annotations
 
 from collections import OrderedDict
 import hashlib
+from itertools import islice
 import json
 import re
 
@@ -230,8 +231,18 @@ class ValuePool:
         return result
 
     def decode(self, data):
-        ids = tuple(handles(data))
-        atoms = self._atoms(ids)
+        return self._decode_batch((data,))[0]
+
+    def decode_many(self, rows):
+        # Bound intermediate memory while fetching the union of atom IDs
+        # for a batch, rather than querying SQLite once for each tuple.
+        iterator = iter(rows)
+        while batch := tuple(islice(iterator, 128)):
+            yield from self._decode_batch(batch)
+
+    def _decode_batch(self, batch):
+        tuples = tuple(tuple(handles(data)) for data in batch)
+        atoms = self._atoms(aid for ids in tuples for aid in ids)
         skeletons = {aid: tuple(_skeleton_parts(raw)) for aid, (kind, raw) in atoms.items() if kind == 2}
         leaves = self._atoms(part for parts in skeletons.values() for part in parts if type(part) is int)
         decoded = {}
@@ -253,4 +264,4 @@ class ValuePool:
                 decoded[aid] = "".join(chunks)
             else:
                 raise ValueError("unknown physical atom kind")
-        return tuple(decoded[aid] for aid in ids)
+        return [tuple(decoded[aid] for aid in ids) for ids in tuples]

@@ -342,12 +342,18 @@ class Store:
     def _decode_data(self, raw):
         return self._values.decode(raw) if self._values is not None else decode(raw)
 
+    def _decode_rows(self, cursor):
+        data = (row[0] for row in cursor)
+        if self._values is not None:
+            return frozenset(self._values.decode_many(data))
+        return frozenset(decode(raw) for raw in data)
+
     def facts(self, collection: str) -> frozenset[Row]:
         if collection not in self.collections:
             raise KeyError(collection)
         sql = ("SELECT p.data FROM fact f JOIN tuple_pool p ON f.row=p.id WHERE f.collection=?"
                if self.storage != "json" else "SELECT row FROM fact WHERE collection=?")
-        return frozenset(self._decode_data(r[0]) for r in self.db.execute(sql, (self._symbol(collection),)))
+        return self._decode_rows(self.db.execute(sql, (self._symbol(collection),)))
 
     def lookup(self, path: str, key: Row = ()) -> frozenset[Row]:
         p = self.paths[path]
@@ -358,7 +364,7 @@ class Store:
             return frozenset()
         sql = ("SELECT p.data FROM access_entry a JOIN tuple_pool p ON a.row=p.id WHERE a.path=? AND a.key=?"
                if self.storage != "json" else "SELECT row FROM access_entry WHERE path=? AND key=?")
-        return frozenset(self._decode_data(r[0]) for r in self.db.execute(sql, (self._symbol(path), token)))
+        return self._decode_rows(self.db.execute(sql, (self._symbol(path), token)))
 
     def _validate_row(self, collection: str, row: Row):
         encode(row)

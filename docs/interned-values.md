@@ -43,7 +43,8 @@ structured top-level atom. Small metadata is not decomposed recursively.
 No allocation on ordinary reads or missing removals; dependencies on
 empty keys still allocate handles during maintenance. Atom and tuple
 writes join the enclosing transaction. Bounded transaction-local caches
-are cleared on rollback and success. Like compact, pools are append-only,
+are cleared on rollback and success. Multirow lookups decode bounded
+batches of 128 tuples and retrieve their distinct atom handles together. Like compact, pools are append-only,
 and a copy rebuild is the current reclamation mechanism. Packed references
 inside BLOBs are checked on decode, not SQL foreign keys. No compression,
 packed history, external-content FTS or online garbage collection yet.

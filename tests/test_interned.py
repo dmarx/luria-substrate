@@ -165,6 +165,24 @@ class InternedTests(unittest.TestCase):
                 with RealizationRecord(other) as c:
                     equal(self,r._store,c._store)
 
+    def test_batched_multirow_reads(self):
+        cols = (Collection("base", 2),)
+        paths = (AccessPath("all", "base", (0,)),)
+        long = "shared material " * 30
+        rows = {("group", json.dumps({"i": i, "body": long})) for i in range(300)}
+        with Store(":memory:", cols, paths, (), storage="interned") as r:
+            apply(r, {("base", row) for row in rows})
+            statements = []
+            r.db.set_trace_callback(statements.append)
+            try:
+                self.assertEqual(r.lookup("all", ("group",)), rows)
+                self.assertEqual(r.facts("base"), rows)
+            finally:
+                r.db.set_trace_callback(None)
+            reads = [s for s in statements if s.startswith("SELECT id,kind,data FROM atom_pool WHERE id IN")]
+            self.assertLess(len(reads), 20)  # two scans, 3 batches each, shared leaf
+            self.assertTrue(reads)
+
     def test_missing_atom_detected_not_silently_decoded(self):
         with Store(":memory:",(Collection("a",1),),(),(),storage="interned") as db:
             apply(db,{("a",("text",))})
