@@ -20,7 +20,7 @@ from uuid import NAMESPACE_URL, uuid5
 
 from .native import canonical
 from .import_contracts import conditional_readings, describe, native_normalized_rows, stage_contract
-from .realization import RealizationRecord
+from .import_projection import ImportRecord
 from .source_cache import pack, unpack, reset_upstream
 from .text import Placement
 
@@ -238,11 +238,14 @@ def native_references(record):
 
 
 def native_held(record):
-    """Evaluate the supported converse projection from native relations.
+    """Read maintained held rows, with a fallback for legacy pilot databases."""
+    if isinstance(record, ImportRecord):
+        return record.facts("import_held")
+    return _legacy_held(record)
 
-    This is an on-demand pilot query, NOT a maintained native operator.
-    Derived converses are not persisted as independent authored assertions.
-    """
+
+def _legacy_held(record):
+    """On-demand projection for the original RealizationRecord plan."""
     f = _fields(record)
     specs = {}
     for oid, kind in record.facts("identity"):
@@ -441,7 +444,6 @@ def import_sample(record, sample, *, actor="native-import-pilot", validate=None)
             "raw citation occurrences, inline typed references, acknowledgements, journals, fragments",
             "external/remote reference resolution, nonselected document bytes, included config files",
             "patterns, chains, views, lint, derived-field rules (interpreted values retained)",
-            "maintained native converse evaluation (pilot on-demand query only)",
         ],
         "configuration_sections": list(sample.top_level),
         "seconds": {"stage_commit_verify": perf_counter() - start},
@@ -465,7 +467,7 @@ def main(argv=None):
     start = perf_counter()
     sample = read_sample(args.project, namespace=args.namespace, source_ref=args.source_ref, codes=args.code)
     read_seconds = perf_counter() - start
-    with RealizationRecord(storage=args.storage) as record:
+    with ImportRecord(storage=args.storage) as record:
         report = import_sample(record, sample)
         with tempfile.TemporaryDirectory(prefix=".native-import-", dir=dest.parent) as tmp:
             candidate = Path(tmp) / "record.db"

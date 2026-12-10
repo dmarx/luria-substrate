@@ -23,11 +23,14 @@ from .text import TextRecord
 from .ontology import OntologyRecord
 from .realization import RealizationRecord
 
+from .import_projection import ImportRecord
+
 PLANS = {
     "native": Record,
     "text": TextRecord,
     "ontology": OntologyRecord,
     "realization": RealizationRecord,
+    "import": ImportRecord,
 }
 BASE = frozenset(("identity", "revision", "object_head", "event"))
 
