@@ -79,6 +79,10 @@ Use `RealizationRecord(path, storage="compact")` or `python -m luria_substrate.m
 
 `RealizationRecord(path, storage="interned")` adds typed scalar IDs and lossless structured string sharing to compact storage. See [interned values](docs/interned-values.md).
 
+## Read-path profiling
+
+The interned format uses bounded immutable-value caches without caching query results. See [read-path design and measurements](docs/read-path.md); reproduce the cache-disabled comparison with `LURIA_INTERNED_CACHE=0`.
+
 ## Architecture and correctness contract
 
 A collection has a name and fixed tuple arity. Values are strings or integers;
