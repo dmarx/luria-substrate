@@ -14,3 +14,7 @@ __all__ += ["Placement", "Realization", "SearchHit", "Selection", "SourceSlice",
 from .ontology import ContractViolation, MigrationObligation, OntologyRecord, OntologyTransaction
 
 __all__ += ["ContractViolation", "MigrationObligation", "OntologyRecord", "OntologyTransaction"]
+
+from .realization import BlockedView, Preview, RealizationRecord, RealizationTransaction, Segment
+
+__all__ += ["BlockedView", "Preview", "RealizationRecord", "RealizationTransaction", "Segment"]
