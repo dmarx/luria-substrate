@@ -12,7 +12,7 @@ import json
 from pathlib import Path
 from typing import Iterable
 
-from .kernel import AccessPath, Collection, Domain, Fact, Operator, Reader, Row, Store
+from .kernel import AccessPath, Collection, Domain, Fact, IncompatiblePlan, Operator, Reader, Row, Store
 
 # The precise input vocabulary consumed by these operators. Other Luria fact
 # families are intentionally outside this projection.
@@ -309,8 +309,13 @@ def sync(db: Store, snapshot: Snapshot, *, actor: str, reason: str, compare=Fals
     Ingestion still scans the source corpus; incremental maintenance begins
     at the normalized fact boundary. Use an isolated, unchanged checkout.
     """
+    plan = next((op for op in db.operators if op.name == "patterns"), None)
+    if plan is None or plan.version != pattern_operator(snapshot.patterns).version:
+        raise IncompatiblePlan("pattern definitions changed; open a new database")
     head = db.head
-    old = db.base_at(head)
+    # A concurrent commit would invalidate this read; apply checks the head
+    # under the write lock. No history replay is needed for the current view.
+    old = frozenset((name, row) for name in ARITIES for row in db.facts(name))
     validator = None
     if compare:
         expected = reference(snapshot)
@@ -376,10 +381,7 @@ class ParityError(RuntimeError):
     pass
 
 
-def assert_equivalent(db: Store, expected: dict, patterns=None):
-    if patterns is None:
-        # The caller must supply the exact parsed definitions.
-        raise TypeError("patterns required")
+def assert_equivalent(db: Store, expected: dict, patterns: dict):
     actual = results(db, patterns)
     differences = []
     for name, rows in actual.items():
