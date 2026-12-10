@@ -3,8 +3,8 @@
 Phase 7 adds OntologyRecord, an opt-in native text plan. Definitions,
 conceptual transformations and review decisions are native objects.
 They share the identity, immutable revision and atomic transaction model.
-Existing Record/TextRecord databases keep their plans; explicit migration
-between plans is still future work.
+Existing Record/TextRecord databases keep their plans; use [explicit copy
+migration](plan-migration.md) to upgrade.
 
 ## Define and evolve contracts
 
