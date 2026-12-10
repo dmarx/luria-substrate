@@ -6,7 +6,6 @@ from pathlib import Path
 import shutil
 import tempfile
 import unittest
-from unittest.mock import patch
 
 from luria_substrate import Placement, RealizationRecord, Segment, StaleHead
 from luria_substrate.journal import Journal, JournalError, entries
@@ -145,6 +144,13 @@ class DogfoodTests(unittest.TestCase):
                     j.append(t)
                 t, _ = stage("GL-TEST-NO-SOURCE", source=False)
                 with self.assertRaisesRegex(JournalError, "origin or evidence"):
+                    j.append(t)
+                self.assertEqual(r.head, base_head)
+                # A successful but empty view is the cheapest counterfeit:
+                # it must not pass merely because evaluation returned "ok".
+                t = r.transaction(actor="test", reason="sabotage context")
+                t.revise_view(resolve(r, "WORKING-CONTEXT"), [])
+                with self.assertRaisesRegex(JournalError, "query membership"):
                     j.append(t)
                 self.assertEqual(r.head, base_head)
                 t, oid = stage("GL-TEST")

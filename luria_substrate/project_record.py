@@ -59,6 +59,20 @@ def check(record):
                         if premise.data["withdrawn"] or premise.data["standing"] != standing:
                             failures.append(f"{code}: active policy relies on non-active premise "
                                             f"{premise.data['code'] or target}")
+    for code, kinds, statuses in (
+        ("WORKING-CONTEXT", GOVERNING, ("Active",)),
+        ("OPEN-PROPOSALS", ENTRY_TYPES, ("Proposed", "Deferred")),
+    ):
+        preview = record.preview(resolve(record, code))
+        if preview.status != "ok":
+            failures.append(f"{code}: required view is blocked")
+            continue
+        expected = {oid for kind in kinds for oid in _members(record, kind)
+                    if record.get(oid).data["standing"] in {resolve(record, s) for s in statuses}}
+        members = [oid for query in preview.manifest["queries"].values()
+                   for oid in query["members"]]
+        if set(members) != expected or len(members) != len(expected):
+            failures.append(f"{code}: query membership differs from governing standing/type")
     if failures:
         raise JournalError("\n".join(failures))
 
@@ -72,7 +86,10 @@ def describe(record, oid):
     rev = record.get(oid)
     data = rev.data
     standing = record.get(data["standing"]).data["code"] if data["standing"] else "-"
-    print(f"{data['code'] or oid} [{standing}] revision {rev.number}")
+    lifecycle = " / withdrawn" if data["withdrawn"] else ""
+    print(f"{data['code'] or oid} [{standing}{lifecycle}] revision {rev.number}")
+    for successor in data["successors"]:
+        print("successor:", record.get(successor).data["code"] or successor)
     if rev.kind == "composition":
         print(record.realize(oid).text.strip())
     else:
@@ -109,7 +126,7 @@ def propose(journal, args):
     print(f"Filed {code} at native commit {result.revision} (Proposed)")
 
 
-def main():
+def main(argv=None):
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--journal", type=Path, default=Path("record/transactions"))
     sub = parser.add_subparsers(dest="command", required=True)
@@ -133,7 +150,7 @@ def main():
     p.add_argument("--origin", action="append", default=[])
     p.add_argument("--evidence", action="append", default=[])
     p.add_argument("--depends-on", action="append", default=[])
-    args = parser.parse_args()
+    args = parser.parse_args(argv)
     with Journal(args.journal, validate=check) as journal:
         r = journal.record
         if args.command == "check":
@@ -147,7 +164,12 @@ def main():
                               "contract_findings": len(r.findings()),
                               "migration_obligations": len(r.obligations())}))
         elif args.command == "context":
-            print(r.preview(resolve(r, "WORKING-CONTEXT")).text.strip())
+            working = r.preview(resolve(r, "WORKING-CONTEXT"))
+            print(working.text.strip())
+            print("\n--- Governing entry codes ---")
+            for query in working.manifest["queries"].values():
+                for oid in query["members"]:
+                    print(f"{r.get(oid).data['code']}: {title(r, oid)}")
             print("\n--- PROPOSED / DEFERRED (not governing) ---")
             print(r.preview(resolve(r, "OPEN-PROPOSALS")).text.strip())
         elif args.command == "list":

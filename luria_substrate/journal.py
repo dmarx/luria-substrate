@@ -135,7 +135,11 @@ class Journal:
         try:
             self._entries = entries(self.directory)
             for entry in self._entries:
-                stage_entry(self.record, entry.data).commit(validate=validate)
+                stage_entry(self.record, entry.data).commit()
+            # Current publication policy applies to the current record, not
+            # retroactively to every historical revision of that record.
+            if self._entries and validate is not None:
+                validate(self.record)
         except BaseException:
             self.close()
             raise

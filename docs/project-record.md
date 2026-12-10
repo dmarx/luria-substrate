@@ -98,12 +98,12 @@ or tests landed.
 
 ## What the checks enforce
 
-The project policy checks native contract findings, a readable heading and
+The project policy checks the current record (and each newly proposed candidate), not retroactively every historical commit. It checks native contract findings, a readable heading and
 code for live entries, promotion conditions for Proposed/Deferred entries,
 an origin or evidence assertion for governing entries, and no Active
 governing entry relying on a non-Active premise via depends-on.
 The CI test deliberately attempts a malformed proposal without a promotion
-condition and another without a source relation; both must fail. Tests
+condition and another without a source relation; both must fail. A successful but empty governing view also fails because its membership disagrees with the active entries. Tests
 also exercise native replay, a frozen searchable capture, semantic
 promotion changing view membership, and concurrent journal conflicts.
 These checks establish only the stated structural/operational properties,
