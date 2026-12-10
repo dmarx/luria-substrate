@@ -59,6 +59,18 @@ class InternedTests(unittest.TestCase):
                 with self.assertRaises(IncompatiblePlan):
                     Store(path, cols, paths, (), storage=fmt)
 
+    def test_original_json_tuple_equality_for_surrogate_pair(self):
+        collections = (Collection("base", 1),)
+        paths = (AccessPath("key", "base", (0,)),)
+        with Store(":memory:", collections, paths, ()) as a, Store(
+                ":memory:", collections, paths, (), storage="interned") as b:
+            for value in ("\ud83d\ude00", "😀", "\ud800"):
+                self.assertEqual(apply(a, {("base", (value,))}),
+                                 apply(b, {("base", (value,))}))
+                self.assertEqual(a.lookup("key", (value,)), b.lookup("key", (value,)))
+                equal(self, a, b)
+            self.assertEqual(b.facts("base"), {("😀",), ("\ud800",)})
+
     def test_collision_rollback_and_negative_keys(self):
         cols = (Collection("subject", 1), Collection("input", 2), Collection("out", 2))
         paths = (AccessPath("subjects", "subject", ()), AccessPath("values", "input", (0,)))
