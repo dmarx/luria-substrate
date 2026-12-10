@@ -416,7 +416,13 @@ class Transaction:
                 target = expect(successor, rev.kind)
                 if target.data["withdrawn"]:
                     raise InvalidMutation("successor must be live in the candidate")
+        self._validate_extra(before, after, lookup)
         return before, after
+
+    def _validate_extra(self, before, after, lookup):
+        """Subclass hook for additional kernel kinds, under the read snapshot."""
+        if any(rev.kind not in KINDS for rev in after.values()):
+            raise InvalidMutation("unsupported native kind")
 
     def commit(self, *, validate: Callable[[Record], None] | None = None) -> Commit:
         if self._closed or not self._commands:

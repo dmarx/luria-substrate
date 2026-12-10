@@ -43,6 +43,10 @@ See [historical replay](docs/replay-benchmark.md) and [incremental source ingest
 
 Phase 5 adds a native authoring API with stable object identities, immutable revisions, typed ontology objects, independent relation assertions and semantic transactions. See [the native record guide](docs/native-record.md). Native records use a separate database plan from the Markdown adapter.
 
+## Native attributed text
+
+Phase 6 adds an opt-in native text plan: immutable attributed fragments, versioned piece-list compositions, overlapping revision-pinned annotations, exact source maps and atomic FTS5 search. See [the text guide](docs/native-text.md).
+
 ## Architecture and correctness contract
 
 A collection has a name and fixed tuple arity. Values are strings or integers;
