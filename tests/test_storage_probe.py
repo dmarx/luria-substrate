@@ -3,10 +3,11 @@ from pathlib import Path
 import sqlite3
 import tempfile
 import unittest
+import zlib
 
 from luria_substrate import RealizationRecord, Placement, Segment
 from luria_substrate.storage_probe import (investigate, verify_layout, _build,
-    _varints, _unvarints, VARIANTS)
+    _varints, _unvarints, VARIANTS, _decompress_atom, MAX_COMPRESSED_ATOM_BYTES)
 from luria_substrate.storage_benchmark import synthetic
 
 
@@ -65,6 +66,14 @@ class StorageTests(unittest.TestCase):
                 target.execute("DELETE FROM packed_access_entry WHERE path=? AND key=? AND row=?", row)
                 with self.assertRaisesRegex(ValueError, "access_entry"):
                     verify_layout(source, target, "compressed_history")
+
+    def test_bounded_atom_decompression(self):
+        compressed = zlib.compress(b"x" * MAX_COMPRESSED_ATOM_BYTES)
+        self.assertEqual(len(_decompress_atom(compressed)), MAX_COMPRESSED_ATOM_BYTES)
+        for bad in (compressed + b"extra", compressed[:-1],
+                    zlib.compress(b"x" * (MAX_COMPRESSED_ATOM_BYTES + 1))):
+            with self.assertRaisesRegex(ValueError, "invalid or oversized"):
+                _decompress_atom(bad)
 
     def test_empty_baseline(self):
         with tempfile.TemporaryDirectory() as tmp:
