@@ -59,6 +59,8 @@ class ReadCacheTests(unittest.TestCase):
                 with a.snapshot() as head:
                     t = b.transaction(actor="test", reason="edit and rename")
                     t.replace_range(c,0,3,"new")
+                    t.commit()
+                    t = b.transaction(actor="test", reason="rename")
                     t.revise(c,code="NEW")
                     t.commit()
                     self.assertEqual(a.head, head)
