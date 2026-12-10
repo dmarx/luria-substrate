@@ -55,6 +55,10 @@ Phase 7 adds an opt-in ontology plan with versioned contracts, explicit vocabula
 
 Phase 8 adds an opt-in native realization plan: shared parameterized query bindings, nested pinned/floating views, immutable searchable captures, exact source manifests and maintained freshness. See [the realization guide](docs/incremental-realization.md).
 
+## Native plan migration
+
+Phase 9 supports explicit copy-and-upgrade between built-in native plans while preserving authoritative history. See [the migration guide](docs/plan-migration.md).
+
 ## Architecture and correctness contract
 
 A collection has a name and fixed tuple arity. Values are strings or integers;
