@@ -1,0 +1,11 @@
+{
+  "format": 1,
+  "parent": "84fb8bb8b9f5e20f4db77d50e6f1b6fd9019bf81d3ca505fc45dbb7e9852dd84",
+  "expected_head": 9,
+  "actor": "Codex",
+  "reason": "Adopt ADR-009 at the owner's explicit direction after the issue 16 pilot",
+  "commands": [
+    {"data":{"standing":"dca5e000-0000-4000-8000-000000000001"},"id":"dca5e002-0000-4000-8000-000000000013","kind":null,"operation":"revise"},
+    {"data":{"code":null,"properties":{},"relation":["dca5e002-0000-4000-8000-000000000013","dca5e000-0000-4000-8000-000000000012","98b2ebc9-e93e-4783-96ce-1ac23bfa2f3e"],"standing":null,"successors":[],"type_id":null,"withdrawn":false},"id":"f420d83f-6cda-45e5-a947-05960d300bcc","kind":"relation","operation":"create"}
+  ]
+}
