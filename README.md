@@ -51,6 +51,10 @@ Phase 6 adds an opt-in native text plan: immutable attributed fragments, version
 
 Phase 7 adds an opt-in ontology plan with versioned contracts, explicit vocabulary membership, standing transitions, revision-pinned conceptual transformations, and maintained migration obligations. See [the ontology guide](docs/reflective-ontology.md).
 
+## Incremental realization
+
+Phase 8 adds an opt-in native realization plan: shared parameterized query bindings, nested pinned/floating views, immutable searchable captures, exact source manifests and maintained freshness. See [the realization guide](docs/incremental-realization.md).
+
 ## Architecture and correctness contract
 
 A collection has a name and fixed tuple arity. Values are strings or integers;
