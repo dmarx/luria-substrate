@@ -18,11 +18,11 @@ jobs:
           repository: dmarx/luria
           ref: 6a9d836918445dae08bdeeaad90b2daa9b8c6bb8
           path: pilot-source
-      - name: Native import of a real upstream sample
+      - name: Native import and governance parity on a real upstream sample
         run: |
           set -o pipefail
           python -m luria_substrate.native_import pilot-source "$RUNNER_TEMP/native-pilot.db" \
-            --namespace dmarx/luria --source-ref 6a9d836918445dae08bdeeaad90b2daa9b8c6bb8 \
+            --governance --namespace dmarx/luria --source-ref 6a9d836918445dae08bdeeaad90b2daa9b8c6bb8 \
             --code ADR-007 --code ADR-035 --code ADR-019 --code ADR-009 \
             --code DP-006 --code DP-012 --code DP-017 --code DP-018 | tee "$RUNNER_TEMP/native-pilot.json"
       - name: Reopen the published native sample
@@ -30,13 +30,14 @@ jobs:
           python - <<'PY'
           import os
           from pathlib import Path
-          from luria_substrate.import_projection import ImportRecord
+          from luria_substrate.import_governance import GovernanceRecord
           from luria_substrate.native_import import recover_source
-          with ImportRecord(Path(os.environ["RUNNER_TEMP"]) / "native-pilot.db") as r:
+          with GovernanceRecord(Path(os.environ["RUNNER_TEMP"]) / "native-pilot.db") as r:
               raw, meta = recover_source(r, "ADR-007")
               assert raw == Path("pilot-source/record/decisions.d/ADR-007.md").read_bytes()
               assert meta["status"] == "Superseded"
               assert r.search("status", kind="composition")
+              assert not r.governance_findings()
               assert r.head == 1
           PY
       - uses: actions/upload-artifact@v4

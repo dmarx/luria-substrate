@@ -135,22 +135,33 @@ def conditional_readings(record, code, fields, spec_field, metadata_field):
     specs = {name: unpack(record.get(oid).data["properties"][spec_field])
              for name, oid in fields.items()}
 
-    def reading(name):
-        if name == "status":
-            return [standing]
-        raw = metadata.get(name)
-        values = raw if isinstance(raw, list) else [raw]
-        spec = specs.get(name)
-        if spec and (spec["vocabulary"] is not None or spec["type"]):
-            if isinstance(raw, list) and not spec["many"]:
-                return []
-            return [value for value in values if value not in (None, "")] or spec["default"] or []
-        return [] if raw in (None, "") else values
-
     def matches(condition):
-        return bool(condition and any(str(value) in condition["values"]
-                                      for value in reading(condition["on"])))
+        return condition_matches(condition, metadata, standing, specs)
 
     return [[code, name, spec["required"] or matches(spec["required_when"]),
              matches(spec["forbidden_when"])] for name, spec in specs.items()
             if spec["required_when"] or spec["forbidden_when"]]
+
+
+def condition_matches(condition, metadata, standing, specs):
+    if condition is None:
+        return False
+    name = condition["on"]
+    if name == "status":
+        values = [standing]
+    else:
+        raw = metadata.get(name)
+        spec = specs.get(name)
+        if spec and (spec["vocabulary"] is not None or spec["type"]):
+            values = field_values(spec, raw)
+            if values == []:
+                values = spec["default"] or []
+        else:
+            values = [] if raw in (None, "") else raw if isinstance(raw, list) else [raw]
+    return any(str(value) in condition["values"] for value in values or ())
+
+
+def field_values(spec, raw):
+    if isinstance(raw, list):
+        return [value for value in raw if value not in (None, "")] if spec["many"] else None
+    return [] if raw in (None, "") else [raw]

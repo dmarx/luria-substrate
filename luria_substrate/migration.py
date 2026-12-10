@@ -24,6 +24,7 @@ from .ontology import OntologyRecord
 from .realization import RealizationRecord
 
 from .import_projection import ImportRecord
+from .import_governance import GovernanceRecord
 
 PLANS = {
     "native": Record,
@@ -31,6 +32,7 @@ PLANS = {
     "ontology": OntologyRecord,
     "realization": RealizationRecord,
     "import": ImportRecord,
+    "governance": GovernanceRecord,
 }
 BASE = frozenset(("identity", "revision", "object_head", "event"))
 
