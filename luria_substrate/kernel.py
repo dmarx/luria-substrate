@@ -1,0 +1,384 @@
+"""Transactional, keyed incremental maintenance. Experimental, not a Luria replacement."""
+from __future__ import annotations
+
+import json
+import sqlite3
+from dataclasses import dataclass
+from pathlib import Path
+from typing import Callable, Iterable
+
+Scalar = str | int
+Row = tuple[Scalar, ...]
+Fact = tuple[str, Row]
+Key = tuple[str, Row]
+
+
+def encode(row: Row) -> str:
+    if not isinstance(row, tuple) or any(type(x) not in (str, int) for x in row):
+        raise TypeError("rows and keys must be tuples of strings or integers")
+    return json.dumps(row, ensure_ascii=True, separators=(",", ":"))
+
+
+def decode(value: str) -> Row:
+    return tuple(json.loads(value))
+
+
+@dataclass(frozen=True)
+class Collection:
+    name: str
+    arity: int
+
+
+@dataclass(frozen=True)
+class AccessPath:
+    name: str
+    collection: str
+    columns: tuple[int, ...]
+
+
+@dataclass(frozen=True)
+class Domain:
+    path: str
+    key: Row
+    columns: tuple[int, ...]
+
+
+@dataclass(frozen=True)
+class Operator:
+    name: str
+    output: str
+    reads: tuple[str, ...]
+    evaluate: Callable[[Row, Reader], Iterable[Row]]
+    domain: Domain | None = None
+    version: str = "1"
+
+
+@dataclass(frozen=True)
+class OperatorStats:
+    evaluated: int
+    removed: int
+    inserted: int
+    retracted: int
+
+
+@dataclass(frozen=True)
+class Commit:
+    revision: int
+    base_inserted: int
+    base_retracted: int
+    operators: dict[str, OperatorStats]
+
+
+class StaleHead(RuntimeError):
+    pass
+
+
+class IncompatiblePlan(RuntimeError):
+    pass
+
+
+class Reader:
+    """Transaction-local tracked reads, including empty results."""
+
+    def __init__(self, store: Store, allowed: tuple[str, ...]):
+        self._store = store
+        self._allowed = frozenset(allowed)
+        self.dependencies: set[Key] = set()
+
+    def lookup(self, path: str, key: Row = ()) -> frozenset[Row]:
+        if path not in self._allowed:
+            raise ValueError(f"undeclared access path: {path}")
+        result = self._store.lookup(path, key)
+        self.dependencies.add((path, key))
+        return result
+
+
+SCHEMA = """
+CREATE TABLE IF NOT EXISTS metadata (
+    name TEXT PRIMARY KEY, value TEXT NOT NULL
+);
+CREATE TABLE IF NOT EXISTS commits (
+    revision INTEGER PRIMARY KEY,
+    actor TEXT NOT NULL, reason TEXT NOT NULL,
+    added TEXT NOT NULL, removed TEXT NOT NULL
+);
+CREATE TABLE IF NOT EXISTS fact (
+    collection TEXT NOT NULL, row TEXT NOT NULL,
+    PRIMARY KEY(collection, row)
+) WITHOUT ROWID;
+CREATE TABLE IF NOT EXISTS access_entry (
+    path TEXT NOT NULL, key TEXT NOT NULL, row TEXT NOT NULL,
+    PRIMARY KEY(path, key, row)
+) WITHOUT ROWID;
+CREATE TABLE IF NOT EXISTS partition (
+    op TEXT NOT NULL, key TEXT NOT NULL,
+    PRIMARY KEY(op, key)
+) WITHOUT ROWID;
+CREATE TABLE IF NOT EXISTS dependency (
+    op TEXT NOT NULL, partition_key TEXT NOT NULL,
+    path TEXT NOT NULL, read_key TEXT NOT NULL,
+    PRIMARY KEY(op, partition_key, path, read_key),
+    FOREIGN KEY(op, partition_key) REFERENCES partition(op, key)
+        ON DELETE CASCADE
+) WITHOUT ROWID;
+CREATE INDEX IF NOT EXISTS dependency_reverse
+    ON dependency(op, path, read_key, partition_key);
+CREATE TABLE IF NOT EXISTS contribution (
+    op TEXT NOT NULL, partition_key TEXT NOT NULL, row TEXT NOT NULL,
+    PRIMARY KEY(op, partition_key, row),
+    FOREIGN KEY(op, partition_key) REFERENCES partition(op, key)
+        ON DELETE CASCADE
+) WITHOUT ROWID;
+CREATE INDEX IF NOT EXISTS contribution_support
+    ON contribution(op, row);
+"""
+
+
+class Store:
+    """A single-writer database with atomic base and maintained state.
+
+    Operators must be pure, deterministic, versioned, and supplied in
+    dependency order. Recursive groups are not supported by this scheduler.
+    """
+
+    def __init__(self, filename: str | Path, collections: Iterable[Collection],
+                 paths: Iterable[AccessPath], operators: Iterable[Operator]):
+        collections, paths, operators = tuple(collections), tuple(paths), tuple(operators)
+        self.collections = {c.name: c for c in collections}
+        self.paths = {p.name: p for p in paths}
+        self.operators = operators
+        if len(self.collections) != len(collections) or len(self.paths) != len(paths):
+            raise ValueError("duplicate collection or access path")
+        if len({o.name for o in operators}) != len(operators):
+            raise ValueError("duplicate operator")
+        if any(c.arity < 1 for c in collections):
+            raise ValueError("collections must have positive arity")
+        self.outputs = {o.output for o in operators}
+        if len(self.outputs) != len(operators) or not self.outputs <= self.collections.keys():
+            raise ValueError("each derived collection needs exactly one producer")
+        self.by_collection = {name: [] for name in self.collections}
+        for p in paths:
+            arity = self.collections[p.collection].arity
+            if any(i < 0 or i >= arity for i in p.columns):
+                raise ValueError(f"invalid index columns: {p.name}")
+            self.by_collection[p.collection].append(p)
+        available = self.collections.keys() - self.outputs
+        for o in operators:
+            inputs = set(o.reads)
+            if o.domain:
+                d = o.domain
+                inputs.add(d.path)
+                path = self.paths[d.path]
+                encode(d.key)
+                if len(d.key) != len(path.columns):
+                    raise ValueError("domain key arity mismatch")
+                if any(i < 0 or i >= self.collections[path.collection].arity for i in d.columns):
+                    raise ValueError("domain projection out of bounds")
+            if any(self.paths[p].collection not in available for p in inputs):
+                raise ValueError(f"operator not in dependency order: {o.name}")
+            available.add(o.output)
+        manifest = json.dumps({
+            "format": 1,
+            "collections": [(c.name, c.arity) for c in collections],
+            "paths": [(p.name, p.collection, p.columns) for p in paths],
+            "operators": [
+                (o.name, o.output, o.reads, o.version,
+                 (o.domain.path, o.domain.key, o.domain.columns) if o.domain else None)
+                for o in operators
+            ],
+        }, separators=(",", ":"), ensure_ascii=True)
+        self.db = sqlite3.connect(str(filename), isolation_level=None)
+        try:
+            self.db.execute("PRAGMA foreign_keys=ON")
+            self.db.execute("PRAGMA journal_mode=WAL")
+            self.db.execute("PRAGMA synchronous=FULL")
+            self.db.executescript(SCHEMA)
+            self.db.execute("BEGIN IMMEDIATE")
+            previous = self.db.execute(
+                "SELECT value FROM metadata WHERE name='plan'"
+            ).fetchone()
+            if previous is None:
+                self.db.execute("INSERT INTO metadata VALUES ('plan', ?)", (manifest,))
+            elif previous[0] != manifest:
+                raise IncompatiblePlan("plan changed; rebuild into a new database")
+            self.db.commit()
+        except BaseException:
+            self.db.close()
+            raise
+
+    def close(self):
+        self.db.close()
+
+    def __enter__(self):
+        return self
+
+    def __exit__(self, *exc):
+        self.close()
+
+    @property
+    def head(self) -> int:
+        return self.db.execute("SELECT coalesce(max(revision),0) FROM commits").fetchone()[0]
+
+    def facts(self, collection: str) -> frozenset[Row]:
+        if collection not in self.collections:
+            raise KeyError(collection)
+        return frozenset(decode(r[0]) for r in self.db.execute(
+            "SELECT row FROM fact WHERE collection=?", (collection,)
+        ))
+
+    def lookup(self, path: str, key: Row = ()) -> frozenset[Row]:
+        p = self.paths[path]
+        if len(key) != len(p.columns):
+            raise ValueError("access key arity mismatch")
+        return frozenset(decode(r[0]) for r in self.db.execute(
+            "SELECT row FROM access_entry WHERE path=? AND key=?", (path, encode(key))
+        ))
+
+    def _validate_row(self, collection: str, row: Row):
+        encode(row)
+        if len(row) != self.collections[collection].arity:
+            raise ValueError(f"wrong row arity for {collection}: {row}")
+
+    def _contains(self, collection: str, row: Row) -> bool:
+        return self.db.execute(
+            "SELECT 1 FROM fact WHERE collection=? AND row=?", (collection, encode(row))
+        ).fetchone() is not None
+
+    def _change(self, collection: str, row: Row, insert: bool, changed: set[Key]) -> bool:
+        if self._contains(collection, row) == insert:
+            return False
+        raw = encode(row)
+        if insert:
+            self.db.execute("INSERT INTO fact VALUES (?,?)", (collection, raw))
+        else:
+            self.db.execute("DELETE FROM fact WHERE collection=? AND row=?", (collection, raw))
+        for path in self.by_collection[collection]:
+            key = tuple(row[i] for i in path.columns)
+            params = (path.name, encode(key), raw)
+            if insert:
+                self.db.execute("INSERT INTO access_entry VALUES (?,?,?)", params)
+            else:
+                self.db.execute("DELETE FROM access_entry WHERE path=? AND key=? AND row=?", params)
+            changed.add((path.name, key))
+        return True
+
+    def _partition_keys(self, op: Operator) -> set[str]:
+        return {r[0] for r in self.db.execute("SELECT key FROM partition WHERE op=?", (op.name,))}
+
+    def _maintain(self, op: Operator, changed: set[Key], initial: bool) -> OperatorStats:
+        db = self.db
+        dirty: set[str] = set()
+        removed: set[str] = set()
+        if initial or op.domain is None or (op.domain.path, op.domain.key) in changed:
+            old_keys = self._partition_keys(op)
+            if op.domain is None:
+                new_keys = {encode(())}
+            else:
+                d = op.domain
+                new_keys = {
+                    encode(tuple(row[i] for i in d.columns))
+                    for row in self.lookup(d.path, d.key)
+                }
+            dirty.update(new_keys - old_keys)
+            removed = old_keys - new_keys
+        if not initial:
+            for path, key in changed:
+                if path in op.reads:
+                    dirty.update(r[0] for r in db.execute(
+                        "SELECT partition_key FROM dependency WHERE op=? AND path=? AND read_key=?",
+                        (op.name, path, encode(key))
+                    ))
+        dirty -= removed
+        touched: set[Row] = set()
+        for key in sorted(removed | dirty):
+            old = {decode(r[0]) for r in db.execute(
+                "SELECT row FROM contribution WHERE op=? AND partition_key=?", (op.name, key)
+            )}
+            if key in removed:
+                db.execute("DELETE FROM partition WHERE op=? AND key=?", (op.name, key))
+                touched.update(old)
+                continue
+            reader = Reader(self, op.reads)
+            new = set(op.evaluate(decode(key), reader))
+            for row in new:
+                self._validate_row(op.output, row)
+            db.execute("INSERT OR IGNORE INTO partition VALUES (?,?)", (op.name, key))
+            db.execute("DELETE FROM dependency WHERE op=? AND partition_key=?", (op.name, key))
+            db.executemany("INSERT INTO dependency VALUES (?,?,?,?)", [
+                (op.name, key, path, encode(read_key))
+                for path, read_key in reader.dependencies
+            ])
+            db.executemany("DELETE FROM contribution WHERE op=? AND partition_key=? AND row=?", [
+                (op.name, key, encode(row)) for row in old - new
+            ])
+            db.executemany("INSERT INTO contribution VALUES (?,?,?)", [
+                (op.name, key, encode(row)) for row in new - old
+            ])
+            touched.update(old ^ new)
+        # Publish only net set changes after ALL partitions have been updated.
+        inserted = retracted = 0
+        for row in sorted(touched, key=encode):
+            supported = db.execute(
+                "SELECT 1 FROM contribution WHERE op=? AND row=? LIMIT 1",
+                (op.name, encode(row))
+            ).fetchone() is not None
+            if self._change(op.output, row, supported, changed):
+                if supported:
+                    inserted += 1
+                else:
+                    retracted += 1
+        return OperatorStats(len(dirty), len(removed), inserted, retracted)
+
+    def apply(self, *, added: Iterable[Fact] = (), removed: Iterable[Fact] = (),
+              actor: str, reason: str, expected_head: int | None = None,
+              validate: Callable[[Store], None] | None = None) -> Commit:
+        """Apply a batch atomically; validation may raise to reject the whole batch.
+
+        Duplicate insertions and absent removals are no-ops. A fact may not
+        appear in both sets. Only base collections can be mutated directly.
+        The commit log records resolved base changes, not derived facts.
+        """
+        added, removed = set(added), set(removed)
+        if added & removed:
+            raise ValueError("same fact added and removed")
+        for collection, row in added | removed:
+            self._validate_row(collection, row)
+            if collection in self.outputs:
+                raise ValueError("cannot author derived facts")
+        self.db.execute("BEGIN IMMEDIATE")
+        try:
+            parent = self.head
+            if expected_head is not None and expected_head != parent:
+                raise StaleHead(f"expected {expected_head}, found {parent}")
+            changed: set[Key] = set()
+            actual_add, actual_remove = [], []
+            for collection, row in sorted(removed, key=lambda f: (f[0], encode(f[1]))):
+                if self._change(collection, row, False, changed):
+                    actual_remove.append((collection, row))
+            for collection, row in sorted(added, key=lambda f: (f[0], encode(f[1]))):
+                if self._change(collection, row, True, changed):
+                    actual_add.append((collection, row))
+            stats = {op.name: self._maintain(op, changed, parent == 0) for op in self.operators}
+            if validate is not None:
+                validate(self)
+            revision = parent + 1
+            self.db.execute("INSERT INTO commits VALUES (?,?,?,?,?)", (
+                revision, actor, reason, json.dumps(actual_add), json.dumps(actual_remove)
+            ))
+            self.db.commit()
+            return Commit(revision, len(actual_add), len(actual_remove), stats)
+        except BaseException:
+            self.db.rollback()
+            raise
+
+    def base_at(self, revision: int) -> frozenset[Fact]:
+        """Reconstruct authoritative base tuples by replay (linear history)."""
+        if not 0 <= revision <= self.head:
+            raise ValueError("unknown revision")
+        state: set[Fact] = set()
+        for added, removed in self.db.execute(
+            "SELECT added, removed FROM commits WHERE revision<=? ORDER BY revision", (revision,)
+        ):
+            state.difference_update((c, tuple(r)) for c, r in json.loads(removed))
+            state.update((c, tuple(r)) for c, r in json.loads(added))
+        return frozenset(state)

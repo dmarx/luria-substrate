@@ -1,0 +1,91 @@
+# Luria substrate
+
+Experimental embedded kernel for Luria's versioned, incrementally maintained
+knowledge model. This is a first vertical slice, not a replacement for Luria.
+
+## Run
+
+Python 3.11+; no runtime dependencies. From the checkout:
+
+    python -m unittest discover -s tests -v
+    python -m luria_substrate.demo
+
+## What works in this prototype
+
+* SQLite-backed base and derived tuple collections, equality-key access paths,
+  persistent tracked reads (including empty lookups), reverse dependencies.
+* Atomic batches of fact insertions and retractions, expected-head checks,
+  actor/reason metadata and replay of resolved base deltas.
+* Key domains for creation/deletion of operator partitions; deterministic
+  dependency-ordered evaluation; distinct union of partition contributions.
+* Transaction-local validation callback; errors roll back base facts,
+  derived facts, contributions, and dependencies together.
+* Nucleation-inspired argument derivation, support witnesses, inverted-premise
+  findings, and linear-time chain connectivity/common-line checks.
+* Incremental-versus-fresh randomized regression tests, rollback, restart,
+  missing-key, redundant-support and batch replacement tests.
+
+The graph adapter assumes normalized input facts. It does not implement Luria's
+reference contracts, converse normalization, full pattern syntax, or Clingo
+semantics. The connectivity operator rebuilds one chain when its inputs change;
+it does not implement dynamic connectivity. Argument support and projected
+edges are independently maintained for clarity in this first slice.
+
+## Architecture and correctness contract
+
+A collection has a name and fixed tuple arity. Values are strings or integers;
+user ontology terms can be represented by stable IDs. An access path projects
+indexed columns into an equality key. Its entire matching set is observable,
+including an empty set. Operator code must obtain all data through its declared
+Reader access paths and must be deterministic and side-effect-free.
+
+Operators are declared in topological order, each with one output collection.
+An optional domain query determines its partition keys. A singleton operator
+has key (). A base change updates all corresponding access entries and
+invalidates readers of changed keys. Domain changes create and retire
+partitions. Recalculation replaces the partition's read set and contributions.
+Only net changes to the distinct union propagate to downstream operators, after
+all dirty partitions of a producer have been evaluated.
+
+The intended invariant is that every committed derived collection equals a
+fresh evaluation on the same base facts and operator definitions. The tests
+exercise this but are not a proof. Operator implementations are trusted Python
+code, not a sandbox. Callers must bump Operator.version when semantics change;
+incompatible manifests are refused, not automatically migrated.
+
+SQLite transactions cover both authoritative facts and required computational
+state. There is one linear commit sequence. Historical base states can be
+reconstructed by replay; historical derived state is not retained. The initial
+empty database has no materialized computations until its first apply call.
+Store is a single-threaded connection API; use separate connections for other
+readers. Multi-call reads outside a transaction are not guaranteed to share a
+snapshot. A validation callback must be read-only.
+
+## Why not a general Datalog engine yet?
+
+The first experiment is whether persistent keyed recomputation can replace
+routine whole-corpus evaluation. Recursive operators, dynamic connectivity,
+range/interval subscriptions and general differential execution are future
+work. A specialized operator can conservatively rebuild its own result without
+rebuilding the whole dependency graph.
+
+The current implementation prioritizes correctness and inspectability over
+throughput: JSON tuple keys, row-level SQL, explicit index entries and domain
+scans when membership changes. No performance claim is made for Nucleation
+until real commit traces are benchmarked against Luria.
+
+## Next milestones
+
+1. Import Luria normalized facts, including typed reference resolution and
+   converse support. Compare complete logical outputs against Clingo.
+2. Replay actual Nucleation Git changes with durable checkpoints; measure
+   parse/ground/solve time, affected partitions, index size and cold starts.
+3. Improve affected-key discovery and component maintenance where profiling
+   warrants it. Add a compiler for existing graph patterns.
+4. Add stable identities, immutable object revisions, semantic operations,
+   ontology transformations and migration obligations.
+5. Add attributed immutable text fragments, persistent placements, overlapping
+   selections, realization source maps, and FTS5 search over realized text.
+6. Add trusted validation manifests and portable baseline snapshots for CI.
+
+See the existing Luria and Nucleation repositories for domain semantics.
