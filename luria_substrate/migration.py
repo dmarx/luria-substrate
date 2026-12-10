@@ -16,7 +16,7 @@ import sqlite3
 import tempfile
 from time import perf_counter
 
-from .kernel import IncompatiblePlan, StaleHead, decode, encode
+from .kernel import IncompatiblePlan, StaleHead, decode, encode, physical_manifest
 from .native import Record
 from .text import TextRecord
 from .ontology import OntologyRecord
@@ -46,12 +46,12 @@ class MigrationReport:
     derived_counts: dict[str, int]
     database_bytes: int
     seconds: float
+    source_storage: str
+    target_storage: str
 
 
 def _manifest(record):
-    return record._store.db.execute(
-        "SELECT value FROM metadata WHERE name='plan'"
-    ).fetchone()[0]
+    return record._store.logical_manifest
 
 
 def _plans():
@@ -87,11 +87,11 @@ def _read_source(source, expected_head):
     db = sqlite3.connect(source.as_uri() + "?mode=ro", uri=True, isolation_level=None)
     try:
         db.execute("BEGIN")
-        row = db.execute("SELECT value FROM metadata WHERE name='plan'").fetchone()
-        if row is None or row[0] not in manifests:
+        source_storage, manifest = physical_manifest(db)
+        if manifest not in manifests:
             raise IncompatiblePlan("only exact built-in native plans are supported")
-        source_plan = manifests[row[0]]
-        plan = json.loads(row[0])
+        source_plan = manifests[manifest]
+        plan = json.loads(manifest)
         arities = dict(plan["collections"])
         outputs = {op[1] for op in plan["operators"]}
         if set(arities) - outputs != BASE:
@@ -113,7 +113,10 @@ def _read_source(source, expected_head):
             return name, tup
 
         base = set()
-        for name, raw in db.execute("SELECT collection,row FROM fact ORDER BY collection,row"):
+        sql = ("SELECT s.name,p.data FROM fact f LEFT JOIN symbol_pool s ON f.collection=s.id "
+               "LEFT JOIN tuple_pool p ON f.row=p.id" if source_storage == "compact"
+               else "SELECT collection,row FROM fact")
+        for name, raw in db.execute(sql):
             if name not in arities:
                 raise MigrationError(f"unknown collection: {name}")
             if name in BASE:
@@ -192,12 +195,12 @@ def _read_source(source, expected_head):
             "SELECT value FROM metadata WHERE name='migration_history'"
         ).fetchone()
         trail = json.loads(trail[0]) if trail else []
-        return source_plan, head, base, commits, trail
+        return source_plan, source_storage, head, base, commits, trail
     finally:
         db.close()
 
 
-def migrate(source, destination, *, target="realization", expected_head=None, validate=None):
+def migrate(source, destination, *, target="realization", expected_head=None, validate=None, storage=None):
     """Build a new database from a consistent source snapshot.
 
     The destination must not exist, and its basename must be reserved for
@@ -217,7 +220,10 @@ def migrate(source, destination, *, target="realization", expected_head=None, va
     if expected_head is not None and (type(expected_head) is not int or expected_head < 0):
         raise ValueError("expected_head must be a nonnegative integer")
     _check_destination(destination)
-    source_plan, head, base, commits, trail = _read_source(source, expected_head)
+    source_plan, source_storage, head, base, commits, trail = _read_source(source, expected_head)
+    target_storage = source_storage if storage is None else storage
+    if target_storage not in ("json", "compact"):
+        raise ValueError("unknown target storage format")
     order = tuple(PLANS)
     if order.index(target) < order.index(source_plan):
         raise IncompatiblePlan("downgrade is not supported")
@@ -227,7 +233,7 @@ def migrate(source, destination, *, target="realization", expected_head=None, va
 
     with tempfile.TemporaryDirectory(prefix=".luria-migrate-", dir=destination.parent) as tmp:
         path = Path(tmp) / "candidate.sqlite"
-        with PLANS[target](path) as record:
+        with PLANS[target](path, storage=target_storage) as record:
             store = record._store
             db = store.db
             if set(store.collections) - store.outputs != BASE:
@@ -250,7 +256,8 @@ def migrate(source, destination, *, target="realization", expected_head=None, va
                 if { (name, row) for name in BASE for row in store.facts(name) } != base:
                     raise MigrationError("target authoritative projection differs")
                 trail.append({"source_plan": source_plan, "target_plan": target,
-                              "head": head, "authoritative_digest": digest})
+                              "head": head, "authoritative_digest": digest,
+                              "source_storage": source_storage, "target_storage": target_storage})
                 db.execute("INSERT OR REPLACE INTO metadata VALUES ('migration_history',?)",
                            (_json(trail),))
                 if validate is not None:
@@ -276,7 +283,7 @@ def migrate(source, destination, *, target="realization", expected_head=None, va
         os.link(path, destination)
 
     return MigrationReport(source_plan, target, head, len(base), len(commits),
-                           digest, derived_counts, size, perf_counter() - start)
+                           digest, derived_counts, size, perf_counter() - start, source_storage, target_storage)
 
 
 def main():
@@ -285,9 +292,10 @@ def main():
     parser.add_argument("destination", type=Path)
     parser.add_argument("--target", choices=tuple(PLANS), default="realization")
     parser.add_argument("--expected-head", type=int)
+    parser.add_argument("--storage", choices=("json", "compact"))
     args = parser.parse_args()
     report = migrate(args.source, args.destination, target=args.target,
-                     expected_head=args.expected_head)
+                     expected_head=args.expected_head, storage=args.storage)
     print(json.dumps(asdict(report), indent=2))
 
 

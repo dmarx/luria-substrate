@@ -210,9 +210,9 @@ class TextRecord(Record):
     No migration of Phase 5 databases yet. Native and text plans share the
     same revision representation and transaction boundary.
     """
-    def __init__(self, filename: str | Path = ":memory:", *, collections=(), paths=(), operators=()):
+    def __init__(self, filename: str | Path = ":memory:", *, collections=(), paths=(), operators=(), storage="json"):
         super().__init__(filename, collections=COLLECTIONS + tuple(collections),
-                         paths=PATHS + tuple(paths), operators=OPERATORS + tuple(operators))
+                         paths=PATHS + tuple(paths), operators=OPERATORS + tuple(operators), storage=storage)
         db = self._store.db
         try:
             db.execute("BEGIN IMMEDIATE")
