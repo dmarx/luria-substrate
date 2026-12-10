@@ -75,10 +75,11 @@ patterns:
         return read_cached(self.root, self.db, verify=True)
 
     def test_reopen_same_size_mtime_deletion_and_rename(self):
+        self.doc("topics", "TOPIC-001", "slug: ecology\n")
         a = self.doc("literature", "LIT-001", "published: 2020-10-01\n")
         self.doc("literature", "LIT-002", "published: 2020-10-01\n")
         first, stats = self.read()
-        self.assertEqual(stats.extracted, 2)
+        self.assertEqual(stats.extracted, 3)
         again, stats = self.read()
         self.assertEqual(first.facts, again.facts)
         self.assertEqual(stats.parsed, 0)
@@ -100,6 +101,7 @@ patterns:
         self.assertNotIn(("doc", ("LIT-003", "LIT")), after.facts)
 
     def test_cross_document_and_missing_dependency(self):
+        self.doc("topics", "TOPIC-001", "slug: ecology\n")
         self.doc("practices", "SOTA-001", "source: [LIT-001]\n")
         before, _ = self.read()
         self.assertFalse(any(c == "value" and r[:2] == ("SOTA-001", "published")
