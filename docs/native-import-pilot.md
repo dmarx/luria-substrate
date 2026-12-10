@@ -1,7 +1,7 @@
 # Native Luria import pilot
 
 This is the first source-to-native translation, not the older normalized
-fact compatibility database. It produces an independent RealizationRecord
+fact compatibility database. It produces an independent ImportRecord
 and requires the pinned Luria reader only at import time. Follow the local
 record's GL-003 (pilot before sweeping), DP-005 (keep distinctions), DP-007
 (evidence versus adoption) and Q-001 (import fidelity). The pilot is intended
@@ -38,7 +38,7 @@ an existing destination (same filesystem hard-link support required).
 | Reference declaration | Scheme-scoped predicate with allowed local endpoint types and original declarations |
 | Valid selected reference | Native relation assertion, typed reference metadata |
 | Unresolved, outside-sample, wrong/unsupported target | Native reference object, not a fabricated document or graph edge |
-| Converse | On-demand projection of direct native assertions and declarations |
+| Converse | Incrementally maintained held rows keyed by independent assertion support |
 | Configuration | Full original UTF-8 luria.yaml fragment |
 
 The original Markdown bytes are the immutable source fragment; the body is
@@ -64,10 +64,10 @@ No missing targets are fabricated as native entities with document standing.
 
 ## Inspecting and verification
 
-    from luria_substrate import RealizationRecord
+    from luria_substrate.import_projection import ImportRecord
     from luria_substrate.native_import import recover_source, native_references, native_held
 
-    with RealizationRecord("/tmp/native.db") as record:
+    with ImportRecord("/tmp/native.db") as record:
         raw, authored = recover_source(record, "ADR-007")
         print(record.realize(record.resolve("ADR-007")).text)
         print(native_references(record))
@@ -76,10 +76,8 @@ No missing targets are fabricated as native entities with document standing.
 Candidate verification compares original bytes, body, typed metadata,
 scheme/standing, normalized reference rows, and complete direct assertion
 tuples. It compares the complete induced held tuple set to the actual
-upstream relations.lp Clingo program, including converses. The sample
-is not the full source graph. The held helper is on-demand and does not
-yet provide native incremental converse semantics. A veto rolls back
-the entire import, including text search and native history. Tests include
+upstream relations.lp Clingo program, including converses. The sample is an
+induced source graph. A veto rolls back the entire import, including text search and native history. Tests include
 CRLF/Unicode, nested/date YAML, historical standing, a missing target, a
 wrong-kind target, an omitted valid target, a converse, deterministic
 repeat imports and an intentionally falsified oracle result.
@@ -88,6 +86,37 @@ The CLI emits a reviewable report with sample codes, all nonlocal reference
 rows and held rows, source/identity counts, timings, and an explicit
 unsupported list. The optional integration workflow runs a real pinned
 Luria sample in addition to the synthetic fixture.
+
+## Maintained converse projection
+
+New CLI imports use the `ImportRecord` plan. Each live assertion contributes
+its direct row and rows licensed by receiver-side converse declarations.
+The store takes the distinct union of contributions. Withdrawing one
+assertion removes only its support. Assertions retain their native
+identities and original reference metadata. This projection excludes
+withdrawn endpoints and predicates, and respects revised endpoint
+contracts. Missing, omitted and invalid references remain recoverable
+reference objects. An empty converse lookup is tracked so a later
+declaration can invalidate the affected assertion.
+
+Held tuples use the current public document codes. A native code change
+updates the projection while preserving assertions attached to the object
+identity. Reinterpreting source aliases or reconciling a second source
+snapshot remains separate work. Aliases resolved by the pinned reader at
+initial import continue to use the existing normalized reference path.
+
+Open older pilot databases with `RealizationRecord` for the on-demand
+`native_held` helper, or copy one to the maintained plan:
+
+```sh
+python -m luria_substrate.migration old.db maintained.db --target import
+```
+
+The copy preserves native history and reconstructs held rows from
+authoritative facts. Synthetic tests compare complete held sets against
+Clingo and fresh rebuilds through converse additions and removals, redundant
+support, retraction, public-code changes and endpoint-contract edits. The
+pinned Luria and Nucleation samples exercise the same plan at import.
 
 ## Field and standing pilot for issue 16
 

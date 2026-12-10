@@ -1,4 +1,5 @@
 """Native import pilot: preservation and an independent upstream held oracle."""
+from dataclasses import replace
 import importlib.util
 import io
 import json
@@ -8,9 +9,11 @@ import tempfile
 import unittest
 from unittest.mock import patch
 
-from luria_substrate import RealizationRecord
+from luria_substrate.import_projection import ImportRecord
 from luria_substrate.native_import import (ImportError, read_sample, import_sample,
-    recover_source, native_references, native_held, main, _split)
+    recover_source, native_references, native_held, main, _oracle, _split)
+from luria_substrate.migration import migrate
+from luria_substrate.realization import RealizationRecord
 from luria_substrate.source_cache import pack
 
 HAS_LURIA = importlib.util.find_spec("luria") is not None
@@ -64,7 +67,7 @@ patterns:
 
     def test_preservation_reference_states_and_converse(self):
         sample = self.sample()
-        with RealizationRecord() as r:
+        with ImportRecord() as r:
             report = import_sample(r, sample)
             self.assertEqual(report["sample_documents"], 4)
             self.assertEqual(report["source_documents"], 5)
@@ -117,7 +120,7 @@ schemes:""").replace("    references:", """
         first.write_bytes(first.read_bytes().replace(b"CLAIM-003", b"CLAIM-example-3")
                           .replace(b"version: 4", b"choices: [two, one, two]\r\nrank: null\r\nversion: 4"))
         sample = self.sample()
-        with RealizationRecord() as r:
+        with ImportRecord() as r:
             report = import_sample(r, sample)
             typ = r.get(r.resolve("CLAIM")).data["ontology"]
             choices = r.resolve("@legacy/scheme-field/CLAIM/choices")
@@ -139,7 +142,7 @@ schemes:""").replace("    references:", """
             self.assertIsNone(typ["transitions"])
             standing = r.get(typ["standing_vocabulary"]).data["ontology"]
             self.assertIn(r.resolve("@legacy/standing/CLAIM/Unobserved"), standing["members"])
-        with RealizationRecord() as r:
+        with ImportRecord() as r:
             with patch("luria_substrate.native_import.native_normalized_rows", return_value=set()):
                 with self.assertRaisesRegex(ImportError, "normalized field rows"):
                     import_sample(r, sample)
@@ -154,7 +157,7 @@ schemes:""").replace("    references:", """
 
     def test_independent_imports_preserve_ids_and_fact_sets(self):
         sample = self.sample()
-        with RealizationRecord() as a, RealizationRecord() as b:
+        with ImportRecord() as a, ImportRecord() as b:
             import_sample(a, sample)
             import_sample(b, sample)
             self.assertEqual(a._store.base_at(1), b._store.base_at(1))
@@ -164,7 +167,7 @@ schemes:""").replace("    references:", """
 
     def test_oracle_veto_and_unknown_sample(self):
         sample = self.sample()
-        with RealizationRecord() as r:
+        with ImportRecord() as r:
             with patch("luria_substrate.native_import.native_held", return_value=set()):
                 with self.assertRaisesRegex(ImportError, "Clingo"):
                     import_sample(r, sample)
@@ -174,6 +177,104 @@ schemes:""").replace("    references:", """
         with self.assertRaisesRegex(ImportError, "unknown sample"):
             read_sample(self.root, namespace="fixture", source_ref="snapshot",
                         codes=["CLAIM-999"])
+
+    def test_held_mutations_track_empty_reads_and_independent_support(self):
+        source = self.root / "maintained.db"
+        sample = self.sample()
+        with ImportRecord(source) as r:
+            import_sample(r, sample)
+            claim = r.resolve("CLAIM-001")
+            target = r.resolve("CLAIM-002")
+            rests = r.resolve("@legacy/predicate/CLAIM/rests_on")
+            supports = r.resolve("@legacy/predicate/CLAIM/supports")
+            spec_field = r.resolve("@legacy/field/legacy-predicate")
+            spec = r.get(supports).data["properties"][spec_field]
+            _, _, _, original = next(row for row in r.facts("asserted_relation")
+                                     if row[:3] == (claim, rests, target))
+            support_row = ("CLAIM-002", "supports", "CLAIM-001")
+            rest_row = ("CLAIM-001", "rests_on", "CLAIM-002")
+            converse = ("ref_converse", ("CLAIM", "supports", "rests_on"))
+
+            def compare(*, removed=(), added=(), schema=None, docs=None):
+                snapshot = replace(sample,
+                    schema=sample.schema if schema is None else schema,
+                    docs=sample.docs if docs is None else docs,
+                    references=(sample.references - set(removed)) | set(added))
+                expected = _oracle(snapshot)
+                self.assertEqual(native_held(r), expected)
+                rebuilt = self.root / f"held-at-{r.head}.db"
+                migrate(source, rebuilt, target="import")
+                with ImportRecord(rebuilt) as fresh:
+                    self.assertEqual(native_held(fresh), expected)
+
+            tx = r.transaction(actor="test", reason="Withdraw converse declaration")
+            tx.revise(supports, properties={spec_field: {**spec, "converses": []}})
+            tx.commit()
+            compare(schema=sample.schema - {converse})
+
+            tx = r.transaction(actor="test", reason="Restore the formerly empty converse lookup")
+            tx.revise(supports, properties={spec_field: spec})
+            tx.commit()
+            compare()
+
+            tx = r.transaction(actor="test", reason="Add two independent supports")
+            duplicate = tx.relate(claim, rests, target)
+            reverse = tx.relate(target, supports, claim)
+            commit = tx.commit()
+            self.assertEqual(commit.operators["import_held"].evaluated, 2)
+            compare(added=[support_row])
+            self.assertEqual(len(r.facts("asserted_relation")), 4)
+            tx = r.transaction(actor="test", reason="Withdraw original assertion")
+            tx.withdraw(original)
+            tx.commit()
+            compare(added=[support_row])
+            self.assertEqual(r.get(original).number, 2)
+
+            tx = r.transaction(actor="test", reason="Withdraw both remaining supports")
+            tx.withdraw(duplicate)
+            tx.withdraw(reverse)
+            tx.commit()
+            compare(removed=[rest_row])
+
+            tx = r.transaction(actor="test", reason="Restore relation and rename its endpoint")
+            tx.restore(original)
+            tx.revise(claim, code="CLAIM-005")
+            tx.commit()
+            docs = dict(sample.docs)
+            docs["CLAIM-005"] = replace(docs.pop("CLAIM-001"), code="CLAIM-005")
+            old_rows = {row for row in sample.references if row[0] == "CLAIM-001"}
+            renamed = {("CLAIM-005", field, target) for _, field, target in old_rows}
+            compare(removed=old_rows, added=renamed, docs=docs)
+            self.assertIn((claim, rests, target, original), r.facts("asserted_relation"))
+
+            # Native endpoint policy can suppress projection while preserving evidence.
+            tx = r.transaction(actor="test", reason="Disallow the target type in the native contract")
+            tx.revise_definition(rests, {**r.get(rests).data["ontology"], "target_types": []})
+            tx.commit()
+            compare(removed=old_rows)
+            self.assertIn((claim, rests, target, original), r.facts("asserted_relation"))
+            held = native_held(r)
+            authoritative = r._store.base_at(r.head)
+        with ImportRecord(source) as r:
+            self.assertEqual(native_held(r), held)
+        rebuilt = self.root / "rebuilt.db"
+        migrate(source, rebuilt, target="import", storage="compact")
+        with ImportRecord(rebuilt, storage="compact") as r:
+            self.assertEqual(native_held(r), held)
+            self.assertEqual(r._store.base_at(r.head), authoritative)
+
+    def test_upgrade_original_import_plan_preserves_history(self):
+        source = self.root / "legacy.db"
+        dest = self.root / "upgraded.db"
+        sample = self.sample()
+        with RealizationRecord(source) as r:
+            import_sample(r, sample)
+            self.assertEqual(native_held(r), _oracle(sample))
+            old = r._store.base_at(r.head)
+        migrate(source, dest, target="import")
+        with ImportRecord(dest) as r:
+            self.assertEqual(native_held(r), _oracle(sample))
+            self.assertEqual(r._store.base_at(r.head), old)
 
     def test_cli_atomic_publication_and_reopen(self):
         dest = self.root / "native.db"
@@ -190,7 +291,7 @@ schemes:""").replace("    references:", """
         report = json.loads(output.getvalue())
         self.assertEqual(report["held_edges"], 3)
         self.assertFalse(report["source_ref_verified"])
-        with RealizationRecord(dest) as r:
+        with ImportRecord(dest) as r:
             self.assertEqual(r.head, 1)
             self.assertEqual(recover_source(r, "CLAIM-001")[0], self.raw["CLAIM-001"])
         with self.assertRaises(FileExistsError):
