@@ -155,7 +155,9 @@ class MigrationTests(unittest.TestCase):
         with self.assertRaisesRegex(RuntimeError, "policy veto"):
             migrate(s, d, validate=veto)
         self.assertFalse(d.exists())
-        self.assertEqual(sorted(p.name for p in self.root.iterdir()), ["native.db"])
+        # Read-only WAL readers may leave normal source -wal/-shm files.
+        self.assertFalse(any(p.name.startswith(".luria-migrate-") for p in self.root.iterdir()))
+        self.assertFalse(any(p.name.startswith("target.db") for p in self.root.iterdir()))
         with Record(s) as r:
             self.assertEqual(r.head, 1)
             self.assertIsNotNone(r.get(a))
