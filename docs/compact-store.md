@@ -90,3 +90,43 @@ operational append-only pool.
 
 The compact format remains opt-in until representative runtime and storage
 tradeoffs, churn, and further physical evolution are understood.
+
+## First operational measurements (2026-12-10)
+
+[Run 48653762128](https://github.com/dmarx/luria-substrate/actions/runs/48653762128) ·
+[Per-workload JSON results](https://github.com/dmarx/luria-substrate/actions/runs/48653762128/artifacts/16457988516).
+The self-record was at native head 4. Sizes below are measured bytes
+after the warm mutations and VACUUM, not estimates from the static probe.
+
+| Workload | JSON | Compact | Reduction |
+|---|---:|---:|---:|
+| Real 8-document pilot | 3,117,056 | 1,114,112 | 64.3% |
+| Self-record | 5,533,696 | 1,953,792 | 64.7% |
+| Synthetic 128 | 23,248,896 | 7,335,936 | 68.4% |
+| Synthetic 512 | 92,106,752 | 28,622,848 | 68.9% |
+
+The real pilot checkpointed file before warm edits was 2,969,600 versus
+892,928 bytes. Unlike the static layout, the operational pool retains
+dead tuples. There is no compression or history-reference optimization.
+
+| Workload | Cold commit/import/replay, JSON / compact | Median warm edit, JSON / compact | Median edit WAL bytes, JSON / compact |
+|---|---:|---:|---:|
+| Pilot | 125.7 / 123.8 ms | 13.34 / 13.18 ms | 673,652 / 218,392 |
+| Self-record | 546.5 / 611.2 ms | 37.18 / 39.37 ms | 1,112,432 / 506,792 |
+| Synthetic 128 | 1000.0 / 990.5 ms | 53.83 / 58.10 ms | 877,592 / 599,492 |
+| Synthetic 512 | 4172.0 / 4227.3 ms | 186.73 / 207.06 ms | 912,612 / 702,492 |
+
+Synthetic 512 point reads plus realization (2560 operations) took
+0.470 versus 0.475 s; 20 FTS searches took 1.127 versus 1.173 s.
+Process peak RSS before profiling was 57,828 versus 59,368 KiB. The
+cold WAL file was 95,546,952 versus 29,198,472 bytes. These are single
+host runs with warm caches, fixed execution order and no uncertainty
+intervals. Do not infer statistically significant speedups from small
+differences. The local edit time includes strict validation and staging;
+the self-record build measures journal replay, not just SQLite commit.
+The compact representation substantially reduces size and WAL footprint
+with similar cold time and some warm-edit/point-read cost. Keep it opt-in
+while studying repeated churn, more realistic corpus distributions,
+and whether additional physical improvements justify their complexity.
+
+The evidence is recorded as OBS-007; ADR-010 remains Proposed.
