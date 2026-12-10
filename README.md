@@ -67,6 +67,10 @@ Phase 9 supports explicit copy-and-upgrade between built-in native plans while p
 
 A bounded source-to-native import preserves source bytes, interpreted metadata and typed references, and compares the induced held relation set against upstream Clingo. See [the pilot guide](docs/native-import-pilot.md).
 
+## Storage investigation
+
+`python -m luria_substrate.storage_probe knowledge.db` measures physical SQLite pages and compares disposable compact layouts without changing the database. See [measured results and proposed engineering sequence](docs/storage-investigation.md).
+
 ## Architecture and correctness contract
 
 A collection has a name and fixed tuple arity. Values are strings or integers;

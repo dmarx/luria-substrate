@@ -1,0 +1,35 @@
+name: Storage investigation
+on:
+  push:
+    branches: [prototype/storage-investigation]
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  compare:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - run: python -m pip install "luria @ git+https://github.com/dmarx/luria.git@6a9d836918445dae08bdeeaad90b2daa9b8c6bb8"
+      - uses: actions/checkout@v4
+        with:
+          repository: dmarx/luria
+          ref: 6a9d836918445dae08bdeeaad90b2daa9b8c6bb8
+          path: pilot-source
+      - name: Recreate the real pinned pilot
+        run: |
+          python -m luria_substrate.native_import pilot-source "$RUNNER_TEMP/native-pilot.db" \
+            --namespace dmarx/luria --source-ref 6a9d836918445dae08bdeeaad90b2daa9b8c6bb8 \
+            --code ADR-007 --code ADR-035 --code ADR-019 --code ADR-009 \
+            --code DP-006 --code DP-012 --code DP-017 --code DP-018
+      - name: Compare physical layouts
+        run: |
+          python -m luria_substrate.storage_benchmark --pilot "$RUNNER_TEMP/native-pilot.db" --sizes 32 128 512 --output storage-report.json
+      - uses: actions/upload-artifact@v4
+        with:
+          name: storage-investigation
+          path: storage-report.json
+          if-no-files-found: error
