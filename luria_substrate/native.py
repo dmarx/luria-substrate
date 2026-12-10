@@ -320,8 +320,9 @@ class Transaction:
             raise InvalidMutation("revise needs editable fields; lifecycle uses explicit operations")
         self._stage(object_id, "revise", None, changes)
 
-    def withdraw(self, object_id):
-        self._stage(object_id, "withdraw", None, {})
+    def withdraw(self, object_id, *, release_code=False):
+        """Withdraw an identity, optionally releasing its current public code."""
+        self._stage(object_id, "withdraw", None, {"release_code": True} if release_code else {})
 
     def supersede(self, object_id, successors):
         successors = list(successors)
@@ -360,6 +361,8 @@ class Transaction:
                         data.update(changes)
                     elif cmd.operation in ("withdraw", "supersede"):
                         data.update(withdrawn=True, successors=changes.get("successors", []))
+                        if cmd.operation == "withdraw" and changes.get("release_code"):
+                            data["code"] = None
                 if canonical(data) == old.payload:
                     raise InvalidMutation(f"no change to object: {oid}")
             after[oid] = ObjectRevision(oid, kind, number, parent + 1, canonical(data))

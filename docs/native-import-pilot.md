@@ -18,9 +18,9 @@ caller-supplied label, not authenticated or verified by the importer. CI
 uses a checkout explicitly pinned to the stated commit. The pilot requires
 an explicit sample (no implicit full sweep), reads upstream normalized
 document facts across the record to distinguish omitted targets from absent
-ones, and creates a new database only. It verifies candidate preservation
-in the native commit and publishes the SQLite snapshot without overwriting
-an existing destination (same filesystem hard-link support required).
+ones, and creates a new database unless an explicit reconciliation mapping is supplied.
+The initial import verifies candidate preservation and publishes without
+overwriting an existing destination (same filesystem hard-link support required).
 
 ## Mapping
 
@@ -101,9 +101,8 @@ declaration can invalidate the affected assertion.
 
 Held tuples use the current public document codes. A native code change
 updates the projection while preserving assertions attached to the object
-identity. Reinterpreting source aliases or reconciling a second source
-snapshot remains separate work. Aliases resolved by the pinned reader at
-initial import continue to use the existing normalized reference path.
+identity. Each source observation resolves its references through the pinned
+reader. Alias spellings and historical source material remain recoverable.
 
 Open older pilot databases with `RealizationRecord` for the on-demand
 `native_held` helper, or copy one to the maintained plan:
@@ -170,6 +169,76 @@ sample also passed with 83 normalized rows, eight conditional readings
 and three held rows. Review these cases and the full mapping before any
 corpus sweep.
 
+## Reconcile a second source snapshot
+
+The initial import stores a manifest with the source ref, a digest of the
+selected input, document revisions and the configuration fragment. Reconciliation uses an
+explicit JSON mapping. Every old and selected new code must appear exactly
+once on its respective side. The supported groups are:
+
+| Kind | Old → new | Effect |
+|---|---|---|
+| `continue` | One → one with the same code | Preserve document identity |
+| `rename` | One → one with a different code | Preserve document identity |
+| `reuse` | One → one with the same code | Release the code and allocate a new identity |
+| `remove`, `add` | One → zero, zero → one | Withdraw or introduce the selected document |
+| `supersession` | One → one | Record source lineage with distinct identities |
+| `split`, `merge` | One → multiple, multiple → one | Record source lineage with distinct identities |
+| `ambiguous` | Unresolved candidates | Refuse the transaction until reviewed |
+
+Supersession, split and merge describe source lineage in the manifest.
+They do not create native supersession events or assign a standing. A
+withdrawal reflects removal from the imported sample. Continuing an
+identity across schemes is refused. Review all map entries, even when the
+source code stays the same. The importer does not derive a mapping from
+shared text, aliases, `formerly` or Git rename detection.
+
+The bounded issue #18 pilot used these three GitHub-reported renames,
+cross-checked with each numbered file's `formerly` field:
+
+```json
+[
+  {"kind":"rename","before":["ARG-tmpiypc1"],"after":["ARG-319"]},
+  {"kind":"rename","before":["CLAIM-tmpu0paj"],"after":["CLAIM-1993"]},
+  {"kind":"rename","before":["THEORY-tmp6yl09"],"after":["THEORY-2641"]}
+]
+```
+
+Save that mapping as `lineage.json` and use checkouts of the two pinned
+[Nucleation revisions](https://github.com/dmarx/Nucleation/commit/44ca87077b4f7766f425fb6334bf59cd4f77aa4b).
+
+```sh
+python -m luria_substrate.native_import /path/to/before /tmp/observations.db \
+  --namespace dmarx/Nucleation --source-ref 0a811991cd7bf27cca1cc8dc6c166011baa18139 \
+  --code ARG-tmpiypc1 --code CLAIM-tmpu0paj --code THEORY-tmp6yl09
+python -m luria_substrate.native_import /path/to/after /tmp/observations.db \
+  --namespace dmarx/Nucleation --source-ref 44ca87077b4f7766f425fb6334bf59cd4f77aa4b \
+  --code ARG-319 --code CLAIM-1993 --code THEORY-2641 \
+  --mapping lineage.json --expected-head 1
+```
+
+Retry the second command with the current head, 2. It reports an idempotent
+result if the digest and mapping match the recorded observation. A changed
+digest or mapping under the same ref is a conflict. Ref labels remain
+caller-supplied. For historical inspection, call
+`snapshot_import.snapshot_manifest(record, namespace, source_ref)` and
+pass the entries in `documents` and `document_revisions` to
+`native_import.recover_source_revision`. Each manifest also points directly
+to its immutable configuration fragment.
+
+Both pinned observations matched Clingo on six held tuples and preserved
+three direct assertions and six outside-sample reference rows. All three
+document identities continued, and all six source occurrences matched
+their original bytes after reopening the database. Synthetic tests also
+exercise lost and newly resolved references, reuse, withdrawal, split,
+merge, supersession, stale leases and candidate rollback.
+
+Reconciliation requires a ledger from a fresh import with this version.
+It refuses independently edited records. The pilot regenerates reference
+observations for every snapshot and retains their previous revisions.
+Reconciliation stages an independently verified disposable import before
+writing the target. Cost and memory at corpus scale remain unmeasured.
+
 ## Decisions still open
 
 Bounds, defaults, uniqueness, group rules, in-force and successor policy,
@@ -177,7 +246,7 @@ and historical standing transitions remain outside native enforcement.
 Full configuration includes, derived-field rules, patterns, chains, views,
 prose citation occurrences, journals, fragments and remote resolution are
 outside the translation. The importer retains derived readings from the
-upstream snapshot. Source code UUIDs identify namespace/code pairs for
-this import. Renumbering, alias-based identity reconciliation and
-successive source snapshots remain open. The native database is independent
-of the project's collaboration journal.
+upstream snapshot. Automatic identity matching, reconciliation with
+independently authored native edits and retrofitting older snapshot ledgers
+remain open. The native database is independent of the project's
+collaboration journal.

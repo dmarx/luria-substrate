@@ -275,17 +275,28 @@ def _legacy_held(record):
 def recover_source(record, code):
     """Return exact original bytes and separately the original parsed metadata."""
     rev = record.get(record.resolve(code))
+    return _recover_revision(record, rev)
+
+
+def recover_source_revision(record, object_id, revision):
+    """Recover a pinned observation even after a public code changes hands."""
+    return _recover_revision(record, record.revision(object_id, revision))
+
+
+def _recover_revision(record, rev):
     fields = _fields(record)
     props = rev.data["properties"]
     raw = record.revision(props[fields["source-fragment"]], 1).data["text"]["content"].encode("utf-8")
     if _hash(raw) != props[fields["source-sha256"]]:
-        raise ImportError(f"source digest mismatch: {code}")
+        raise ImportError(f"source digest mismatch: {rev.id}@{rev.number}")
     return raw, unpack(props[fields["authored-meta"]])
 
 
 def import_sample(record, sample, *, actor="native-import-pilot", validate=None):
+    from .snapshot_import import stage_snapshot
+
     if record.head:
-        raise ImportError("pilot requires empty native record; no reconciliation yet")
+        raise ImportError("initial pilot requires empty native record; use explicit snapshot reconciliation")
     start = perf_counter()
     ns = sample.namespace
     tx = record.transaction(actor=actor, reason=f"Import bounded Luria sample {ns}@{sample.source_ref}")
@@ -370,7 +381,8 @@ def import_sample(record, sample, *, actor="native-import-pilot", validate=None)
         scheme = sample.docs[code].scheme
         kwargs = dict(object_id=ident("reference", code, field, target), type_id=ref_type,
                       properties=props(reference_source=ids[code], reference_field=field,
-                                       reference_target=target, reference_state=state))
+                                       reference_target=target, reference_state=state,
+                                       source_ref=sample.source_ref))
         if state == "resolved":
             tx.relate(ids[code], predicates[scheme, field], ids[target], **kwargs)
         else:
@@ -415,6 +427,7 @@ def import_sample(record, sample, *, actor="native-import-pilot", validate=None)
         if validate is not None:
             validate(candidate)
 
+    stage_snapshot(tx, sample, ids, cfg_id, fields["source-fragment"])
     tx.commit(validate=verify)
     return {
         "contract_mapping": mapping,
@@ -436,7 +449,7 @@ def import_sample(record, sample, *, actor="native-import-pilot", validate=None)
                      "induced held tuples vs upstream Clingo", "configuration bytes"],
         "unsupported": [
             "Git historical revision reconstruction; source versions/aliases remain metadata",
-            "native identity reconciliation across code renames, subsequent imports or branches",
+            "automatic identity matching and reconciliation of independently edited branches",
             "conditional field rules are evaluated at import, not maintained after edits",
             "reference fields preserve interpreted spellings; resolution is represented by separate relations",
             "bounds, defaults, uniqueness, nonblank requiredness, invariants and group rules",
@@ -458,15 +471,30 @@ def main(argv=None):
     parser.add_argument("--source-ref", required=True, help="caller-supplied source revision label")
     parser.add_argument("--code", action="append", required=True)
     parser.add_argument("--storage", choices=("json", "compact", "interned"), default="json")
+    parser.add_argument("--mapping", type=Path, help="reviewed JSON lineage for an existing pilot")
+    parser.add_argument("--expected-head", type=int, help="required lease when reconciling")
     args = parser.parse_args(argv)
     dest = args.database.absolute()
     def check():
         if any(os.path.lexists(str(dest)+suffix) for suffix in ("", "-wal", "-shm", "-journal")):
             raise FileExistsError(dest)
-    check()
+    if (args.mapping is None) != (args.expected_head is None):
+        parser.error("--mapping and --expected-head must be supplied together")
+    if args.mapping is None:
+        check()
+    elif not dest.is_file():
+        parser.error("reconciliation requires an existing database")
     start = perf_counter()
     sample = read_sample(args.project, namespace=args.namespace, source_ref=args.source_ref, codes=args.code)
     read_seconds = perf_counter() - start
+    if args.mapping is not None:
+        from .snapshot_import import reconcile_sample
+
+        lineage = json.loads(args.mapping.read_text(encoding="utf-8"))
+        with ImportRecord(dest, storage=args.storage) as record:
+            report = reconcile_sample(record, sample, lineage, expected_head=args.expected_head)
+        print(json.dumps(report, indent=2))
+        return
     with ImportRecord(storage=args.storage) as record:
         report = import_sample(record, sample)
         with tempfile.TemporaryDirectory(prefix=".native-import-", dir=dest.parent) as tmp:

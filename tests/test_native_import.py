@@ -10,8 +10,10 @@ import unittest
 from unittest.mock import patch
 
 from luria_substrate.import_projection import ImportRecord
+from luria_substrate.kernel import StaleHead
+from luria_substrate.snapshot_import import reconcile_sample
 from luria_substrate.native_import import (ImportError, read_sample, import_sample,
-    recover_source, native_references, native_held, main, _oracle, _split)
+    recover_source, recover_source_revision, native_references, native_held, main, _oracle, _split)
 from luria_substrate.migration import migrate
 from luria_substrate.realization import RealizationRecord
 from luria_substrate.source_cache import pack
@@ -275,6 +277,88 @@ schemes:""").replace("    references:", """
         with ImportRecord(dest) as r:
             self.assertEqual(native_held(r), _oracle(sample))
             self.assertEqual(r._store.base_at(r.head), old)
+
+    def test_reviewed_rename_reuse_and_reference_resolution_are_atomic(self):
+        initial = self.sample()
+        changed = self.root / "record/claims.d/CLAIM-001.md"
+        new_path = changed.with_name("CLAIM-005.md")
+        new_path.write_bytes(changed.read_bytes().replace(b"CLAIM-001", b"CLAIM-005")
+                             .replace(b"CLAIM-099", b"CLAIM-006"))
+        changed.unlink()
+        added = changed.with_name("CLAIM-006.md")
+        added.write_text("---\nstatus: Proposed\ntitle: New target\n---\nNew text.\n")
+        reused = changed.with_name("CLAIM-002.md")
+        reused.write_text("---\nstatus: Active\ntitle: Different entity\n---\nNew content.\n")
+        second = read_sample(self.root, namespace="fixture", source_ref="second",
+                             codes=["CLAIM-005", "CLAIM-002", "CLAIM-006", "NOTE-001"])
+        lineage = [
+            {"kind": "rename", "before": ["CLAIM-001"], "after": ["CLAIM-005"]},
+            {"kind": "reuse", "before": ["CLAIM-002"], "after": ["CLAIM-002"]},
+            {"kind": "remove", "before": ["CLAIM-004"], "after": []},
+            {"kind": "add", "before": [], "after": ["CLAIM-006"]},
+            {"kind": "continue", "before": ["NOTE-001"], "after": ["NOTE-001"]},
+        ]
+        with ImportRecord() as record, ImportRecord() as independent:
+            import_sample(record, initial)
+            oid = record.resolve("CLAIM-001")
+            replaced = record.resolve("CLAIM-002")
+            old = record._store.base_at(1)
+
+            with self.assertRaises(StaleHead):
+                reconcile_sample(record, second, lineage, expected_head=0)
+            with self.assertRaisesRegex(ImportError, "unresolved identity"):
+                ambiguous = [{**lineage[0], "kind": "ambiguous"}, *lineage[1:]]
+                reconcile_sample(record, second, ambiguous, expected_head=1)
+
+            def reject(_):
+                raise ImportError("review veto")
+
+            with self.assertRaisesRegex(ImportError, "review veto"):
+                reconcile_sample(record, second, lineage, expected_head=1, validate=reject)
+            self.assertEqual(record.head, 1)
+            self.assertEqual(record._store.base_at(1), old)
+            self.assertIsNone(record.resolve("CLAIM-005"))
+
+            report = reconcile_sample(record, second, lineage, expected_head=1)
+            self.assertFalse(report["idempotent"])
+            self.assertEqual(record.resolve("CLAIM-005"), oid)
+            self.assertNotEqual(record.resolve("CLAIM-002"), replaced)
+            self.assertTrue(record.get(replaced).data["withdrawn"])
+            self.assertEqual(recover_source_revision(record, replaced, 1)[0], self.raw["CLAIM-002"])
+            self.assertEqual(recover_source_revision(record, oid, 1)[0], self.raw["CLAIM-001"])
+            self.assertEqual(recover_source(record, "CLAIM-005")[0], new_path.read_bytes())
+            self.assertEqual(native_held(record), _oracle(second))
+            self.assertIn(("CLAIM-005", "rests_on", "CLAIM-006", "resolved"), native_references(record))
+            retry = reconcile_sample(record, second, lineage[::-1], expected_head=2)
+            self.assertTrue(retry["idempotent"])
+            self.assertEqual(record.head, 2)
+            with self.assertRaisesRegex(ImportError, "different content"):
+                changed_second = replace(second, conditions=[["counterfeit"]])
+                reconcile_sample(record, changed_second, lineage, expected_head=2)
+
+            import_sample(independent, initial)
+            reconcile_sample(independent, second, lineage[::-1], expected_head=1)
+            self.assertEqual(record._store.base_at(2), independent._store.base_at(2))
+
+    def test_split_and_merge_are_lineage_without_continuity(self):
+        initial = self.sample()
+        second = read_sample(self.root, namespace="fixture", source_ref="reorganized",
+                             codes=["CLAIM-001", "CLAIM-002", "CLAIM-003", "CLAIM-004"])
+        lineage = [
+            {"kind": "split", "before": ["CLAIM-001"], "after": ["CLAIM-001", "CLAIM-003"]},
+            {"kind": "merge", "before": ["CLAIM-002", "CLAIM-004"], "after": ["CLAIM-002"]},
+            {"kind": "supersession", "before": ["NOTE-001"], "after": ["CLAIM-004"]},
+        ]
+        with ImportRecord() as record:
+            import_sample(record, initial)
+            old = {code: record.resolve(code) for code in initial.docs}
+            report = reconcile_sample(record, second, lineage, expected_head=1)
+            self.assertCountEqual(report["lineage"], lineage)
+            for code, oid in old.items():
+                self.assertTrue(record.get(oid).data["withdrawn"])
+                self.assertEqual(record.get(oid).data["successors"], [])
+                self.assertNotEqual(record.resolve(code), oid)
+            self.assertEqual(native_held(record), _oracle(second))
 
     def test_cli_atomic_publication_and_reopen(self):
         dest = self.root / "native.db"
