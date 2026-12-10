@@ -22,6 +22,7 @@ CREATE INDEX IF NOT EXISTS atom_digest ON atom_pool(kind,digest);
 """
 STRING_TOKEN = re.compile(r'"(?:[^"\\]|\\.)*"')
 MIN_LEAF_BYTES = 128
+SURROGATE_PAIR = re.compile(r"[\ud800-\udbff][\udc00-\udfff]")
 
 
 def atom_digest(data):
@@ -159,6 +160,11 @@ class ValuePool:
             return self._atom(0, str(value).encode("ascii"), create)
         if type(value) is not str:
             raise TypeError("unsupported scalar")
+        # Match the original JSON tuple encoder's equality, including the
+        # unusual case of an explicit surrogate pair vs its Unicode scalar.
+        # A lone surrogate remains a distinct code point.
+        if not value.isascii() and SURROGATE_PAIR.search(value):
+            value = json.loads(json.dumps(value, ensure_ascii=True))
         spans = _structured(value)
         if not spans:
             return self._atom(1, _utf8(value), create)

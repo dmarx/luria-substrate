@@ -21,7 +21,8 @@ plan upgrades.
 Tuple BLOBs are sequences of positive varint atom IDs. A unique index
 on this short sequence identifies a tuple. Atom kinds distinguish
 arbitrary-precision integer decimal bytes, raw UTF-8 strings (including
-surrogates via surrogatepass), and structured strings. The atom digest
+surrogates via surrogatepass, with explicit surrogate pairs normalized
+as in the original JSON tuple codec), and structured strings. The atom digest
 index is nonunique: exact kind and bytes determine equality. No hash or
 physical ID is a semantic UUID.
 
