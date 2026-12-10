@@ -50,10 +50,12 @@ def _split(raw):
     if start:
         # Convert the normalized parser's boundary back to the raw coordinate
         # space. Only line endings differ; no string search for repeated body.
-        match = re.match(r"\A---(?:\r\n|\r|\n).*?(?:\r\n|\r|\n)---(?:\r\n|\r|\n)", text, re.S)
-        if match is None:
-            raise ImportError("cannot map frontmatter boundary")
-        offset = match.end()
+        extra = 0
+        for match in re.finditer(r"\r\n", text):
+            if match.start() - extra >= start:
+                break
+            extra += 1
+        offset = start + extra
         if text[offset:].replace("\r\n", "\n").replace("\r", "\n") != body:
             raise ImportError("raw body and upstream parser disagree")
     else:
@@ -98,7 +100,7 @@ def read_sample(root, *, namespace, source_ref, codes):
     if not namespace.strip() or not source_ref.strip() or not codes or len(set(codes)) != len(codes):
         raise ImportError("namespace, source_ref and distinct explicit codes required")
     from luria.config import rooted, current
-    from luria.adr_index import load_scheme, parse_frontmatter
+    from luria.adr_index import load_scheme
     from luria.facts import schema_facts, document_facts
     import yaml
 

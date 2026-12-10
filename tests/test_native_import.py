@@ -10,7 +10,7 @@ from unittest.mock import patch
 
 from luria_substrate import RealizationRecord
 from luria_substrate.native_import import (ImportError, read_sample, import_sample,
-    recover_source, native_references, native_held, main)
+    recover_source, native_references, native_held, main, _split)
 from luria_substrate.source_cache import pack
 
 HAS_LURIA = importlib.util.find_spec("luria") is not None
@@ -97,12 +97,19 @@ patterns:
                              (self.root / "luria.yaml").read_text(encoding="utf-8"))
             self.assertFalse(r.findings())
 
+    def test_empty_and_absent_frontmatter_preserve_coordinates(self):
+        for raw, expected in ((b"---\r\n---\r\nbody\r\n", "body\r\n"),
+                              (b"body\r\n", "body\r\n")):
+            text, start, meta = _split(raw)
+            self.assertEqual(text[start:], expected)
+            self.assertEqual(meta, {})
+
     def test_independent_imports_preserve_ids_and_fact_sets(self):
         sample = self.sample()
         with RealizationRecord() as a, RealizationRecord() as b:
             import_sample(a, sample)
             import_sample(b, sample)
-            self.assertEqual(a.base_at(1), b.base_at(1))
+            self.assertEqual(a._store.base_at(1), b._store.base_at(1))
             self.assertEqual(a.resolve("CLAIM-001"), b.resolve("CLAIM-001"))
             with self.assertRaisesRegex(ImportError, "empty native record"):
                 import_sample(a, sample)
