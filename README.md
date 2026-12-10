@@ -31,6 +31,10 @@ semantics. The connectivity operator rebuilds one chain when its inputs change;
 it does not implement dynamic connectivity. Argument support and projected
 edges are independently maintained for clarity in this first slice.
 
+## Optional Luria integration
+
+The second vertical slice imports Luria's normalized facts, maintains typed/converse relations, evaluates parsed graph patterns, and checks chain invariants. See [the integration guide](docs/luria-integration.md) for installation, usage, parity coverage and limitations.
+
 ## Architecture and correctness contract
 
 A collection has a name and fixed tuple arity. Values are strings or integers;
@@ -76,8 +80,7 @@ until real commit traces are benchmarked against Luria.
 
 ## Next milestones
 
-1. Import Luria normalized facts, including typed reference resolution and
-   converse support. Compare complete logical outputs against Clingo.
+1. Extend the Luria ingestion and Clingo comparison slice to additional lint subsystems.
 2. Replay actual Nucleation Git changes with durable checkpoints; measure
    parse/ground/solve time, affected partitions, index size and cold starts.
 3. Improve affected-key discovery and component maintenance where profiling
