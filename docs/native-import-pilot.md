@@ -28,7 +28,9 @@ an existing destination (same filesystem hard-link support required).
 |---|---|
 | Scheme | Native type with packed parsed scheme declaration |
 | Code | Public code plus deterministic namespace/snapshot-code UUID |
-| Source standing | Scheme-scoped term, not a universal Active enum |
+| Source standing | Scheme-scoped term and declared standing vocabulary |
+| Field contract | Scheme-scoped native field with effective declaration, cardinality and required presence |
+| Declared vocabulary | Native vocabulary and term identities, including unobserved members |
 | Source document | Immutable full UTF-8 fragment and body composition slicing it |
 | Authored frontmatter | Losslessly packed parsed YAML value (date etc. preserved) |
 | Interpreted frontmatter | Separate packed upstream metadata, including derivations |
@@ -87,17 +89,66 @@ rows and held rows, source/identity counts, timings, and an explicit
 unsupported list. The optional integration workflow runs a real pinned
 Luria sample in addition to the synthetic fixture.
 
+## Field and standing pilot for issue 16
+
+The importer creates native field identities from the upstream compiled
+scheme contract, including shared field uses. It represents closed
+vocabulary values as native term references, open vocabulary values as
+strings, and declared integers as integers. Other values use typed YAML
+packing on each field. Authored values stay in the original bytes and the
+separate authored metadata. The field properties represent the interpreted
+snapshot, and the relation objects hold resolved reference assertions.
+Missing fields stay absent. Incompatible interpreted values remain
+recoverable and appear as projection gaps. Native requiredness checks
+presence; upstream nonblank checks have a broader scope.
+
+The report includes all translated definitions, the declared vocabulary
+words, source standing roles, projection gaps, native findings and
+conditional readings. The importer compares complete normalized field
+rows to the upstream export, compares conditional readings reconstructed
+from the saved definitions and interpreted values to upstream contract
+evaluation, and compares held tuples to Clingo. Conditional rules are
+evaluated at import time. Standing roles and unsupported transition
+declarations remain reviewable source evidence. The pinned upstream
+compiler exposes no explicit allowed-transition contract, so this pilot
+leaves native transition policy unset.
+
+Run the heterogeneous sample from Nucleation commit
+`44ca87077b4f7766f425fb6334bf59cd4f77aa4b` using the same pinned reader as
+above:
+
+```sh
+python -m luria_substrate.native_import /path/to/Nucleation /tmp/nucleation-native.db \
+  --namespace dmarx/Nucleation --source-ref 44ca87077b4f7766f425fb6334bf59cd4f77aa4b \
+  --code ADR-048 --code LEAD-001 --code LIT-001 --code LIT-022 \
+  --code NOTE-001 --code QUESTION-493 > /tmp/nucleation-mapping.json
+```
+
+The six documents spanned five schemes and recovered 39,139 source bytes.
+The run compared 81 normalized field rows, six conditional readings and
+two direct assertions. The complete held result was:
+
+| Scheme | Field | Source | Target |
+|---|---|---|---|
+| LEAD | advances | LEAD-001 | QUESTION-493 |
+| NOTE | paper | NOTE-001 | LIT-022 |
+| QUESTION | advanced_by | QUESTION-493 | LEAD-001 |
+
+The sample produced zero projection gaps and zero native findings. The
+report identifies LEAD priority bounds and defaults and LIT field groups
+as unsupported native enforcement. The existing eight-document Luria
+sample also passed with 83 normalized rows, eight conditional readings
+and three held rows. Review these cases and the full mapping before any
+corpus sweep.
+
 ## Decisions still open
 
-This version preserves scheme declarations and authored/interpreted values
-without compiling every field to independent native field identities or
-enforcing legacy vocabulary/cardinality/conditional contracts. Full
-configuration includes, derived-field rules, patterns, chains, views, prose
-citation/acknowledgement occurrences, journals, fragments and remote
-resolution are outside the translation. Renumbering, alias-based identity
-reconciliation and subsequent source snapshots are not implemented.
-Source code UUIDs are deterministic for a namespace/code pair, not a claim
-that a code has the same identity in every source revision. This is a
-one-shot bounded import; the report's timings are not Nucleation-scale
-performance measurements. The native DB is independent of the project's
-own native governance journal.
+Bounds, defaults, uniqueness, group rules, in-force and successor policy,
+and historical standing transitions remain outside native enforcement.
+Full configuration includes, derived-field rules, patterns, chains, views,
+prose citation occurrences, journals, fragments and remote resolution are
+outside the translation. The importer retains derived readings from the
+upstream snapshot. Source code UUIDs identify namespace/code pairs for
+this import. Renumbering, alias-based identity reconciliation and
+successive source snapshots remain open. The native database is independent
+of the project's collaboration journal.

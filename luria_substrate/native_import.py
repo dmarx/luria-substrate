@@ -19,6 +19,7 @@ from time import perf_counter
 from uuid import NAMESPACE_URL, uuid5
 
 from .native import canonical
+from .import_contracts import conditional_readings, describe, native_normalized_rows, stage_contract
 from .realization import RealizationRecord
 from .source_cache import pack, unpack, reset_upstream
 from .text import Placement
@@ -88,6 +89,9 @@ class Sample:
     references: set
     scope: dict
     top_level: tuple
+    contracts: dict
+    values: set
+    conditions: list
 
 
 def read_sample(root, *, namespace, source_ref, codes):
@@ -101,7 +105,8 @@ def read_sample(root, *, namespace, source_ref, codes):
         raise ImportError("namespace, source_ref and distinct explicit codes required")
     from luria.config import rooted, current
     from luria.adr_index import load_scheme
-    from luria.facts import schema_facts, document_facts
+    from luria.facts import schema_facts, document_facts, field_rows
+    from luria.contract import for_scheme
     import yaml
 
     root = Path(root).resolve()
@@ -149,6 +154,16 @@ def read_sample(root, *, namespace, source_ref, codes):
             # Preserve complete parsed scheme declarations as data, but do not
             # advertise all legacy rules as compiled native contracts.
             scope = {s: config_mapping["schemes"][s] for s in {d.scheme for d in docs.values()}}
+            contracts = {s: describe(cfg.schemes[s], scope[s]) for s in sorted(scope)}
+            values = {row for doc in docs.values() for row in field_rows(doc.code, doc.interpreted)}
+            conditions = []
+            for code, doc in sorted(docs.items()):
+                contract = for_scheme(cfg.schemes[doc.scheme])
+                for field in contract.fields:
+                    if field.required_when or field.forbidden_when:
+                        conditions.append([code, field.name,
+                                           contract.demands(field, doc.interpreted),
+                                           contract.forbids(field, doc.interpreted)])
             if cfg_path.read_bytes() != config_raw or any(
                 (root / d.path).read_bytes() != d.raw for d in docs.values()
             ):
@@ -156,7 +171,7 @@ def read_sample(root, *, namespace, source_ref, codes):
     finally:
         reset_upstream()
     return Sample(namespace, source_ref, config_text, _hash(config_raw), docs, universe,
-                  schema, references, scope, tuple(sorted(config_mapping)))
+                  schema, references, scope, tuple(sorted(config_mapping)), contracts, values, conditions)
 
 
 # Metadata is explicitly typed, not magically coerced to semantic fields.
@@ -276,6 +291,8 @@ def import_sample(record, sample, *, actor="native-import-pilot", validate=None)
     fields = {name: tx.define_field(kind, object_id=ident("field", name),
                                   code="@legacy/field/" + name)
               for name, kind in FIELDS.items()}
+    field_spec = tx.define_field("json", object_id=ident("field", "legacy-field-spec"),
+                                 code="@legacy/field/legacy-field-spec")
     def props(**kwargs):
         return {fields[k.replace("_", "-")]: v for k, v in kwargs.items()}
     def loc(path):
@@ -286,13 +303,29 @@ def import_sample(record, sample, *, actor="native-import-pilot", validate=None)
     ref_type = tx.define_type(object_id=ident("reference-type"), code="@legacy/reference",
                               fields=list(fields.values()))
     types = {}
-    for scheme in sorted({d.scheme for d in sample.docs.values()}):
-        types[scheme] = tx.define_type(object_id=ident("type", scheme), code=scheme,
-            fields=list(fields.values()), properties=props(legacy_scheme=pack(sample.scope[scheme])))
     terms = {}
-    for scheme, standing in sorted({(d.scheme, d.standing) for d in sample.docs.values() if d.standing}):
-        terms[scheme, standing] = tx.create("term", object_id=ident("standing", scheme, standing),
-                                           code=f"@legacy/standing/{scheme}/{standing}")
+    projected = {}
+    mapping = {}
+    for scheme, contract in sample.contracts.items():
+        docs = [doc for _, doc in sorted(sample.docs.items()) if doc.scheme == scheme]
+        status = contract["fields"].get("status", {})
+        words = set(status.get("values", ())) | {doc.standing for doc in docs if doc.standing}
+        scheme_terms = {
+            word: tx.create("term", object_id=ident("standing", scheme, word),
+                            code=f"@legacy/standing/{scheme}/{word}")
+            for word in sorted(words)
+        }
+        terms.update({(scheme, word): oid for word, oid in scheme_terms.items()})
+        declared, required, properties, report = stage_contract(
+            tx, ident, scheme, contract, docs, field_spec, scheme_terms)
+        mapping[scheme] = report
+        projected.update(properties)
+        types[scheme] = tx.define_type(object_id=ident("type", scheme), code=scheme,
+            fields=[*fields.values(), field_spec, *declared.values()], required=required,
+            standing_vocabulary=report["standing_vocabulary"],
+            properties={field_spec: pack({"standing_roles": report["standing_roles"],
+                                          "unsupported": report["unsupported"]}),
+                        **props(legacy_scheme=pack(sample.scope[scheme]))})
     # Predicates are scoped by declaring scheme, not conflated by field name.
     declarations = {}
     for name, row in sample.schema:
@@ -326,7 +359,7 @@ def import_sample(record, sample, *, actor="native-import-pilot", validate=None)
             if doc.body_start < len(doc.text) else []
         ids[code] = tx.composition(pieces, object_id=ident("document", code), code=code,
             type_id=types[doc.scheme], standing=terms.get((doc.scheme, doc.standing)),
-            properties=props(source_path=doc.path, source_sha256=raw_hash, source_ref=sample.source_ref,
+            properties=projected[code] | props(source_path=doc.path, source_sha256=raw_hash, source_ref=sample.source_ref,
                              source_fragment=frag, authored_meta=pack(doc.authored),
                              interpreted_meta=pack(doc.interpreted), source_standing=doc.standing))
     states = _reference_states(sample)
@@ -345,8 +378,18 @@ def import_sample(record, sample, *, actor="native-import-pilot", validate=None)
                        for (c, f, t), state in states.items() if state == "resolved"}
 
     def verify(candidate):
-        if candidate.findings():
-            raise ImportError(f"translated contracts have findings: {candidate.findings()}")
+        conditions = sorted(row for code, doc in sample.docs.items()
+                            for row in conditional_readings(
+                                candidate, code, {name: spec["identity"] for name, spec
+                                                 in mapping[doc.scheme]["fields"].items()},
+                                field_spec, fields["interpreted-meta"]))
+        if conditions != sorted(sample.conditions):
+            raise ImportError("conditional field readings differ from upstream contract")
+        for rule, subject, context, detail in candidate.findings():
+            if subject not in ids.values() or rule not in {"required-field", "outside-vocabulary"}:
+                raise ImportError(f"unexpected translated contract finding: {rule, subject, context, detail}")
+        if native_normalized_rows(candidate, ids, fields["interpreted-meta"]) != sample.values:
+            raise ImportError("normalized field rows differ from upstream export")
         if native_references(candidate) != expected_refs:
             raise ImportError("normalized reference preservation differs")
         if candidate.facts("asserted_edge") != expected_direct:
@@ -361,14 +404,21 @@ def import_sample(record, sample, *, actor="native-import-pilot", validate=None)
             if (raw != doc.raw or pack(meta) != pack(doc.authored)
                     or rev.data["properties"][fields["interpreted-meta"]] != pack(doc.interpreted)
                     or candidate.realize(ids[code]).text != doc.text[doc.body_start:]
+                    or {field: value for field, value in rev.data["properties"].items()
+                        if field not in fields.values()} != projected[code]
                     or rev.data["type_id"] != types[doc.scheme]
                     or rev.data["standing"] != terms.get((doc.scheme, doc.standing))):
                 raise ImportError(f"document round trip differs: {code}")
         if validate is not None:
             validate(candidate)
 
-    tx.commit(strict=True, validate=verify)
+    tx.commit(validate=verify)
     return {
+        "contract_mapping": mapping,
+        "conditional_readings": sample.conditions,
+        "native_findings": sorted([rule, _code(record, subject), context, detail]
+                                  for rule, subject, context, detail in record.findings()),
+        "normalized_field_rows": len(sample.values),
         "namespace": ns, "source_ref": sample.source_ref, "source_ref_verified": False,
         "head": record.head, "sample_codes": sorted(ids), "source_documents": len(sample.universe),
         "sample_documents": len(ids), "source_bytes": sum(len(d.raw) for d in sample.docs.values()),
@@ -379,13 +429,15 @@ def import_sample(record, sample, *, actor="native-import-pilot", validate=None)
         "held_rows": [list(row) for row in sorted(expected_held)],
         "verified": ["raw UTF-8 bytes", "parsed authored and interpreted metadata",
                      "body text and original coordinates", "scheme and observed standing",
-                     "normalized reference tuples", "direct assertion tuples",
+                     "normalized field rows vs upstream export", "normalized reference tuples", "direct assertion tuples",
                      "induced held tuples vs upstream Clingo", "configuration bytes"],
         "unsupported": [
             "Git historical revision reconstruction; source versions/aliases remain metadata",
             "native identity reconciliation across code renames, subsequent imports or branches",
-            "full vocabulary membership, field cardinality, required/conditional contracts, invariants",
-            "legacy in-force/retirement/successor policy (standing preserved, not native withdrawal)",
+            "conditional field rules are evaluated at import, not maintained after edits",
+            "reference fields preserve interpreted spellings; resolution is represented by separate relations",
+            "bounds, defaults, uniqueness, nonblank requiredness, invariants and group rules",
+            "standing transitions and enforcement of in-force/retirement/successor roles",
             "raw citation occurrences, inline typed references, acknowledgements, journals, fragments",
             "external/remote reference resolution, nonselected document bytes, included config files",
             "patterns, chains, views, lint, derived-field rules (interpreted values retained)",
