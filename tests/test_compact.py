@@ -10,6 +10,7 @@ from luria_substrate import (
     RealizationRecord, Placement, Segment,
 )
 from luria_substrate.graph import COLLECTIONS, PATHS, OPERATORS
+from luria_substrate.kernel import encode
 from luria_substrate.journal import Journal, stage_entry
 from luria_substrate.migration import migrate
 from luria_substrate.storage_probe import TABLES, COLS
@@ -28,7 +29,8 @@ def rows(store, table, roles):
     if store.storage == "json":
         return set(raw)
     names = dict(store.db.execute("SELECT id,name FROM symbol_pool"))
-    tuples = dict(store.db.execute("SELECT id,data FROM tuple_pool"))
+    tuples = {i: encode(store._decode_data(data))
+              for i, data in store.db.execute("SELECT id,data FROM tuple_pool")}
     return {tuple((names if role == "s" else tuples)[cell]
                   for cell, role in zip(row, roles)) for row in raw}
 

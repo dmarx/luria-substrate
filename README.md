@@ -75,6 +75,10 @@ A bounded source-to-native import preserves source bytes, interpreted metadata a
 
 Use `RealizationRecord(path, storage="compact")` or `python -m luria_substrate.migration source.db target.db --storage compact` to use integer physical tuple handles without changing the logical plan. See [compact Store](docs/compact-store.md).
 
+## Interned values (opt-in)
+
+`RealizationRecord(path, storage="interned")` adds typed scalar IDs and lossless structured string sharing to compact storage. See [interned values](docs/interned-values.md).
+
 ## Architecture and correctness contract
 
 A collection has a name and fixed tuple arity. Values are strings or integers;

@@ -182,7 +182,7 @@ def physical_manifest(db):
         if meta.get("plan") in MARKERS.values() or "logical_plan" in meta:
             raise IncompatiblePlan("inconsistent physical metadata")
         return storage, meta.get("plan")
-    if storage != "json" and meta.get("plan") == COMPACT_MARKER and "logical_plan" in meta:
+    if storage in MARKERS and meta.get("plan") == MARKERS[storage] and "logical_plan" in meta:
         return storage, meta["logical_plan"]
     raise IncompatiblePlan("unknown or inconsistent physical format")
 
