@@ -6,3 +6,7 @@ __all__ = ["AccessPath", "Collection", "Commit", "Domain", "IncompatiblePlan", "
 from .native import CommitInfo, InvalidMutation, ObjectRevision, Record, SemanticEvent, Transaction
 
 __all__ += ["CommitInfo", "InvalidMutation", "ObjectRevision", "Record", "SemanticEvent", "Transaction"]
+
+from .text import Placement, Realization, SearchHit, Selection, SourceSlice, TextRecord, TextTransaction, UnmappedSelection
+
+__all__ += ["Placement", "Realization", "SearchHit", "Selection", "SourceSlice", "TextRecord", "TextTransaction", "UnmappedSelection"]
