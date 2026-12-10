@@ -9,6 +9,8 @@ from dataclasses import dataclass
 from pathlib import Path
 from typing import Callable, Iterable
 
+from .value_pool import ValuePool, SCALAR_SCHEMA
+
 Scalar = str | int
 Row = tuple[Scalar, ...]
 Fact = tuple[str, Row]
@@ -139,6 +141,9 @@ CREATE INDEX IF NOT EXISTS contribution_support
 # A separate physical version; old readers see a deliberately incompatible
 # plan marker rather than silently interpreting integer handles as JSON.
 COMPACT_MARKER = "compact-rows-v1"
+INTERNED_MARKER = "interned-values-v1"
+FORMATS = ("json", "compact", "interned")
+MARKERS = {"compact": COMPACT_MARKER, "interned": INTERNED_MARKER}
 COMPACT_SCHEMA = (SCHEMA.replace("collection TEXT", "collection INTEGER")
                   .replace("row TEXT", "row INTEGER")
                   .replace("path TEXT", "path INTEGER")
@@ -159,6 +164,12 @@ CREATE TABLE IF NOT EXISTS symbol_pool (
 """
 
 
+INTERNED_SCHEMA = COMPACT_SCHEMA.replace(
+    "id INTEGER PRIMARY KEY, digest BLOB NOT NULL, data TEXT NOT NULL",
+    "id INTEGER PRIMARY KEY, data BLOB UNIQUE NOT NULL"
+).replace("CREATE INDEX IF NOT EXISTS tuple_digest ON tuple_pool(digest);", "") + SCALAR_SCHEMA
+
+
 def tuple_digest(raw: str) -> bytes:
     return hashlib.sha256(raw.encode("ascii")).digest()
 
@@ -168,10 +179,10 @@ def physical_manifest(db):
     meta = dict(db.execute("SELECT name,value FROM metadata"))
     storage = meta.get("physical_format", "json")
     if storage == "json":
-        if meta.get("plan") == COMPACT_MARKER or "logical_plan" in meta:
+        if meta.get("plan") in MARKERS.values() or "logical_plan" in meta:
             raise IncompatiblePlan("inconsistent physical metadata")
         return storage, meta.get("plan")
-    if storage == "compact" and meta.get("plan") == COMPACT_MARKER and "logical_plan" in meta:
+    if storage != "json" and meta.get("plan") == COMPACT_MARKER and "logical_plan" in meta:
         return storage, meta["logical_plan"]
     raise IncompatiblePlan("unknown or inconsistent physical format")
 
@@ -186,7 +197,7 @@ class Store:
     def __init__(self, filename: str | Path, collections: Iterable[Collection],
                  paths: Iterable[AccessPath], operators: Iterable[Operator], *,
                  storage: str = "json"):
-        if storage not in ("json", "compact"):
+        if storage not in FORMATS:
             raise ValueError("unknown storage format")
         self.storage = storage
         self._token_cache = None
@@ -251,12 +262,12 @@ class Store:
                 if previous is not None and previous != manifest:
                     raise IncompatiblePlan("plan changed; rebuild into a new database")
             if previous is None:
-                for statement in (COMPACT_SCHEMA if storage == "compact" else SCHEMA).split(";"):
+                for statement in ({"json": SCHEMA, "compact": COMPACT_SCHEMA, "interned": INTERNED_SCHEMA}[storage]).split(";"):
                     if statement.strip():
                         self.db.execute(statement)
-                if storage == "compact":
+                if storage != "json":
                     self.db.executemany("INSERT INTO metadata VALUES (?,?)", (
-                        ("plan", COMPACT_MARKER), ("physical_format", storage),
+                        ("plan", MARKERS[storage]), ("physical_format", storage),
                         ("logical_plan", manifest)))
                     names = sorted(set(self.collections) | set(self.paths) | {o.name for o in operators})
                     self.db.executemany("INSERT INTO symbol_pool VALUES (?,?)", enumerate(names, 1))
@@ -264,10 +275,11 @@ class Store:
                     self.db.execute("INSERT INTO metadata VALUES ('plan', ?)", (manifest,))
             self.logical_manifest = manifest
             self._symbols = (dict(self.db.execute("SELECT name,id FROM symbol_pool"))
-                             if storage == "compact" else {})
-            if storage == "compact" and set(self._symbols) != (
+                             if storage != "json" else {})
+            if storage != "json" and set(self._symbols) != (
                     set(self.collections) | set(self.paths) | {o.name for o in operators}):
                 raise IncompatiblePlan("physical symbol dictionary differs")
+            self._values = ValuePool(self.db) if storage == "interned" else None
             self.db.commit()
         except BaseException:
             self.db.close()
@@ -287,7 +299,7 @@ class Store:
         return self.db.execute("SELECT coalesce(max(revision),0) FROM commits").fetchone()[0]
 
     def _symbol(self, name):
-        return self._symbols[name] if self.storage == "compact" else name
+        return self._symbols[name] if self.storage != "json" else name
 
     def _token(self, row, *, create=False):
         raw = encode(row)
@@ -303,6 +315,9 @@ class Store:
                 if len(cache) > 4096:
                     cache.popitem(last=False)
             return value
+        if self._values is not None:
+            token = self._values.token(row, create)
+            return remember(token) if token is not None else None
         digest = tuple_digest(raw)
         # Hash collisions are allowed. Only exact canonical bytes are
         # equal; no physical ID or hash participates in logical identity.
@@ -322,14 +337,17 @@ class Store:
         row = self.db.execute("SELECT data FROM tuple_pool WHERE id=?", (token,)).fetchone()
         if row is None:
             raise RuntimeError("missing physical tuple")
-        return decode(row[0])
+        return self._decode_data(row[0])
+
+    def _decode_data(self, raw):
+        return self._values.decode(raw) if self._values is not None else decode(raw)
 
     def facts(self, collection: str) -> frozenset[Row]:
         if collection not in self.collections:
             raise KeyError(collection)
         sql = ("SELECT p.data FROM fact f JOIN tuple_pool p ON f.row=p.id WHERE f.collection=?"
-               if self.storage == "compact" else "SELECT row FROM fact WHERE collection=?")
-        return frozenset(decode(r[0]) for r in self.db.execute(sql, (self._symbol(collection),)))
+               if self.storage != "json" else "SELECT row FROM fact WHERE collection=?")
+        return frozenset(self._decode_data(r[0]) for r in self.db.execute(sql, (self._symbol(collection),)))
 
     def lookup(self, path: str, key: Row = ()) -> frozenset[Row]:
         p = self.paths[path]
@@ -339,8 +357,8 @@ class Store:
         if token is None:
             return frozenset()
         sql = ("SELECT p.data FROM access_entry a JOIN tuple_pool p ON a.row=p.id WHERE a.path=? AND a.key=?"
-               if self.storage == "compact" else "SELECT row FROM access_entry WHERE path=? AND key=?")
-        return frozenset(decode(r[0]) for r in self.db.execute(sql, (self._symbol(path), token)))
+               if self.storage != "json" else "SELECT row FROM access_entry WHERE path=? AND key=?")
+        return frozenset(self._decode_data(r[0]) for r in self.db.execute(sql, (self._symbol(path), token)))
 
     def _validate_row(self, collection: str, row: Row):
         encode(row)
@@ -456,7 +474,9 @@ class Store:
             if collection in self.outputs:
                 raise ValueError("cannot author derived facts")
         self.db.execute("BEGIN IMMEDIATE")
-        self._token_cache = OrderedDict() if self.storage == "compact" else None
+        self._token_cache = OrderedDict() if self.storage != "json" else None
+        if self._values is not None:
+            self._values.begin()
         try:
             parent = self.head
             if expected_head is not None and expected_head != parent:
@@ -483,6 +503,8 @@ class Store:
             raise
         finally:
             self._token_cache = None
+            if self._values is not None:
+                self._values.end()
 
     def base_at(self, revision: int) -> frozenset[Fact]:
         """Reconstruct authoritative base tuples by replay (linear history)."""

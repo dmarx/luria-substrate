@@ -16,7 +16,8 @@ import sqlite3
 import tempfile
 from time import perf_counter
 
-from .kernel import IncompatiblePlan, StaleHead, decode, encode, physical_manifest
+from .kernel import IncompatiblePlan, StaleHead, decode, encode, physical_manifest, FORMATS
+from .value_pool import ValuePool
 from .native import Record
 from .text import TextRecord
 from .ontology import OntologyRecord
@@ -114,12 +115,15 @@ def _read_source(source, expected_head):
 
         base = set()
         sql = ("SELECT s.name,p.data FROM fact f LEFT JOIN symbol_pool s ON f.collection=s.id "
-               "LEFT JOIN tuple_pool p ON f.row=p.id" if source_storage == "compact"
+               "LEFT JOIN tuple_pool p ON f.row=p.id" if source_storage != "json"
                else "SELECT collection,row FROM fact")
+        values = ValuePool(db) if source_storage == "interned" else None
         for name, raw in db.execute(sql):
             if name not in arities:
                 raise MigrationError(f"unknown collection: {name}")
             if name in BASE:
+                if values is not None:
+                    raw = encode(values.decode(raw))
                 item = fact(name, decode(raw))
                 if encode(item[1]) != raw or item in base:
                     raise MigrationError("noncanonical or duplicate authoritative tuple")
@@ -222,7 +226,7 @@ def migrate(source, destination, *, target="realization", expected_head=None, va
     _check_destination(destination)
     source_plan, source_storage, head, base, commits, trail = _read_source(source, expected_head)
     target_storage = source_storage if storage is None else storage
-    if target_storage not in ("json", "compact"):
+    if target_storage not in FORMATS:
         raise ValueError("unknown target storage format")
     order = tuple(PLANS)
     if order.index(target) < order.index(source_plan):
@@ -292,7 +296,7 @@ def main():
     parser.add_argument("destination", type=Path)
     parser.add_argument("--target", choices=tuple(PLANS), default="realization")
     parser.add_argument("--expected-head", type=int)
-    parser.add_argument("--storage", choices=("json", "compact"))
+    parser.add_argument("--storage", choices=FORMATS)
     args = parser.parse_args()
     report = migrate(args.source, args.destination, target=args.target,
                      expected_head=args.expected_head, storage=args.storage)
