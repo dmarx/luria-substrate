@@ -14,3 +14,6 @@ file and validate a contribution using the native transaction API.
 This file is a bootloader, not a separate policy store. The native
 working-context view supplies the current record; proposed entries
 are not governing instructions.
+
+For orientation, see [handoff](docs/handoff.md), [requirements](docs/requirements.md),
+[roadmap](docs/roadmap.md), and the [issue backlog](https://github.com/dmarx/luria-substrate/issues).

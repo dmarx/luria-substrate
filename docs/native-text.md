@@ -3,7 +3,7 @@
 Phase 6 introduces TextRecord, an opt-in native computation plan using the
 same identity, revision, event and commit collections as Record. Existing
 Phase 5 native databases remain usable with Record; opening them as
-TextRecord requires a future explicit plan migration. FTS5 must be available
+TextRecord requires [explicit copy migration](plan-migration.md). FTS5 must be available
 in the Python SQLite build.
 
     from luria_substrate import TextRecord, Placement, Selection

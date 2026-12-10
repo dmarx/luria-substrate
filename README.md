@@ -1,7 +1,13 @@
 # Luria substrate
 
 Experimental embedded kernel for Luria's versioned, incrementally maintained
-knowledge model. This is a first vertical slice, not a replacement for Luria.
+knowledge model. Native authoring, attributed text, reflective ontology and
+incremental realization are implemented prototypes; full native corpus import
+and governance parity remain open. This is not yet a replacement for Luria.
+
+**New collaborator?** Start with the [handoff guide](docs/handoff.md),
+[requirements](docs/requirements.md), [development roadmap](docs/roadmap.md)
+and [issue backlog](https://github.com/dmarx/luria-substrate/issues).
 
 ## The project's own record
 
@@ -14,7 +20,7 @@ Python 3.11+; no runtime dependencies. From the checkout:
     python -m unittest discover -s tests -v
     python -m luria_substrate.demo
 
-## What works in this prototype
+## Incremental kernel (foundation)
 
 * SQLite-backed base and derived tuple collections, equality-key access paths,
   persistent tracked reads (including empty lookups), reverse dependencies.
@@ -29,7 +35,7 @@ Python 3.11+; no runtime dependencies. From the checkout:
 * Incremental-versus-fresh randomized regression tests, rollback, restart,
   missing-key, redundant-support and batch replacement tests.
 
-The graph adapter assumes normalized input facts. It does not implement Luria's
+The initial example graph adapter (graph.py) assumes normalized input facts. It does not implement Luria's
 reference contracts, converse normalization, full pattern syntax, or Clingo
 semantics. The connectivity operator rebuilds one chain when its inputs change;
 it does not implement dynamic connectivity. Argument support and projected
@@ -121,22 +127,12 @@ range/interval subscriptions and general differential execution are future
 work. A specialized operator can conservatively rebuild its own result without
 rebuilding the whole dependency graph.
 
-The current implementation prioritizes correctness and inspectability over
-throughput: JSON tuple keys, row-level SQL, explicit index entries and domain
-scans when membership changes. No performance claim is made for Nucleation
-until real commit traces are benchmarked against Luria.
+The implementation prioritizes correctness and inspectability. JSON remains
+the default physical format; opt-in compact and interned layouts reduce
+repeated tuple/key storage. Explicit index entries and domain scans remain.
+Scoped Nucleation compatibility replay has been measured; native-scale
+performance and full lint parity have not.
 
 ## Next milestones
 
-1. Extend the Luria ingestion and Clingo comparison slice to additional lint subsystems.
-2. Replay actual Nucleation Git changes with durable checkpoints; measure
-   parse/ground/solve time, affected partitions, index size and cold starts.
-3. Improve affected-key discovery and component maintenance where profiling
-   warrants it. Add a compiler for existing graph patterns.
-4. Add stable identities, immutable object revisions, semantic operations,
-   ontology transformations and migration obligations.
-5. Add attributed immutable text fragments, persistent placements, overlapping
-   selections, realization source maps, and FTS5 search over realized text.
-6. Add trusted validation manifests and portable baseline snapshots for CI.
-
-See the existing Luria and Nucleation repositories for domain semantics.
+See the [current roadmap](docs/roadmap.md) and [open issues](https://github.com/dmarx/luria-substrate/issues). The recommended next increment is native field, vocabulary and standing translation ([#16](https://github.com/dmarx/luria-substrate/issues/16)), followed by maintained reference projection, snapshot reconciliation and representative native Nucleation replay. The native record holds the governing decisions and review conditions.
