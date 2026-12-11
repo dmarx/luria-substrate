@@ -194,8 +194,11 @@ def publish(directory, code, *, formats=None, destination=None, stdout=False, so
                 outputs = profiles.outputs(selection, requested, presentation=presentation)
                 if stdout:
                     return next(iter(outputs.values()))
-                renderer = "native-view-publication-v1" if scope_kind == "views" else "native-scoped-context-v1"
-                scope = "native-view-selection" if scope_kind == "views" else "native-profile-selection"
+                renderer, scope = {
+                    "views": ("native-view-publication-v1", "native-view-selection"),
+                    "ontology": ("native-ontology-publication-v1", "native-ontology-selection"),
+                    "context": ("native-scoped-context-v1", "native-profile-selection"),
+                }[scope_kind]
                 extra["profile"] = selection.metadata
                 binary = [f for f in requested if f in ("arrow", "parquet")]
                 if binary:

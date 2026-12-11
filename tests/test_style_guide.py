@@ -21,8 +21,8 @@ class StyleGuideTests(unittest.TestCase):
             active, proposed = s.metadata["sections"]
             self.assertIn("DP-012", {m["code"] for m in active["members"]})
             self.assertIn("GL-004", {m["code"] for m in active["members"]})
-            self.assertIn("GL-006", {m["code"] for m in proposed["members"]})
-            self.assertNotIn("GL-006", {m["code"] for m in active["members"]})
+            self.assertNotIn("GL-006", {m["code"] for m in proposed["members"]})
+            self.assertIn("GL-006", {m["code"] for m in active["members"]})
             self.assertIn("magic numbers", s.text)
             self.assertEqual(publish(ROOT, CODE, stdout=True), s.text)
             dest = Path(tmp) / "site"
@@ -45,8 +45,11 @@ class StyleGuideTests(unittest.TestCase):
             shutil.copytree(ROOT, root)
             with Journal(root, validate=check) as j:
                 r = j.record
-                before = selection(r)
                 oid = resolve(r, "GL-006")
+                tx = r.transaction(actor="test", reason="simulate provisional rule before owner promotion")
+                tx.revise(oid, standing=resolve(r, "Proposed"))
+                j.append(tx)
+                before = selection(r)
                 tx = r.transaction(actor="test", reason="simulate owner promotion")
                 tx.revise(oid, standing=resolve(r, "Active"))
                 j.append(tx)
