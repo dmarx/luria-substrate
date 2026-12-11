@@ -4,6 +4,7 @@ Usage, architecture and contributor guides live here. Empirical
 investigations, evaluation results and raw measurements live in
 [reports/](../reports/README.md), not in this directory.
 
+- [System architecture and diagrams](architecture.md) — start here for the implementation map.
 - [Handoff](handoff.md), [requirements](requirements.md), [roadmap](roadmap.md)
 - [Native record](native-record.md), [text](native-text.md), [ontology](reflective-ontology.md), [realization](incremental-realization.md)
 - [Project record and contribution](project-record.md), [documentation publication](documentation-publication.md), [human publication](human-publication.md)

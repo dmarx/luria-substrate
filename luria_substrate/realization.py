@@ -251,8 +251,8 @@ def _domain(kind):
 
 OPERATORS = (
     Operator("query_result", "query_result", ("current_of", "ontology_live_of", "type_members",
-             "identity_of", "standing_of", "property_of", "realization_code_of"),
-             _query, _domain("query_binding"), version="2"),
+             "identity_of", "standing_of", "property_of", "realization_code_of", "outgoing", "incoming"),
+             _query, _domain("query_binding"), version="3"),
     Operator("view_result", "view_result", ("current_of", "revision_of", "identity_of",
              "query_result_of"), _view, _domain("view")),
     Operator("view_text", "view_text", ("view_result_of",), _view_text, _domain("view")),
@@ -338,13 +338,13 @@ class RealizationTransaction(OntologyTransaction):
         return self._create_definition("query", dict(kind=kind, standing=standing,
                                        field=field, order=order), **kwargs)
 
-    def define_expression_query(self, *, types, parameters, where, kind=None, order="id", **kwargs):
+    def define_expression_query(self, *, types, parameters, where, kind=None, order="id", version=2, **kwargs):
         """Declare a finite type-bounded, versioned Boolean query."""
-        return self._create_definition("query", dict(version=2, kind=kind, types=types,
+        return self._create_definition("query", dict(version=version, kind=kind, types=types,
                                        parameters=parameters, where=where, order=order), **kwargs)
 
-    def revise_expression_query(self, oid, *, types, parameters, where, kind=None, order="id"):
-        self._stage(oid, "revise", None, {"realization": dict(version=2, kind=kind, types=types,
+    def revise_expression_query(self, oid, *, types, parameters, where, kind=None, order="id", version=2):
+        self._stage(oid, "revise", None, {"realization": dict(version=version, kind=kind, types=types,
                     parameters=parameters, where=where, order=order)})
 
     def bind(self, query, params, **kwargs):
@@ -391,7 +391,7 @@ class RealizationTransaction(OntologyTransaction):
 
         def expect(oid, kind):
             rev = lookup(oid)
-            if rev.kind != kind:
+            if kind != "identity" and rev.kind != kind:
                 raise InvalidMutation(f"expected {kind}: {oid}")
             return rev
 
