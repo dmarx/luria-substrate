@@ -127,3 +127,61 @@ graph queries, historical live-view recomputation, cross-database
 transclusion, plan migration, or Nucleation native-scale measurements
 are provided yet. Existing Record, TextRecord and OntologyRecord
 databases retain their separate plans. No new runtime dependencies.
+
+
+## Version 2 composable predicates
+
+The legacy definition and manifest contract remain readable unchanged.
+New queries use define_expression_query / revise_expression_query with a
+finite union of declared structural type parameters. Only non-withdrawn
+fragments and compositions are eligible (same live semantics as legacy;
+supersession alone does not withdraw an object). No implicit whole-record
+universe. Type identities are explicit, not inferred from current results.
+
+    q = tx.define_expression_query(
+        kind="composition", order="code",
+        types=["decisions", "principles"],
+        parameters={"decisions": "type", "principles": "type",
+                    "active": "term", "wanted": "json"},
+        where=["and", ["standing", "active"],
+               ["or", ["absent", field_id],
+                      ["not", ["eq", field_id, "wanted"]]]])
+    binding = tx.bind(q, {"decisions": decision_type, "principles": principle_type,
+                          "active": active_term, "wanted": None})
+
+Parameter declarations are exactly the names used in the universe or
+predicate; type/term parameters are canonical identity strings, JSON
+parameters are exact canonical JSON. Operators (JSON lists) are:
+and/or with at least two children, not with one child, type/standing with
+a parameter name, present/absent with a field ID, eq with field ID and
+JSON parameter name. Property presence means authored property exists;
+no default materialization. Missing is distinct from null, false, zero,
+empty string/list/object; NOT eq includes missing, while present AND
+NOT eq excludes it. Negation is set complement within the candidate
+universe, not contrary evidence. No arbitrary executable expressions.
+
+Every referenced type, term and field is checked even on an empty
+universe or a logically irrelevant branch. An unavailable definition
+blocks the binding. New malformed bindings or definitions reject
+transactionally; unchanged bindings made incompatible by definition
+changes block until repaired. All branches are evaluated with tracked
+indexed reads; no short-circuit surprises. Empty property/type reads
+are dependencies. Candidate membership uses the existing type index
+and ordering uses public code with identity tie-break or identity alone.
+A changed predicate read can recompute the binding without changing its
+result or downstream view. Manifest keeps exact query/binding revision
+and ordered members; computational reads are not extra semantic premises.
+
+Documentation and scoped evidence consumers check the entire declared
+type universe, not the currently matched subset; widening a universe
+cannot evade local scope rules by adding a predicate excluding forbidden
+types today. This is scope validation, not access control.
+
+The query_result operator is version 2. Existing SQLite realization
+plan v1 files require explicit verified copy migration (or journal
+materialization), not in-place open; the preceding exact plan signature
+is recognized by migrate. Legacy query results/capture digests remain
+unchanged on rebuild. No new physical index or runtime dependency.
+Evaluation is per binding over its candidate types, not a general query
+optimizer; relational/derived facts and non-text result identities are
+separate increments (#56/#57).

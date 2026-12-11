@@ -10,6 +10,8 @@ from .documentation import inspect_all, markdown
 from .journal import JournalError
 from .publication import sha, view_manifest
 from .realization import Segment
+from .query_expression import binding_types
+from .native import InvalidMutation
 
 TYPE = "PUBLICATION-SPECIFICATION"
 FIELD = "publication-definition"
@@ -103,7 +105,11 @@ def specification(record, oid):
         s = Segment(*row)
         target = record.get(s.target)
         if s.mode == "query":
-            if target.kind != "query_binding" or target.data["realization"]["params"]["type"] not in allowed:
+            try:
+                candidates = binding_types(record, target.id) if target.kind == "query_binding" else frozenset()
+            except InvalidMutation as exc:
+                raise JournalError("unknown publication query candidate domain") from exc
+            if not candidates or not candidates <= allowed:
                 raise JournalError("publication query must select observation/question material")
         else:
             v = record.revision(s.target, s.revision) if s.mode == "pin" else target

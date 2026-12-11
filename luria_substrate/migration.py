@@ -66,7 +66,17 @@ def _plans():
     result = {}
     for name, cls in PLANS.items():
         with cls() as record:
-            result[_manifest(record)] = name
+            manifest = _manifest(record)
+            result[manifest] = name
+            if name == "realization":
+                # The preceding built-in plan differs only in the query
+                # operator version. Recognize that exact source signature;
+                # never accept arbitrary custom manifests.
+                prior = json.loads(manifest)
+                query, = (op for op in prior["operators"] if op[0] == "query_result")
+                if query[3] == "2":
+                    query[3] = "1"
+                    result[json.dumps(prior, separators=(",", ":"), ensure_ascii=True)] = "realization-v1"
     return result
 
 
@@ -234,7 +244,8 @@ def migrate(source, destination, *, target="realization", expected_head=None, va
     if target_storage not in FORMATS:
         raise ValueError("unknown target storage format")
     order = tuple(PLANS)
-    if order.index(target) < order.index(source_plan):
+    source_family = "realization" if source_plan == "realization-v1" else source_plan
+    if order.index(target) < order.index(source_family):
         raise IncompatiblePlan("downgrade is not supported")
     digest = hashlib.sha256(_json([
         sorted(base, key=lambda item: (item[0], encode(item[1]))), commits

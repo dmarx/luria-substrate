@@ -15,6 +15,8 @@ from .kernel import AccessPath, Collection, Domain, Operator, StaleHead
 from .native import EDITABLE, InvalidMutation, canonical, _id
 from .ontology import OntologyRecord, OntologyTransaction
 from .text import Placement
+from .query_expression import (is_expression, validate_expression, validate_binding,
+                               evaluate_expression)
 
 KINDS = frozenset(("view", "query", "query_binding"))
 MATERIAL = frozenset(("fragment", "composition"))
@@ -96,9 +98,21 @@ def _query(key, r):
         _, qrev, definition = _read(r, query)
         spec = definition["realization"]
         params = binding["params"]
+        if is_expression(spec):
+            try:
+                members = evaluate_expression(spec, params, r, MATERIAL, BlockedView)
+            except BlockedView:
+                raise
+            except InvalidMutation as exc:
+                raise BlockedView(f"binding {oid} incompatible with query {query}@{qrev}: {exc}") from exc
+            result = {"query": query, "query_revision": qrev, "binding_revision": number,
+                      "members": members}
+            return {(oid, "ok", canonical(result))}
         if set(params) != _parameters(spec):
             raise BlockedView(f"binding {oid} incompatible with query {query}@{qrev}")
         typ = params["type"]
+        if type(typ) is not str or (spec["standing"] and type(params["standing"]) is not str):
+            raise BlockedView(f"binding {oid} incompatible with query {query}@{qrev}")
         if (typ, "type") not in r.lookup("ontology_live_of", (typ,)):
             raise BlockedView(f"unavailable type parameter {typ}")
         if spec["standing"] and (params["standing"], "term") not in r.lookup(
@@ -238,7 +252,7 @@ def _domain(kind):
 OPERATORS = (
     Operator("query_result", "query_result", ("current_of", "ontology_live_of", "type_members",
              "identity_of", "standing_of", "property_of", "realization_code_of"),
-             _query, _domain("query_binding")),
+             _query, _domain("query_binding"), version="2"),
     Operator("view_result", "view_result", ("current_of", "revision_of", "identity_of",
              "query_result_of"), _view, _domain("view")),
     Operator("view_text", "view_text", ("view_result_of",), _view_text, _domain("view")),
@@ -324,6 +338,15 @@ class RealizationTransaction(OntologyTransaction):
         return self._create_definition("query", dict(kind=kind, standing=standing,
                                        field=field, order=order), **kwargs)
 
+    def define_expression_query(self, *, types, parameters, where, kind=None, order="id", **kwargs):
+        """Declare a finite type-bounded, versioned Boolean query."""
+        return self._create_definition("query", dict(version=2, kind=kind, types=types,
+                                       parameters=parameters, where=where, order=order), **kwargs)
+
+    def revise_expression_query(self, oid, *, types, parameters, where, kind=None, order="id"):
+        self._stage(oid, "revise", None, {"realization": dict(version=2, kind=kind, types=types,
+                    parameters=parameters, where=where, order=order)})
+
     def bind(self, query, params, **kwargs):
         return self._create_definition("query_binding", dict(query=query, params=params), **kwargs)
 
@@ -401,6 +424,9 @@ class RealizationTransaction(OntologyTransaction):
                 data["type_id"] is not None or data["standing"] is not None or data["properties"]):
                 raise InvalidMutation("invalid realization object envelope")
             if rev.kind == "query":
+                if is_expression(d):
+                    validate_expression(d, expect, material=MATERIAL)
+                    continue
                 shape(d, "kind standing field order")
                 if (d["kind"] is not None and d["kind"] not in MATERIAL or
                     type(d["standing"]) is not bool or d["order"] not in ("id", "code")):
@@ -411,14 +437,13 @@ class RealizationTransaction(OntologyTransaction):
                 shape(d, "query params")
                 query = expect(d["query"], "query")
                 params = d["params"]
-                if type(params) is not dict or set(params) != _parameters(query.data["realization"]):
-                    # Existing bindings may become incompatible when a query
-                    # changes. They are blocked until explicitly revised.
+                try:
+                    validate_binding(query.data["realization"], params, expect)
+                except InvalidMutation:
+                    # Unchanged existing bindings can become incompatible
+                    # when their definition changes. New edits must be valid.
                     if old is None or old.data["realization"] != d:
-                        raise InvalidMutation("query binding parameter mismatch")
-                expect(params["type"], "type")
-                if "standing" in params:
-                    expect(params["standing"], "term")
+                        raise
             else:
                 shape(d, "segments")
                 if type(d["segments"]) is not list:
