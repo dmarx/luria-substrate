@@ -29,6 +29,12 @@ jobs:
               for c in e['commands']:
                   print('COMMAND',json.dumps(c,sort_keys=True))
           PY
+      - name: Dry-run reviewed reconciliation on disposable journal
+        run: |
+          cp -a /tmp/local/record/transactions /tmp/candidate
+          python -m project.reconcile_72 /tmp/candidate /tmp/incoming/record/transactions
+          python -m luria_substrate.project_record --journal /tmp/candidate check
+          diff -r /tmp/local/record/transactions record/transactions
       - uses: actions/upload-artifact@v4
         with:
           name: pinned-journal-inventory
