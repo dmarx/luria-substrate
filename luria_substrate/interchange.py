@@ -3,6 +3,7 @@ from __future__ import annotations
 
 import argparse
 from dataclasses import asdict, dataclass
+import importlib
 import json
 from pathlib import Path
 import tempfile
@@ -266,6 +267,20 @@ def _load(path):
     return json.loads(path.read_bytes(), object_pairs_hook=_unique)
 
 
+VALIDATE_HELP = "caller publication policy, e.g. mypackage.policy:check"
+
+
+def _load_validator(spec):
+    """Import a caller-named policy; the library names no project policy itself."""
+    module, sep, name = spec.partition(":")
+    if not sep or not module or not name:
+        raise SystemExit(f"--validate expects MODULE:CALLABLE, got {spec!r}")
+    validate = getattr(importlib.import_module(module), name)
+    if not callable(validate):
+        raise SystemExit(f"{spec} is not callable")
+    return validate
+
+
 def main(argv=None):
     parser = argparse.ArgumentParser(description=__doc__)
     sub = parser.add_subparsers(dest="command", required=True)
@@ -279,22 +294,19 @@ def main(argv=None):
     restore.add_argument("bundle", type=Path)
     restore.add_argument("destination", type=Path)
     restore.add_argument("--storage", choices=FORMATS, default="json")
-    restore.add_argument("--project-policy", action="store_true")
+    restore.add_argument("--validate", metavar="MODULE:CALLABLE", help=VALIDATE_HELP)
     for action in ("review", "apply"):
         command = sub.add_parser(action)
         command.add_argument("journal", type=Path)
         command.add_argument("bundle", type=Path)
-        command.add_argument("--project-policy", action="store_true")
+        command.add_argument("--validate", metavar="MODULE:CALLABLE", help=VALIDATE_HELP)
         if action == "apply":
             command.add_argument("--actor", required=True)
             command.add_argument("--expected-head", type=int, required=True)
             command.add_argument("--expected-digest", required=True, help="reviewed digest or 'none'")
             command.add_argument("--resolutions", type=Path)
     args = parser.parse_args(argv)
-    validate = None
-    if getattr(args, "project_policy", False):
-        from .project_record import check
-        validate = check
+    validate = _load_validator(args.validate) if getattr(args, "validate", None) else None
     if args.command == "export":
         result = export_changeset(args.journal, args.revision)
     elif args.command == "checkpoint":

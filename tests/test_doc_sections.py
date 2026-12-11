@@ -5,15 +5,41 @@ import shutil
 import tempfile
 import unittest
 
-from luria_substrate.doc_sections import (
-    ATTRIBUTED, SECTION_TYPE, attributions, audit, documented_by, page_sections,
-    split_sections)
+from luria_substrate.documentation import (
+    attribution_edges, audit as _audit, documented_by as _documented_by, page_sections,
+    pages as _pages, split_sections)
 from luria_substrate.journal import Journal, JournalError, entries
-from luria_substrate.project_docs import (
-    attribute, build, check_docs, pages, write_document)
-from luria_substrate.project_record import resolve
+from luria_substrate.documentation import attribute as _attribute, write_document as _write
+from substrate_project.docs import build, check_docs
+from substrate_project.profile import PROFILE
+from substrate_project.record import resolve
 
 ROOT = Path(__file__).resolve().parents[1]
+ATTRIBUTED, SECTION_TYPE = PROFILE.attribution, PROFILE.section_type
+
+
+def pages(record):
+    return _pages(record, PROFILE)
+
+
+def audit(record):
+    return _audit(record, PROFILE)
+
+
+def documented_by(record, entry):
+    return _documented_by(record, PROFILE, entry)
+
+
+def attributions(record, section):
+    return [target for _, target in attribution_edges(record, PROFILE, section)]
+
+
+def attribute(journal, *args, **kwargs):
+    return _attribute(journal, PROFILE, *args, **kwargs)
+
+
+def write_document(journal, *args, **kwargs):
+    return _write(journal, PROFILE, *args, **kwargs)
 
 
 def _copy_journal(tmp):

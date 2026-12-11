@@ -6,8 +6,17 @@ import unittest
 
 from luria_substrate.journal import Journal, JournalError
 from luria_substrate.kernel import StaleHead
-from luria_substrate.doc_sections import page_sections
-from luria_substrate.project_docs import build, check_docs, pages, write_document
+from luria_substrate.documentation import page_sections, pages as _pages, write_document as _write
+from substrate_project.docs import build, check_docs
+from substrate_project.profile import PROFILE
+
+
+def pages(record):
+    return _pages(record, PROFILE)
+
+
+def write_document(journal, *args, **kwargs):
+    return _write(journal, PROFILE, *args, **kwargs)
 
 ROOT = Path(__file__).resolve().parents[1]
 

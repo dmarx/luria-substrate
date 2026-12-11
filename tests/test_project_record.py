@@ -9,7 +9,7 @@ import unittest
 
 from luria_substrate import Placement, RealizationRecord, Segment, StaleHead
 from luria_substrate.journal import Journal, JournalError, entries
-from luria_substrate.project_record import check, resolve, main
+from substrate_project.record import check, resolve, main
 
 ROOT = Path(__file__).resolve().parents[1] / "record" / "transactions"
 

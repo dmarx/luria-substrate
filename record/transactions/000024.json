@@ -1,0 +1,10 @@
+{
+  "format": 1,
+  "parent": "3d3f3d01572dcd53e7afc2c9814973862960138d1d28d511b9da96ae6c1cc35f",
+  "expected_head": 23,
+  "actor": "Claude (Claude Code session, at dmarx's request)",
+  "reason": "Record that ADR-012's mechanism relies on the ADR-013 profile boundary",
+  "commands": [
+    {"data":{"code":null,"properties":{},"relation":["4d4e1e1b-555b-481b-bcd7-3eae1d020f65","dca5e000-0000-4000-8000-000000000013","ad624896-aec4-412b-a5f9-1ece1a669614"],"standing":null,"successors":[],"type_id":null,"withdrawn":false},"id":"b522c2eb-ea43-4a01-a0da-b5c99f92cf57","kind":"relation","operation":"create"}
+  ]
+}
