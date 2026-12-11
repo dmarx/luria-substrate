@@ -66,8 +66,10 @@ def configured_pages(record, presentation, outputs):
         if oid is None:
             raise JournalError(f"unknown configured publication: {page['publication']}")
         _, spec = specification(record, oid)
-        if spec.get("scope") != "views" or "view-text-v1" not in spec["renderers"] or "view-html-v1" not in spec["renderers"]:
-            raise ValueError("configured page requires native view text and HTML renderers")
+        from luria_substrate.publication_profiles import VIEW_RENDERERS, ONTOLOGY_RENDERERS
+        required_renderers = {"views": VIEW_RENDERERS, "ontology": ONTOLOGY_RENDERERS}.get(spec.get("scope"))
+        if required_renderers is None or not set(required_renderers) <= set(spec["renderers"]):
+            raise ValueError("configured page requires native view or ontology text and HTML renderers")
         s = select(record, oid)
         result.append((page, s))
         metadata[page["output"]] = s.metadata

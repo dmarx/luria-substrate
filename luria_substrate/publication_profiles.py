@@ -12,6 +12,7 @@ from .publication import sha, view_manifest
 from .realization import Segment
 from .query_expression import binding_types
 from .native import InvalidMutation
+from .ontology_publication import validate_scope, ontology_selection
 
 TYPE = "PUBLICATION-SPECIFICATION"
 FIELD = "publication-definition"
@@ -21,6 +22,8 @@ RECORD_RENDERERS = ("native-text-v1", "project-html-v3", "record-arrow-v1", "rec
 FORMATS = dict(zip(CONTEXT_RENDERERS, ("text", "html", "arrow", "parquet")))
 FORMATS.update(zip(RECORD_RENDERERS, ("text", "html", "arrow", "parquet")))
 VIEW_RENDERERS = ("view-text-v1", "view-html-v1")
+ONTOLOGY_RENDERERS = ("ontology-text-v1", "ontology-html-v1")
+FORMATS.update(zip(ONTOLOGY_RENDERERS, ("text", "html")))
 FORMATS.update(zip(VIEW_RENDERERS, ("text", "html")))
 
 
@@ -50,16 +53,16 @@ def specification(record, oid):
         scope = "context"
     elif version == 2:
         scope = d.get("scope")
-        if scope not in ("context", "record", "views"):
+        if scope not in ("context", "record", "views", "ontology"):
             raise JournalError("unsupported publication scope")
-        expected = common | {"scope", "defaults"} | (context if scope == "context" else {"sections"} if scope == "views" else set())
+        expected = common | {"scope", "defaults"} | (context if scope == "context" else {"sections"} if scope == "views" else {"kinds", "description_field", "include_withdrawn"} if scope == "ontology" else set())
     else:
         raise JournalError("unsupported publication specification version")
     if set(d) != expected:
         raise JournalError("invalid publication specification shape")
     if not rev.data["code"] or type(d["purpose"]) is not str or not d["purpose"].strip():
         raise JournalError("publication needs code and purpose")
-    allowed = RECORD_RENDERERS if scope == "record" else VIEW_RENDERERS if scope == "views" else CONTEXT_RENDERERS
+    allowed = RECORD_RENDERERS if scope == "record" else VIEW_RENDERERS if scope == "views" else ONTOLOGY_RENDERERS if scope == "ontology" else CONTEXT_RENDERERS
     if version == 1:
         allowed = LEGACY_CONTEXT_RENDERERS
     renderers = d["renderers"]
@@ -69,6 +72,9 @@ def specification(record, oid):
     if type(defaults) is not list or not defaults or any(type(x) is not str or x not in renderers for x in defaults) or len(set(defaults)) != len(defaults):
         raise JournalError("invalid publication renderer defaults")
     if scope == "record":
+        return rev, d
+    if scope == "ontology":
+        validate_scope(record, d)
         return rev, d
     if scope == "views":
         sections = d["sections"]
@@ -136,6 +142,14 @@ class Selection:
 def select(record, oid):
     with record.snapshot():
         rev, spec = specification(record, oid)
+        if spec.get("scope", "context") == "ontology":
+            text, sections, inputs = ontology_selection(record, spec)
+            metadata = {"id": oid, "code": rev.data["code"], "revision": rev.number, "commit": rev.commit,
+                        "definition": spec, "sections": sections, "ontology_inputs": inputs,
+                        "utf8_bytes": len(text.encode("utf-8")), "text_sha256": sha(text.encode("utf-8"))}
+            metadata["selection_digest"] = sha(json.dumps(metadata, sort_keys=True, ensure_ascii=True,
+                separators=(",", ":"), allow_nan=False).encode("ascii"))
+            return Selection(rev.data["code"], text, (), {}, metadata, tuple(spec["renderers"]))
         if spec.get("scope", "context") == "views":
             return select_views(record, rev, spec)
         if spec.get("scope", "context") != "context":
@@ -234,7 +248,8 @@ def render_html(selection, presentation):
 
 
 _REGISTRY = {"context-text-v1": render_text, "context-html-v1": render_html,
-             "view-text-v1": render_view_text, "view-html-v1": render_html}
+             "view-text-v1": render_view_text, "view-html-v1": render_html,
+             "ontology-text-v1": render_view_text, "ontology-html-v1": render_html}
 
 
 def available_formats(spec):
