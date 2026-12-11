@@ -25,3 +25,41 @@ jobs:
           for storage in json compact interned; do
             (ulimit -v 2097152; ulimit -f 262144; timeout 90s python -m luria_substrate.kernel_baseline --storage "$storage" --size 16 --reads 4 --rounds 2)
           done
+      - name: Author native evidence candidate (no push)
+        run: |
+          python - <<'PY'
+          import json
+          from pathlib import Path
+          from luria_substrate import Placement
+          from luria_substrate.journal import Journal
+          from luria_substrate.project_record import check, resolve
+
+          root = Path("record/transactions")
+          with Journal(root, validate=check) as j:
+              r = j.record
+              assert r.head == 55
+              t = r.transaction(actor="ChatGPT", reason="File independently addressed operator pilot evidence and owner-proposed principle")
+              observations = [
+                  ("OBS-032", "Logical maintenance diagnostics pass scoped cross-format checks", "PR #77, head 0f310a1c8def6c51ed909c258de20b6adc89f2d7. Python 3.11–3.13 prototype matrix and Luria parity/publication passed; Python 3.13 logs show three trace tests and 151 tests total: https://github.com/dmarx/luria-substrate/actions/runs/48771747144/job/149937358171 . Empty-read invalidation, multiple causes, redundant support exchange, domain retirement, veto, truncation and logical event parity were exercised. Trace count limit is not a byte or work limit; disabled-path and high-fanout overhead remain unmeasured. Computational support is not epistemic justification."),
+                  ("OBS-033", "Independent oracle detects a counterfeit shared evaluator", "PR #78, head 97e2101c056a9a0da2686ec8c39b295c97dc1d90. Python matrix, Luria parity and publication passed; graph, native delta and deliberate counterfeit tests passed in https://github.com/dmarx/luria-substrate/actions/runs/48772243968/job/149939072428 (151 tests total). The independent oracle rejects a wrong argued_from evaluator even when incremental and fresh evaluation share it. This is scoped evidence, not universal certification; native authoring generated valid deltas, not a comprehensive test of authoring."),
+                  ("OBS-034", "Undeclared evaluator drift can persist mixed-generation results", "PR #79, head a6f6260d71b91b07bb6087eff81106bebc4849b9. Three characterization tests passed across JSON, compact and interned in https://github.com/dmarx/luria-substrate/actions/runs/48772519322/job/149940013984 . Reopen with multiplier 3 under unchanged version after materializing multiplier 2, edit only a, and obtain {(a,15),(b,6)} versus fresh {(a,15),(b,9)}. The mismatch persists after reopen; version bump rejects and equivalent implementation passes. This violates the documented trusted caller obligation, not a scheduler defect within that contract. No fingerprint policy adopted."),
+                  ("OBS-035", "Instrumented kernel smoke confirms stable dependency rewrites", "PR #81 baseline head 91e8bdbf8b429eaa41f9076a8a27b0055ee96ee3; branch-only run https://github.com/dmarx/luria-substrate/actions/runs/48773676182 . Size 16, four value read keys, two rounds, all three formats verified logical state, history/reopen, rollback and arithmetic oracle. Stable read edit evaluates one partition and issues one dependency DELETE and six INSERT statements; shared fanout evaluates 16 and issues 96 dependency INSERT statements; duplicate domain removal evaluates zero partitions but queries domain and existing partitions. Instrumented median stable-edit ms JSON/compact/interned 0.99/1.07/1.09; tiny sample, callback overhead and per-case WAL truncation preclude performance conclusions. No optimization adopted."),
+              ]
+              for code, heading, body in observations:
+                  assert r.resolve(code) is None
+                  text = "\n## " + heading + "\n\n" + body + "\n"
+                  fragment = t.fragment(text, authors=["ChatGPT"])
+                  entry = t.composition([Placement.slice(fragment, 0, len(text))], code=code, type_id=resolve(r, "OBSERVATION"), standing=resolve(r, "Active"))
+                  for premise in ("DP-004", "DP-010"):
+                      t.relate(entry, resolve(r, "depends-on"), resolve(r, premise))
+              assert r.resolve("DP-014") is None
+              heading = "\n## If it's important, it gets an address.\n\n"
+              body = "Owner proposal in issue #80. Candidate interpretation (ChatGPT, not yet owner-approved): give consequential claims, decisions, evidence, passages, obligations and computational artifacts stable resolvable addresses at the granularity needed for independent reference, revision, review and justification. An address may be an identity, revision or occurrence/span, not necessarily a new object or public code. Avoid atomization without demonstrated use. Distinguish enduring identity from revision and display label.\n"
+              a = t.fragment(heading, authors=["dmarx (owner proposal)"])
+              b = t.fragment(body, authors=["ChatGPT (interpretation)"])
+              entry = t.composition([Placement.slice(a,0,len(heading)), Placement.slice(b,0,len(body))], code="DP-014", type_id=resolve(r,"PRINCIPLE"), standing=resolve(r,"Proposed"), properties={resolve(r,"promotion-condition"): "Owner reviews the interpretation, overlap with existing principles, and a worked example of revision-pinned or occurrence-level addressability."})
+              t.relate(entry, resolve(r,"origin"), resolve(r,"DP-013"))
+              j.append(t)
+          print("NATIVE_CANDIDATE=" + json.dumps((root / "000056.json").read_text(encoding="utf-8")))
+          PY
+          python -m luria_substrate.project_record check
