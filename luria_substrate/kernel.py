@@ -232,7 +232,11 @@ class Store:
 
     def __init__(self, filename: str | Path, collections: Iterable[Collection],
                  paths: Iterable[AccessPath], operators: Iterable[Operator], *,
-                 storage: str = "json"):
+                 storage: str = "json", dependency_difference: bool = False):
+        if type(dependency_difference) is not bool:
+            raise ValueError("dependency_difference must be boolean")
+        # Experimental maintenance strategy, not a logical plan or format.
+        self._dependency_difference = dependency_difference
         if storage not in FORMATS:
             raise ValueError("unknown storage format")
         self.storage = storage
@@ -568,11 +572,25 @@ class Store:
             for row in new:
                 self._validate_row(op.output, row)
             db.execute("INSERT OR IGNORE INTO partition VALUES (?,?)", (symbol, key))
-            db.execute("DELETE FROM dependency WHERE op=? AND partition_key=?", (symbol, key))
-            db.executemany("INSERT INTO dependency VALUES (?,?,?,?)", [
-                (symbol, key, self._symbol(path), self._token(read_key, create=True))
-                for path, read_key in reader.dependencies
-            ])
+            if self._dependency_difference:
+                # Compare physical keys within this write transaction. Tokens
+                # are canonical and collision-safe in every supported format.
+                previous = set(db.execute(
+                    "SELECT path,read_key FROM dependency WHERE op=? AND partition_key=?",
+                    (symbol, key)))
+                current = {(self._symbol(path), self._token(read_key, create=True))
+                           for path, read_key in reader.dependencies}
+                db.executemany(
+                    "DELETE FROM dependency WHERE op=? AND partition_key=? AND path=? AND read_key=?",
+                    [(symbol, key, path, read_key) for path, read_key in previous - current])
+                db.executemany("INSERT INTO dependency VALUES (?,?,?,?)",
+                               [(symbol, key, path, read_key) for path, read_key in current - previous])
+            else:
+                db.execute("DELETE FROM dependency WHERE op=? AND partition_key=?", (symbol, key))
+                db.executemany("INSERT INTO dependency VALUES (?,?,?,?)", [
+                    (symbol, key, self._symbol(path), self._token(read_key, create=True))
+                    for path, read_key in reader.dependencies
+                ])
             db.executemany("DELETE FROM contribution WHERE op=? AND partition_key=? AND row=?", [
                 (symbol, key, self._token(row)) for row in old - new
             ])
