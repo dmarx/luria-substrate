@@ -1,0 +1,76 @@
+name: Native adoption candidate
+on:
+  push:
+    branches: ['chatgpt/operator-pilots-integration']
+    paths: ['.github/workflows/native-adoption-candidate.yml']
+permissions:
+  contents: read
+jobs:
+  author:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - name: Read native context
+        run: |
+          python -m luria_substrate.project_record publish PUB-CONTRIBUTOR --stdout
+          python -m luria_substrate.project_record list
+      - name: Author and validate adoption
+        run: |
+          python - <<'PY'
+          import json
+          from pathlib import Path
+          from luria_substrate import Placement
+          from luria_substrate.journal import Journal
+          from luria_substrate.project_record import check, resolve
+          from luria_substrate.documentation import inspect_all
+
+          root = Path("record/transactions")
+          upstream = "https://github.com/dmarx/Nucleation/blob/44ca87077b4f7766f425fb6334bf59cd4f77aa4b/record/"
+          with Journal(root, validate=check) as j:
+              r = j.record
+              assert r.head == 56
+              t = r.transaction(actor="ChatGPT", reason="Owner explicitly authorizes adoption of DP-014 and related rationale refinement; preserve original authorship and distinguish Nucleation standing from local policy")
+              sources = [
+                  ("CLAIM-182","claims","Addressability, not storage, anchors", "Active v5"),
+                  ("CLAIM-185","claims","Nucleation threshold is persistence", "Active v6"),
+                  ("QUESTION-038","questions","What turns persistence into an anchor?", "Answered v4"),
+                  ("CLAIM-303","claims","Filing is worth it only when reuse covers cost", "Active v7"),
+                  ("TERM-064","terms","Legibility", "Active"),
+                  ("CLAIM-523","claims","Discrepancy to action needs three achievements", "Active v14"),
+                  ("CLAIM-624","claims","A second-order duty of answerability", "Active v15"),
+                  ("CLAIM-1427","claims","A condensation is correction-safe only if no correction separates what it merges", "Active v3"),
+                  ("CLAIM-1023","claims","Re-derivation shows undiscovered codes", "Proposed v1"),
+                  ("CLAIM-1068","claims","Codes did not bypass retrieval by content", "Proposed v2"),
+              ]
+              source_ids = {}
+              for code, folder, title, standing in sources:
+                  key = "NU-" + code
+                  oid = r.resolve(key)
+                  if oid is None:
+                      oid = t.create(code=key,type_id=resolve(r,"SOURCE"),properties={resolve(r,"source-locator"): upstream+folder+".d/"+code+".md", resolve(r,"source-title"):title+" ("+standing+")"})
+                  source_ids[code] = oid
+              def append_text(oid, text, **changes):
+                  pieces = [Placement(*p) for p in r.get(oid).data["text"]["pieces"]]
+                  f = t.fragment(text, authors=["ChatGPT"])
+                  t.revise_composition(oid, [*pieces, Placement.slice(f,0,len(text))], **changes)
+              dp14 = resolve(r,"DP-014")
+              append_text(dp14, "\n### Adopted rationale\n\nPreserve consequential distinctions at the granularity at which later inquiry may need to retrieve, cite, combine, challenge, revise or depend on them. Nucleation CLAIM-182@5 distinguishes retention from anchoring; CLAIM-185@6 and QUESTION-038@4 distinguish persistence, addressability, stable identity and discovery. TERM-064 makes legibility relative to a bounded observer and task: an identifier alone is not a usable index. CLAIM-303@7 makes the cost of filing and upkeep relevant; weigh anticipated reliance, reconstruction cost, consequences and foreseeable independent correction. CLAIM-1427@3 proves a correction-safe condensation criterion for declared deterministic query and correction families: do not merge distinctions a foreseeable correction can separate. CLAIM-523@14 and CLAIM-624@15 connect legibility to answerability without equating visibility with authority or executable correction. An address need not be a physical location, separate document, public code or top-level entity. The uncontrolled transcript comparison in CLAIM-182 and the competing Proposed interpretations CLAIM-1023@1 and CLAIM-1068@2 do not establish that codes alone prevent rediscovery. Addressability enables, but does not guarantee, truth, endorsement, discovery, productive reuse or successful correction. Adopt this local engineering principle, not every upstream thesis.\n", standing=resolve(r,"Active"))
+              dp5 = resolve(r,"DP-005")
+              append_text(dp5, "\nA further test is correction safety: preserve independently distinguishable premises or assertions when a foreseeable correction could separate them, even if their current query consequences agree. Nucleation CLAIM-1427@3 establishes the precise criterion for declared deterministic correction and query families; it does not require retaining every conceivable distinction. DP-014 supplies addressability at the granularity of such distinctions.\n")
+              dp13 = resolve(r,"DP-013")
+              append_text(dp13, "\nDP-014 supplies a practical means of justificatory stewardship: address consequential premises, evidence, objections and revisions independently, and make those addresses discoverable to bounded collaborators. Nucleation CLAIM-523@14 and CLAIM-624@15 distinguish legibility, effective authority and feasible correction; a reachable justification does not by itself confer authority or make a correction executable. CLAIM-303@7 bounds the burden of filing by expected reuse and reconstruction cost.\n")
+              for entry, codes in [(dp14,["CLAIM-182","CLAIM-185","QUESTION-038","CLAIM-303","TERM-064","CLAIM-523","CLAIM-624","CLAIM-1427","CLAIM-1023","CLAIM-1068"]),(dp5,["CLAIM-1427"]),(dp13,["CLAIM-523","CLAIM-624","CLAIM-303"])]:
+                  for code in codes:
+                      t.relate(entry,resolve(r,"origin"),source_ids[code])
+              j.append(t)
+              for oid in (dp5,dp13,dp14):
+                  print("ADOPTED", r.get(oid).data["code"], r.get(oid).number, r.get(r.get(oid).data["standing"]).data["code"])
+              for doc in inspect_all(r).values():
+                  print("DOC_STATUS",doc.code,doc.status,[(x["code"],x["before"],x["after"]) for x in doc.changes])
+          print("NATIVE_ADOPTION=" + json.dumps((root/"000057.json").read_text(encoding="utf-8")))
+          PY
+          python -m luria_substrate.project_record check
