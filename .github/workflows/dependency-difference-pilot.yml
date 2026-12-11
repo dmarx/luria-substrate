@@ -24,48 +24,43 @@ jobs:
         run: |
           python -m unittest discover -s tests -p test_dependency_difference.py -v
           python -m unittest discover -s tests -p test_kernel_baseline.py -v
-      - name: File native replay protocol and evidence
+      - name: Repair native protocol dictionary
         run: |
           python - <<'PY'
           import json
           from pathlib import Path
-          from luria_substrate import Placement
           from luria_substrate.journal import Journal
           from luria_substrate.project_record import check, resolve
-          from luria_substrate.documentation import inspect, review_document
+          from luria_substrate.publication_profiles import select
           root=Path("record/transactions")
+          descriptions={
+              "PROTOCOL":"Versioned experimental design, including comparison conditions, measurement procedure and limitations.",
+              "EXPERIMENT":"An attributed execution with exact protocol revision and recorded execution provenance; distinct from interpretation.",
+              "PROTOCOL-DEFECT":"An identified design pathology scoped to a historical protocol revision; triggers review, not automatic withdrawal.",
+              "protocol-revision":"Exact pair of protocol identity and historical revision number.",
+              "experiment-run":"Execution provenance including source, code reference, parameters, registration timing and departures.",
+              "protocol-defect-reason":"Authored explanation of the scoped defect and why review is warranted.",
+              "executed-under":"Identity-level discovery edge from an experiment to its protocol; historical reliance is separately pinned.",
+              "interprets-experiment":"Links an observation to an execution whose evidence it interprets.",
+              "defect-in-protocol":"Identity-level discovery edge from a defect to its protocol; exact affected revision is separately pinned."
+          }
           with Journal(root,validate=check) as j:
               r=j.record
-              assert r.head==64
-              def tx(reason):
-                  return r.transaction(actor="ChatGPT",reason=reason)
-              def entry(t,code,typ,title,body,**kw):
-                  text="\n## "+title+"\n\n"+body+"\n"
-                  f=t.fragment(text,authors=["ChatGPT"])
-                  return t.composition([Placement.slice(f,0,len(text))],code=code,type_id=resolve(r,typ),**kw)
-              t=tx("Retrospectively register native replay design implementing adopted GL-007")
-              p=entry(t,"PROTO-002","PROTOCOL","Paired native journal replay","Pinned project journal head 60; fresh file and process per arm, same worker, six uninstrumented pairs per storage format with balanced AB/BA ordering and seeded format-order shuffle (83), one instrumented pair per format. Time staged native transaction resolution and maintenance across 60 transactions, excluding input parsing and final state verification. Compare total replay latency within each pair; exact decoded logical facts, partitions, dependencies, contributions and history digest across arms and formats, per-transaction evaluated counts, contract findings, migration obligations and reopen. Trace SQL separately. Process and file size ceilings are pilot containment, not kernel policy. Native project history is not representative full Nucleation. No independent-host inference or preregistration claim.")
+              assert r.head==67
+              d=resolve(r,"description")
+              t=r.transaction(actor="ChatGPT",reason="Repair dictionary completeness caught by unchanged ontology publication test; describe all nine protocol pilot concepts")
+              for code,description in descriptions.items():
+                  oid=resolve(r,code)
+                  props=dict(r.get(oid).data["properties"])
+                  assert d not in props
+                  t.revise(oid,properties={**props,d:description})
               j.append(t)
-              t=tx("Register measured native execution and bounded interpretation")
-              e=entry(t,"EXP-003","EXPERIMENT","Native replay execution 48841900037","Retrospective registration; individual measurements retained in CI job 150183847015. All 42 arms completed; one worker runnervm5g69j.",properties={resolve(r,"protocol-revision"):[p,1],resolve(r,"experiment-run"):{"source":"https://github.com/dmarx/luria-substrate/actions/runs/48841900037","code_ref":"c8e0a1ab7a1afa639d806a99890ddd775c2337c1","parameters":{"head":60,"untraced_pairs_per_format":6,"traced_pairs_per_format":1,"formats":["json","compact","interned"],"seed":83},"registration":"retrospective","departures":[]}})
-              t.relate(e,resolve(r,"executed-under"),p)
-              o=entry(t,"OBS-037","OBSERVATION","Native replay dependency difference saves writes but little latency","All 42 arms agreed on decoded state and committed history digest d9521e9fca87ad9ff05f45c0f15847191da52d5ae8d2415da9a1909152429d41 and reopened; paired evaluated counts matched. Median candidate/control latency ratios JSON .984135 (range .965713–1.009035, 5/6 favorable), compact .980554 (.956113–1.003132, 5/6), interned .990238 (.972266–.996613, 6/6). Instrumented JSON dependency DELETE statements 9338 to 242, INSERT 28578 to 19630, SELECT 13808 to 23008; each format saved 17896 SQLite row changes. Compact WAL increased 5055272 to 5496112 bytes; JSON and interned WAL modestly fell. SQL statement counts are not row counts. One worker and bounded project history, not universal improvement. Retain opt-in candidate and unchanged default; synthetic changing-read regressions and modest end-to-end native benefit do not justify promotion. Further representative workload evidence would be needed.",standing=resolve(r,"Active"))
-              t.relate(o,resolve(r,"interprets-experiment"),e)
-              src=t.create(code="SRC-EXP-003",type_id=resolve(r,"SOURCE"),properties={resolve(r,"source-locator"):"https://github.com/dmarx/luria-substrate/actions/runs/48841900037",resolve(r,"source-title"):"Native paired replay measurements, job 150183847015"})
-              t.relate(o,resolve(r,"evidence"),src)
-              j.append(t)
-              h=resolve(r,"DOC-HANDOFF")
-              info=inspect(r,h)
-              print("HANDOFF_REVIEW",info.status,[(x["code"],x["before"],x["after"]) for x in info.changes])
-              # Review the exact new observation bodies and existing handoff.
-              assert info.status=="stale"
-              assert {x["code"] for x in info.changes}=={"OBS-036","OBS-037"}
-              for oid in (resolve(r,"OBS-036"),o):
-                  print("REVIEWED_OBSERVATION",r.realize(oid).text)
-              review_document(j,h,actor="ChatGPT",reason="Reviewed OBS-036/037 against paired benchmark logs: scoped synthetic and native results, exact-state verification, changed-read regression, single-worker limitations and opt-in disposition are accurately represented by live evidence selection; existing onboarding and acceptance boundaries unchanged.",expected_head=r.head)
-              assert inspect(r,h).status=="fresh"
-          for n in range(65,68):
-              print("NATIVE_FINISH_"+str(n)+"="+json.dumps((root/f"{n:06d}.json").read_text(encoding="utf-8")))
+              result=select(r,resolve(r,"PUB-DATA-DICTIONARY"))
+              missing=[m["code"] for section in result.metadata["sections"] for m in section["members"] if m["description_status"]!="authored"]
+              assert not missing,missing
+              print("DICTIONARY_COMPLETE",len(descriptions))
+          print("NATIVE_DICTIONARY="+json.dumps((root/"000068.json").read_text(encoding="utf-8")))
           PY
+          python -m unittest discover -s tests -p test_ontology_publication.py -v
+          python -m unittest discover -s tests -p test_requirements.py -v
           python -m luria_substrate.project_record check
-          python -m unittest discover -s tests -p test_composable_record.py -v
