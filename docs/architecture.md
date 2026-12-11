@@ -18,9 +18,11 @@ SQLite system; most arrows are in-process calls or reads.
 flowchart TB
     contributor["Contributor / application"]
     legacy["Legacy Luria YAML + Markdown"]
-    adapter["Optional import / compatibility adapter"]
+    importer["Native import pilot"]
+    compatibility["Legacy compatibility adapter<br/>separate normalized-fact plan"]
     subgraph local["This project's checkout"]
         journal["Authoritative semantic journal<br/>record/transactions/"]
+        wrapper["Journal wrapper<br/>replay and append"]
         policy["Project validator and collaboration policy"]
         config["publication.toml + templates/"]
     end
@@ -32,12 +34,16 @@ flowchart TB
         publish["Renderer + verified bundle delivery"]
     end
     outputs["Derived context / site / Arrow / Parquet"]
-    contributor --> tx
-    legacy --> adapter --> tx
-    journal -->|"replay exact prefix"| tx
+    contributor -->|"journal workflow"| wrapper
+    contributor -->|"direct SQLite authoring"| tx
+    legacy --> importer --> tx
+    legacy --> compatibility
+    journal -->|"read exact prefix"| wrapper
+    wrapper -->|"stage / replay"| tx
     tx --> plans --> store
     policy -.->|"validate candidate"| plans
-    plans -->|"journal append path"| journal
+    plans -->|"accepted candidate"| wrapper
+    wrapper -->|"append one entry"| journal
     store --> selection --> publish --> outputs
     config -->|"presentation inputs"| publish
 ```
@@ -48,8 +54,11 @@ SQLite working state is disposable; replay reconstructs it. A failed
 journal append requires discarding the working materialization and reopening
 the journal. The reusable library also permits a directly authored SQLite
 record, in which case the SQLite record is the authority; no Git journal
-is implicitly created. The optional legacy importer is not the native
-authoring interface and does not promise full legacy governance parity.
+is implicitly created. The optional native import pilot stages a bounded source snapshot as
+native material. The older compatibility adapter maintains normalized
+facts in a separate plan; it is not a native record or a claim of full
+legacy governance parity. See [native import pilot](../reports/native-import-pilot.md)
+and [legacy integration](luria-integration.md).
 
 Native plans are cumulative **capability layers**, not service tiers:
 
@@ -102,7 +111,7 @@ flowchart LR
     selection -->|"or direct material"| fragment
     annotation -->|"justification value"| rationale -->|"reviewed at"| premise
     annotation -.->|"justified-by assertion"| endpoint
-    endpoint -.->|"premise identity history"| premise
+    endpoint -.->|"when used as a premise"| premise
 ```
 
 This is a conceptual relationship diagram, not a physical table schema.
@@ -200,7 +209,8 @@ flowchart TD
     bundle["Verified output bundle + manifest"]
     record --> query --> view --> preview
     record --> view
-    preview -->|"explicit transaction at committed base"| capture --> baseline
+    preview -->|"explicit transaction at committed base"| capture
+    capture -->|"designated review capture"| baseline
     preview --> fresh
     baseline --> fresh --> status
     record --> spec
