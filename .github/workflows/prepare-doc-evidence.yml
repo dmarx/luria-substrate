@@ -1,0 +1,44 @@
+name: Prepare documentation pilot evidence
+on:
+  push:
+    branches: [prepare-documentation-evidence]
+permissions:
+  contents: read
+jobs:
+  prepare:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - run: |
+          python - <<'PY'
+          from pathlib import Path
+          import base64
+          from luria_substrate import Placement
+          from luria_substrate.documentation import inspect
+          from luria_substrate.journal import Journal
+          from luria_substrate.project_record import check, resolve
+          with Journal("record/transactions", validate=check) as j:
+              r = j.record
+              assert r.head == 20
+              doc = inspect(r, resolve(r, "DOC-ROADMAP"))
+              assert doc.status == "fresh"
+              tx = r.transaction(actor="ChatGPT", reason="Record verified documentation/publication pilot evidence (#43/#44)")
+              src = tx.create("entity", code="SRC-DOC-PILOT-CI", type_id=resolve(r, "SOURCE"),
+                properties={resolve(r, "source-locator"): "https://github.com/dmarx/luria-substrate/actions/runs/48713624306",
+                            resolve(r, "source-title"): "Native documentation migration and record/publication regression run"})
+              build = tx.create("entity", code="SRC-DOC-PUBLICATION-CI", type_id=resolve(r, "SOURCE"),
+                properties={resolve(r, "source-locator"): "https://github.com/dmarx/luria-substrate/actions/runs/48713891814",
+                            resolve(r, "source-title"): "Final PR publication build and three publication tests"})
+              text = "\n## Native roadmap review freshness and shared publication pilot\n\nDOC-ROADMAP is a native composition with separate publication and reliance views following the authored material and six explicit decision premises. The review capture was authored through the native API at journal head 20, with zero contract findings or migration obligations. The preparation run passed 11 record/publication tests covering unrelated edits, metadata-only revision, changed reliance membership, document edit, explicit re-review, withdrawal and supersession, replay and cross-format status. Its generated site contained 47 knowledge entries. The PR publication build also passed three publication tests and generated the site.\n\nThe site, Markdown and agent context share a versioned bundle manifest with source head/digest, view manifests, review status and output digests. This is a bounded direct-reliance pilot using existing maintained capture freshness. It does not implement general semantic inference, automatic review or a universal export intermediate representation. Checkpoint/changeset, SQLite and Arrow/Parquet adapters remain separate. The initial baseline is author review, not new owner policy approval.\n"
+              f = tx.fragment(text, authors=["ChatGPT"])
+              obs = tx.composition([Placement.slice(f, 0, len(text))], code="OBS-022", type_id=resolve(r, "OBSERVATION"), standing=resolve(r, "Active"))
+              tx.relate(obs, resolve(r, "origin"), src)
+              tx.relate(obs, resolve(r, "evidence"), build)
+              j.append(tx)
+              assert inspect(r, resolve(r, "DOC-ROADMAP")).status == "fresh"
+          print("NATIVE_EVIDENCE=" + base64.b64encode(Path("record/transactions/000021.json").read_bytes()).decode("ascii"))
+          PY
+          python -m luria_substrate.project_record check
