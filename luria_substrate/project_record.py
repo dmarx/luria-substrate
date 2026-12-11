@@ -76,6 +76,8 @@ def check(record):
         if set(members) != expected or len(members) != len(expected):
             failures.append(f"{code}: query membership differs from governing standing/type")
     validate_documents(record)
+    from .publication_profiles import validate_profiles
+    validate_profiles(record)
     if failures:
         raise JournalError("\n".join(failures))
 
@@ -134,7 +136,13 @@ def main(argv=None):
     parser.add_argument("--journal", type=Path, default=Path("record/transactions"))
     sub = parser.add_subparsers(dest="command", required=True)
     sub.add_parser("check")
-    sub.add_parser("context")
+    context = sub.add_parser("context")
+    context.add_argument("--publication", help="native scoped publication code")
+    sub.add_parser("publications")
+    scoped = sub.add_parser("publish")
+    scoped.add_argument("code")
+    scoped.add_argument("destination", type=Path)
+    scoped.add_argument("--source-ref", default="main")
     sub.add_parser("list")
     document = sub.add_parser("document")
     document.add_argument("code")
@@ -170,6 +178,10 @@ def main(argv=None):
     p.add_argument("--evidence", action="append", default=[])
     p.add_argument("--depends-on", action="append", default=[])
     args = parser.parse_args(argv)
+    if args.command == "publish":
+        from .publication_profiles import publish_profile
+        publish_profile(args.journal, args.destination, args.code, source_ref=args.source_ref)
+        return
     if args.command == "verify-publication":
         from .publication import verify_bundle
         m = verify_bundle(args.destination)
@@ -195,7 +207,16 @@ def main(argv=None):
                               "contract_findings": len(r.findings()),
                               "migration_obligations": len(r.obligations())}))
         elif args.command == "context":
-            print(context_text(r), end="")
+            if args.publication:
+                from .publication_profiles import select
+                print(select(r, resolve(r, args.publication)).text, end="")
+            else:
+                print(context_text(r), end="")
+        elif args.command == "publications":
+            from .publication_profiles import ids, specification
+            for oid in ids(r):
+                rev, spec = specification(r, oid)
+                print(f"{rev.data['code']}@{rev.number}: {spec['purpose']} ({spec['max_bytes']} bytes maximum)")
         elif args.command == "document":
             print(markdown(inspect_document(r, resolve(r, args.code))), end="")
         elif args.command == "review-document":
