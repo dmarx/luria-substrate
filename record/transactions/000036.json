@@ -1,0 +1,11 @@
+{
+  "format": 1,
+  "parent": "62b91681c795aadbe340c22274b5b7d93eec86aff77da2b7943883cbfd68f9f3",
+  "expected_head": 35,
+  "actor": "ChatGPT",
+  "reason": "Update live handoff to the consolidated publication command; preserve historical revision",
+  "commands": [
+    {"data":{"code":null,"properties":{},"relation":null,"standing":null,"successors":[],"text":{"authors":["ChatGPT"],"content":"python -m luria_substrate.project_record publish PUB-CONTRIBUTOR --stdout","source":null},"type_id":null,"withdrawn":false},"id":"c3f56f9c-7cd0-4161-a456-e656cac9dda0","kind":"fragment","operation":"create"},
+    {"data":{"text":{"pieces":[["36117f15-5140-4bd7-90f3-233606b85e67","67301d75-7420-44c3-add6-9cd7cecc32b3",0,119],["a653e32b-2c2b-4fbb-bb4e-eb353b37858f","c3f56f9c-7cd0-4161-a456-e656cac9dda0",0,73],["43332a1b-e02b-46fb-bda7-0212cb9c0146","67301d75-7420-44c3-add6-9cd7cecc32b3",167,1046]]}},"id":"e68164a4-c68b-4136-afc3-10102e6dc604","kind":null,"operation":"revise"}
+  ]
+}
