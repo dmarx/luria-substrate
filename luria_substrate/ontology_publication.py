@@ -5,7 +5,7 @@ defaults. A selected field identifies their semantics. Read-time selection
 does not introduce an index, duplicate text body or new ontology authority.
 """
 from .ontology import CONCEPTS
-from .native import canonical, InvalidMutation
+from .native import InvalidMutation
 from .journal import JournalError
 
 
@@ -79,23 +79,23 @@ def ontology_selection(record, spec):
                 lines += ["Structural contract: not explicitly defined.", ""]
                 continue
             if kind == "type":
-                lines += ["Declared fields: " + labels(contract["fields"]),
-                          "Required fields: " + labels(contract["required"]),
-                          "Field contract: " + ("closed" if contract["closed"] else "open"),
-                          "Standing vocabulary: " + label(contract["standing_vocabulary"]),
-                          "Standing required: " + str(contract["require_standing"]).lower(),
-                          "Standing transitions: " + ("Unrestricted" if contract["transitions"] is None else
-                           "; ".join(label(a) + " → " + label(b) for a,b in contract["transitions"]) or "None")]
+                lines += ["- Declared fields: " + labels(contract["fields"]),
+                          "- Required fields: " + labels(contract["required"]),
+                          "- Field contract: " + ("closed" if contract["closed"] else "open"),
+                          "- Standing vocabulary: " + label(contract["standing_vocabulary"]),
+                          "- Standing required: " + str(contract["require_standing"]).lower(),
+                          "- Standing transitions: " + ("Unrestricted" if contract["transitions"] is None else
+                           "; ".join(("No standing" if a is None else label(a)) + " → " + ("No standing" if b is None else label(b)) for a,b in contract["transitions"]) or "None")]
             elif kind == "field":
-                lines += ["Value type: " + contract["value_type"],
-                          "Cardinality: " + ("list" if contract["many"] else "scalar"),
-                          "Vocabulary: " + label(contract["vocabulary"]),
-                          "Reference target kind: " + (contract["target_kind"] or "Unrestricted")]
+                lines += ["- Value type: " + contract["value_type"],
+                          "- Cardinality: " + ("list" if contract["many"] else "scalar"),
+                          "- Vocabulary: " + label(contract["vocabulary"]),
+                          "- Reference target kind: " + (contract["target_kind"] or "Unrestricted")]
             elif kind == "predicate":
-                lines += ["Source types: " + labels(contract["source_types"]),
-                          "Target types: " + labels(contract["target_types"])]
+                lines += ["- Source types: " + labels(contract["source_types"]),
+                          "- Target types: " + labels(contract["target_types"])]
             elif kind == "vocabulary":
-                lines += ["Members: " + labels(contract["members"])]
+                lines += ["- Members: " + labels(contract["members"])]
             lines += [""]
         if not members:
             lines += ["No matching definitions.", ""]
