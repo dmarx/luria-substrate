@@ -26,8 +26,8 @@ def asset(name):
     return files("luria_substrate").joinpath("publication_templates", name).read_text(encoding="utf-8")
 
 
-def render(name, **values):
-    return HTML(template(name).substitute({
+def render(template_name, /, **values):
+    return HTML(template(template_name).substitute({
         key: value if isinstance(value, HTML) else escape(str(value), quote=True)
         for key, value in values.items()
     }))
