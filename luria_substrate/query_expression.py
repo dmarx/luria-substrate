@@ -1,6 +1,8 @@
 """Versioned finite, typed native text predicate expressions.
 
-Version 3 adds one-hop asserted-edge predicates; version 2 is unchanged.
+Version 3 adds one-hop asserted-edge predicates; version 4 adds explicit
+non-text identity results and annotation review predicates. Older shapes
+and their text-result manifests remain unchanged.
 
 The declared candidate universe is a union of live structural type
 partitions. Negation is complement within that universe, never a claim
@@ -11,6 +13,11 @@ branches. Computational reads are not semantic support assertions.
 import json
 
 from .native import InvalidMutation, canonical, _id
+from .review_facts import current, ref, anchor_fact, pin_fact
+
+IDENTITY_KINDS = frozenset(("annotation", "entity"))
+ANCHOR_STATES = ("current", "stale-mappable", "stale-unmapped", "blocked", "retired")
+PIN_STATES = ("current", "stale", "blocked", "retired")
 
 PARAMETER_KINDS = frozenset(("type", "term", "json"))
 RELATIONAL_PARAMETERS = PARAMETER_KINDS | {"predicate", "identity"}
@@ -20,15 +27,20 @@ def is_expression(spec):
     return "version" in spec
 
 
+def identity_result(spec):
+    return spec.get("version") == 4
+
+
 def validate_expression(spec, expect, *, material):
     if (set(spec) != {"version", "kind", "types", "parameters", "where", "order"}
-            or type(spec["version"]) is not int or spec["version"] not in (2, 3)
-            or spec["kind"] is not None and (type(spec["kind"]) is not str or spec["kind"] not in material)
+            or type(spec["version"]) is not int or spec["version"] not in (2, 3, 4)
+            or spec["kind"] is not None and (type(spec["kind"]) is not str or spec["kind"] not in (IDENTITY_KINDS if identity_result(spec) else material))
+            or identity_result(spec) and spec["kind"] is None
             or spec["order"] not in ("id", "code")):
         raise InvalidMutation("invalid expression query definition")
     parameters = spec["parameters"]
     if (type(parameters) is not dict or any(type(k) is not str or not k.isidentifier()
-            or type(v) is not str or v not in (RELATIONAL_PARAMETERS if spec["version"] == 3 else PARAMETER_KINDS) for k,v in parameters.items())):
+            or type(v) is not str or v not in (RELATIONAL_PARAMETERS if spec["version"] >= 3 else PARAMETER_KINDS) for k,v in parameters.items())):
         raise InvalidMutation("invalid expression parameter declarations")
     used = set()
     fields = set()
@@ -58,13 +70,17 @@ def validate_expression(spec, expect, *, material):
             todo.append((node[1], endpoint))
         elif op in ("type", "standing") and len(node) == 2:
             parameter(node[1], "type" if op == "type" else "term")
-        elif spec["version"] == 3 and op in ("outgoing", "incoming") and len(node) == 3 and not endpoint:
+        elif spec["version"] >= 3 and op in ("outgoing", "incoming") and len(node) == 3 and not endpoint:
             parameter(node[1], "predicate")
             todo.append((node[2], True))
-        elif spec["version"] == 3 and op == "identity" and len(node) == 2:
+        elif spec["version"] >= 3 and op == "identity" and len(node) == 2:
             parameter(node[1], "identity")
-        elif spec["version"] == 3 and op == "lifecycle" and len(node) == 2 and node[1] in ("live", "withdrawn", "superseded"):
+        elif spec["version"] >= 3 and op == "lifecycle" and len(node) == 2 and node[1] in ("live", "withdrawn", "superseded"):
             pass
+        elif identity_result(spec) and spec["kind"] == "annotation" and not endpoint and op == "anchor-state" and len(node) == 2 and node[1] in ANCHOR_STATES:
+            pass
+        elif identity_result(spec) and spec["kind"] == "annotation" and not endpoint and op == "pin-state" and len(node) == 4 and type(node[1]) is str and node[1] and node[3] in PIN_STATES:
+            parameter(node[2], "predicate")
         elif op in ("present", "absent", "eq") and len(node) == (3 if op == "eq" else 2):
             field = _id(node[1])
             expect(field, "field")
@@ -109,6 +125,8 @@ def candidate_types(spec, params):
 def binding_types(record, binding):
     data = record.get(binding).data["realization"]
     spec = record.get(data["query"]).data["realization"]
+    if identity_result(spec):
+        raise InvalidMutation("identity query cannot supply text material")
     return candidate_types(spec, data["params"])
 
 
@@ -135,7 +153,7 @@ def evaluate_expression(spec, params, reader, material, blocked):
         for _, member in reader.lookup("type_members", (typ,)):
             candidates[member] = typ
 
-    def matches(member, typ, expression, endpoint=None):
+    def matches(member, typ, expression, endpoint=None, facts=None, obj=None):
         # Iterative postorder; all children evaluated, not Python short
         # circuit. Empty property reads are dependencies as well.
         stack = [(expression, False)]
@@ -152,6 +170,16 @@ def evaluate_expression(spec, params, reader, material, blocked):
                     children = values[-n:]
                     del values[-n:]
                     values.append(all(children) if op == "and" else any(children) if op == "or" else not children[0])
+            elif op == "anchor-state":
+                if "anchor" not in facts:
+                    facts["anchor"] = anchor_fact(reader, obj)
+                values.append(facts["anchor"]["status"] == node[1])
+            elif op == "pin-state":
+                predicate = params[node[2]]
+                key = (node[1], predicate)
+                if key not in facts["pins"]:
+                    facts["pins"][key] = pin_fact(reader, obj, node[1], predicate)
+                values.append(facts["pins"][key]["status"] == node[3])
             elif op == "type":
                 values.append(typ == params[node[1]])
             elif op == "standing":
@@ -162,7 +190,8 @@ def evaluate_expression(spec, params, reader, material, blocked):
             elif op == "lifecycle":
                 # Root candidates are already live; endpoint reads retain
                 # withdrawn and superseded revisions.
-                state = ("superseded" if endpoint["successors"] else "withdrawn" if endpoint["withdrawn"] else "live") if endpoint is not None else "live"
+                lifecycle_data = endpoint if endpoint is not None else obj["data"] if obj is not None else None
+                state = ("superseded" if lifecycle_data["successors"] else "withdrawn" if lifecycle_data["withdrawn"] else "live") if lifecycle_data is not None else "live"
                 values.append(state == node[1])
             elif op in ("outgoing", "incoming"):
                 predicate = params[node[1]]
@@ -182,11 +211,21 @@ def evaluate_expression(spec, params, reader, material, blocked):
         return values[0]
 
     result = []
+    rows = {}
+    nontext = identity_result(spec)
     for member, typ in sorted(candidates.items()):
         (_, kind), = reader.lookup("identity_of", (member,))
-        if kind not in material or spec["kind"] is not None and kind != spec["kind"]:
+        if kind not in (IDENTITY_KINDS if nontext else material) or spec["kind"] is not None and kind != spec["kind"]:
             continue
-        if matches(member, typ, spec["where"]):
+        obj = current(reader, member) if nontext else None
+        facts = {"pins": {}} if nontext else None
+        if matches(member, typ, spec["where"], facts=facts, obj=obj):
+            if nontext:
+                facts["pins"] = [facts["pins"][k] for k in sorted(facts["pins"])]
+                rows[member] = {**ref(obj), "review": facts}
             codes = reader.lookup("realization_code_of", (member,)) if spec["order"] == "code" else ()
             result.append((next(iter(codes))[0] if codes else "", member))
-    return [member for _,member in sorted(result)]
+    members = [member for _,member in sorted(result)]
+    if nontext:
+        return {"result_kind": "identities", "members": members, "rows": [rows[m] for m in members]}
+    return members
