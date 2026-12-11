@@ -1,0 +1,49 @@
+name: Verify configured publication and record evidence
+on:
+  push:
+    branches: [prepare-configured-publication-evidence]
+permissions:
+  contents: read
+jobs:
+  prepare:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - run: |
+          python -m luria_substrate.project_record publish PUB-CONTRIBUTOR --format html --stdout --config publication.toml --template standalone=templates/scoped-context.html > /tmp/context.html
+          grep -q PUB-CONTRIBUTOR /tmp/context.html
+          python -m luria_substrate.project_record publish PUB-RECORD --format html --output /tmp/site --config publication.toml --source-ref "$GITHUB_SHA"
+          python -m luria_substrate.project_record verify-publication /tmp/site
+      - run: |
+          python - <<'PY'
+          import base64
+          from pathlib import Path
+          from luria_substrate import Placement
+          from luria_substrate.journal import Journal
+          from luria_substrate.project_record import check, resolve
+          from luria_substrate.documentation import inspect_all, review_document
+          from project.publication import DEFAULT_CONFIG
+          from luria_substrate.publication_templates import Presentation
+          with Journal("record/transactions",validate=check) as j:
+              r=j.record
+              assert r.head==45
+              assert all(d.status=="fresh" for d in inspect_all(r).values())
+              tx=r.transaction(actor="ChatGPT",reason="Record verified external presentation configuration and project boundary (#53)")
+              src=tx.create("entity",code="SRC-CONFIGURED-PUBLICATION-CI",type_id=resolve(r,"SOURCE"),properties={resolve(r,"source-locator"):"https://github.com/dmarx/luria-substrate/actions/runs/48736189963",resolve(r,"source-title"):"Configured publication independent-project and site verification"})
+              text="\n## Configured presentation separates local project views from reusable publication\n\nTemplates and assets now live at the project root; publication.toml maps roles, standalone output names, configured view pages and navigation. Local site and style-guide policy adapters live under project/. Generic delivery accepts a caller-supplied presentation snapshot, validator and record adapter rather than importing the project publisher. A view-only publication can use an unrelated native record without Substrate project-policy entries. Template-only changes affect a separate presentation digest, not semantic selection or review. The manifest records effective mapping and hashes of all mapped resources; rendering uses the same snapshotted bytes. Explicit CLI config and role overrides use the config root.\n\nHuman publication CI passed six focused tests, including a separate garden journal, alternate templates in one process, immutable captured presentation bytes, renamed outputs, replacement of the configured style guide with an unrelated native view page, unsafe path and output collision rejection, strict substitution and escaping. The site build succeeded. No new runtime dependency or policy adoption. The local CLI retains its existing project_record module path and project-specific ontology conventions; arbitrary site routing and general template engines are not provided.\n"
+              f=tx.fragment(text,authors=["ChatGPT"])
+              obs=tx.composition([Placement.slice(f,0,len(text))],code="OBS-028",type_id=resolve(r,"OBSERVATION"),standing=resolve(r,"Active"))
+              tx.relate(obs,resolve(r,"origin"),src)
+              j.append(tx)
+              handoff=resolve(r,"DOC-HANDOFF")
+              assert inspect_all(r)[handoff].status=="stale"
+              review_document(j,handoff,actor="ChatGPT",reason="Review handoff following publication configuration evidence; no policy adoption",expected_head=r.head)
+              assert all(d.status=="fresh" for d in inspect_all(r).values())
+          for i in (46,47):
+              p=Path("record/transactions")/f"{i:06}.json"
+              print(f"NATIVE_ENTRY_{i}="+base64.b64encode(p.read_bytes()).decode())
+          PY
+          python -m luria_substrate.project_record check
