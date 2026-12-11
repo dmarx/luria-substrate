@@ -13,6 +13,7 @@ from dataclasses import dataclass
 from .journal import JournalError
 from .native import InvalidMutation
 from .realization import Segment
+from .query_expression import binding_types
 
 TYPE = "DOCUMENTATION"
 PASSAGE = "DOCUMENTATION-PASSAGE"
@@ -128,8 +129,11 @@ def specifications(record):
             elif s.mode == "query":
                 # A blocked query may later resume; never silently incorporate
                 # reviewable artifacts without their independent review state.
-                binding = target.data["realization"]
-                if binding["params"]["type"] in {record.resolve(TYPE), record.resolve(PASSAGE)}:
+                try:
+                    candidates = binding_types(record, target.id)
+                except InvalidMutation as exc:
+                    raise JournalError("unknown documentation query candidate domain") from exc
+                if candidates & {record.resolve(TYPE), record.resolve(PASSAGE)}:
                     raise JournalError("query cannot select reviewable artifacts in this pilot")
         children = tuple(dict.fromkeys(children))
         if (not rseg or rseg[0].target != oid or any(s.mode != "follow" for s in rseg)
