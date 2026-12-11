@@ -1,5 +1,7 @@
 # Incremental realization
 
+See the [system architecture](architecture.md) for the surrounding layers.
+
 Phase 8 adds RealizationRecord, an opt-in computation plan layered on
 OntologyRecord. Live views are maintained derived results, not frozen
 documents. Captures are immutable native compositions with an exact
@@ -119,7 +121,8 @@ and rollback covers them and all derived results.
 New definition kinds are not classifiable in this first plan; they may
 have public codes and participate in graph relations. They use native
 revision history and lifecycle operations. Query selectors use exact
-structural types, not inheritance. Live view plans cannot be searched or
+structural types, not inheritance; the version 2 expressions below extend
+selection over explicitly declared type partitions. Live view plans cannot be searched or
 annotated as text revisions directly; use captures. A preview is not
 an authoritative artifact or a guarantee of semantic correctness.
 No template interpolation, generated prose, source ranking, general
