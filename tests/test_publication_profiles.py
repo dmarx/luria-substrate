@@ -81,7 +81,12 @@ class ProfileTests(unittest.TestCase):
                 r=j.record
                 oid=resolve(r,"PUB-INTERCHANGE")
                 original=select(r,oid)
-                evidence=resolve(r,"OBS-024")
+                tx=r.transaction(actor="test",reason="isolated evidence fixture")
+                text="\n## Isolated evidence fixture\n\nA pinned selection.\n"
+                f=tx.fragment(text)
+                evidence=tx.composition([Placement.slice(f,0,len(text))],code="OBS-PIN-FIXTURE",
+                    type_id=resolve(r,"OBSERVATION"),standing=resolve(r,"Active"))
+                j.append(tx)
                 view=r.get(original.metadata["definition"]["evidence_view"])
                 tx=r.transaction(actor="test",reason="pin selected evidence")
                 tx.revise_view(view.id,[Segment.pin(evidence,r.get(evidence).number)])
