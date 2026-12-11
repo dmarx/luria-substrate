@@ -181,6 +181,7 @@ FIELDS = {
     "source-standing": "string", "legacy-scheme": "json", "legacy-predicate": "json",
     "reference-source": "reference", "reference-field": "string",
     "reference-target": "string", "reference-state": "string",
+    "declared-default": "json", "contract-coverage": "string",
 }
 
 
@@ -331,7 +332,8 @@ def import_sample(record, sample, *, actor="native-import-pilot", validate=None)
         }
         terms.update({(scheme, word): oid for word, oid in scheme_terms.items()})
         declared, required, properties, report = stage_contract(
-            tx, ident, scheme, contract, docs, field_spec, scheme_terms)
+            tx, ident, scheme, contract, docs, field_spec, scheme_terms,
+            default_field=fields["declared-default"], coverage_field=fields["contract-coverage"])
         mapping[scheme] = report
         projected.update(properties)
         types[scheme] = tx.define_type(object_id=ident("type", scheme), code=scheme,

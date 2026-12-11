@@ -24,8 +24,27 @@ def _key(*parts):
     return "/".join(quote(part, safe="") for part in parts)
 
 
-def stage_contract(tx, ident, scheme, contract, docs, metadata_field, standing_terms):
-    """Create definition objects and return per-document interpreted properties."""
+def _encoded_default(kind, spec, terms):
+    """Encode a declared default like an interpreted value, or None if it cannot be."""
+    default = spec["default"]
+    if default is None:
+        return None
+    values = list(default) if isinstance(default, (list, tuple)) else [default]
+    if not values or any(not _fits(kind, value, terms) for value in values):
+        return None
+    encoded = [_encode(kind, value, terms) for value in values]
+    return encoded if spec["many"] else encoded[0]
+
+
+def stage_contract(tx, ident, scheme, contract, docs, metadata_field, standing_terms, *,
+                   default_field, coverage_field):
+    """Create definition objects and return per-document interpreted properties.
+
+    Every scheme field carries contract-coverage: ``declared`` for fields the
+    compiled scheme contract names, ``undeclared`` for frontmatter keys seen in
+    the sample but absent from that contract. A representable declared default
+    is stored on the field definition, never copied onto documents.
+    """
     fields = {}
     required = []
     projected = {doc.code: {} for doc in docs}
@@ -53,17 +72,23 @@ def stage_contract(tx, ident, scheme, contract, docs, metadata_field, standing_t
             kind = "term" if spec["closed"] else "string"
         elif spec["type"] == "integer":
             kind = "integer"
+        properties = {metadata_field: pack(spec), coverage_field: "declared"}
+        default = _encoded_default(kind, spec, terms)
+        if default is not None:
+            properties[default_field] = default
         field = tx.define_field(kind, many=spec["many"],
             vocabulary=vocabulary if kind == "term" else None,
             object_id=ident("scheme-field", scheme, name),
             code="@legacy/scheme-field/" + _key(scheme, name),
-            properties={metadata_field: pack(spec)})
+            properties=properties)
         fields[name] = field
         if spec["required"]:
             required.append(field)
-        for key in ("minimum", "maximum", "default"):
+        for key in ("minimum", "maximum"):
             if spec[key] is not None:
                 unsupported.append([name, key])
+        if spec["default"] is not None and default is None:
+            unsupported.append([name, "default"])
         for doc in docs:
             if name not in doc.interpreted:
                 continue
@@ -77,7 +102,17 @@ def stage_contract(tx, ident, scheme, contract, docs, metadata_field, standing_t
             encoded = [_encode(kind, value, terms) for value in items]
             projected[doc.code][field] = encoded if spec["many"] else encoded[0]
 
+    undeclared = {}
+    for name in sorted({key for doc in docs for key in doc.interpreted} - contract["fields"].keys()):
+        undeclared[name] = tx.define_field("json", object_id=ident("scheme-field", scheme, name),
+            code="@legacy/scheme-field/" + _key(scheme, name),
+            properties={coverage_field: "undeclared"})
+        for doc in docs:
+            if name in doc.interpreted:
+                projected[doc.code][undeclared[name]] = pack(doc.interpreted[name])
+
     report = {
+        "undeclared_fields": undeclared,
         "fields": {name: {**spec, "identity": fields[name],
                           "native_vocabulary": vocabularies.get(name)}
                    for name, spec in contract["fields"].items()},
@@ -88,7 +123,7 @@ def stage_contract(tx, ident, scheme, contract, docs, metadata_field, standing_t
         "unsupported": contract["unsupported"] + unsupported,
         "projection_gaps": gaps,
     }
-    return fields, required, projected, report
+    return {**fields, **undeclared}, required, projected, report
 
 
 def _fits(kind, value, terms):
@@ -165,3 +200,26 @@ def field_values(spec, raw):
     if isinstance(raw, list):
         return [value for value in raw if value not in (None, "")] if spec["many"] else None
     return [] if raw in (None, "") else [raw]
+
+
+def effective_value(record, code, name):
+    """(state, value) of one scheme field on an imported document.
+
+    ``interpreted``: the document carries a native value. ``projection-gap``:
+    the interpreted metadata holds a nonblank value the native field could
+    not represent. ``declared-default``: unset (absent, null or blank) and the
+    field declares a representable default. ``absent``: unset with no default.
+    """
+    data = record.get(record.resolve(code)).data
+    field = record.resolve("@legacy/scheme-field/" + _key(record.get(data["type_id"]).data["code"], name))
+    if field is None:
+        raise KeyError(name)
+    definition = record.get(field).data
+    decode = unpack if definition["ontology"]["value_type"] == "json" else (lambda value: value)
+    if field in data["properties"]:
+        return "interpreted", decode(data["properties"][field])
+    raw = unpack(data["properties"][record.resolve("@legacy/field/interpreted-meta")]).get(name)
+    if raw not in (None, "", []):
+        return "projection-gap", raw
+    default = definition["properties"].get(record.resolve("@legacy/field/declared-default"))
+    return ("declared-default", decode(default)) if default is not None else ("absent", None)
