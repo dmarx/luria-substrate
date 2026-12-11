@@ -298,6 +298,12 @@ def render_site(journal, txs, documents, text_files, *, source_ref):
     add("documentation.html", "Documentation", "documentation.html",
         entries=join_html(doc_cards) if doc_cards else render("empty.html", message="No documents."),
         passages=join_html(passage_cards) if passage_cards else render("empty.html", message="No reusable passages."))
+    from .style_guide import selection as style_selection
+    style = style_selection(r)
+    if style is not None:
+        references = items_list(render("list-item.html", item=entry_link(m["id"]))
+                                for section in style.metadata["sections"] for m in section["members"])
+        add("style-guide.html", "Style guide", "style-guide.html", text=prose(style.text), references=references)
     pages.update(text_files)
     pages["style.css"] = asset("style.css")
     pages["search.js"] = asset("search.js")

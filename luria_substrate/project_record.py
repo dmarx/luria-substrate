@@ -78,6 +78,8 @@ def check(record):
     validate_documents(record)
     from .publication_profiles import validate_profiles
     validate_profiles(record)
+    from .style_guide import validate_style_guide
+    validate_style_guide(record)
     if failures:
         raise JournalError("\n".join(failures))
 

@@ -96,3 +96,11 @@ or redaction boundary. See [columnar publication](columnar-publication.md).
 A context specification's `max_bytes` is an author-chosen positive integer.
 There is no project-wide hardcoded upper bound. It is a bound on realized
 UTF-8 text, not a memory quota, token budget or security control.
+
+A view-only specification (`scope: views`) selects ordered, titled native
+views without automatically adding agent context. Its text renderer emits
+Markdown; its HTML renderer displays the same selection. PUB-STYLE-GUIDE
+uses this for separate Active and Proposed standing sections. The whole
+record bundle includes the derived guide and its specification/view
+provenance; the site exposes entry links. The view selection is not itself
+an authority or promotion operation.

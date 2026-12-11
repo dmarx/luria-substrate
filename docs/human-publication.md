@@ -65,3 +65,15 @@ same agent context as the CLI. A versioned bundle manifest records view
 manifests, document review baselines, source head/digest, template asset
 hashes and SHA-256/byte length of every output except the manifest itself.
 See [documentation and publication](documentation-publication.md).
+
+## Style guide
+
+The site publishes `style-guide.html` and `style-guide.md` from the native
+PUB-STYLE-GUIDE specification. Active rules appear separately from proposed
+rules; the page links to the original native entry identities. Read locally
+with:
+
+    python -m luria_substrate.project_record publish PUB-STYLE-GUIDE --stdout
+
+Change the native rule or its style-guide classification, not a generated
+page. No generated guide is committed. See [style guide](style-guide.md).
