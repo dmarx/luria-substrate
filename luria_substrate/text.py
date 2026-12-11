@@ -81,7 +81,7 @@ class Selection:
 
 @dataclass(frozen=True)
 class SourceSlice:
-    placement: str
+    placement: str | None
     fragment: str
     start: int
     end: int
@@ -99,13 +99,15 @@ class SourceSlice:
 
 @dataclass(frozen=True)
 class Realization:
-    composition: str
+    """Revision-specific material, not a live view or a synthetic placement."""
+    target: str
     revision: int
     text: str
     sources: tuple[SourceSlice, ...]
+    kind: str
 
     def origins(self, selection: Selection):
-        if (selection.target, selection.revision) != (self.composition, self.revision):
+        if (selection.target, selection.revision) != (self.target, self.revision):
             raise InvalidMutation("selection belongs to a different realization")
         if selection.intervals[-1][1] > len(self.text):
             raise InvalidMutation("selection outside realization")
@@ -265,29 +267,34 @@ class TextRecord(Record):
             raise InvalidMutation("unknown object identity")
         return rev
 
-    def realize(self, composition, revision=None):
+    def realize(self, target, revision=None):
+        """Read exact attributed material, with a source map, at one revision.
+
+        A direct fragment maps to itself without a placement. Compositions,
+        including captures, preserve the identity of each placement.
+        Historical material remains readable irrespective of live standing.
+        Live views require preview/capture, not a material revision alone.
+        """
         with self.snapshot():
-            rev = self.revision(composition, revision)
+            rev = self.revision(target, revision)
+            if rev.kind == "fragment":
+                text = rev.data["text"]["content"]
+                sources = (SourceSlice(None, rev.id, 0, len(text), 0, len(text)),) if text else ()
+                return Realization(rev.id, rev.number, text, sources, rev.kind)
             if rev.kind != "composition":
-                raise InvalidMutation("expected composition")
+                raise InvalidMutation("expected text material")
             pieces = rev.data["text"]["pieces"]
             texts = {}
             for _, fragment, _, _ in pieces:
                 if fragment not in texts:
                     texts[fragment] = self.revision(fragment, 1).data["text"]["content"]
-            return Realization(composition, rev.number,
+            return Realization(rev.id, rev.number,
                                "".join(texts[f][a:b] for _, f, a, b in pieces),
-                               tuple(_map(pieces)))
+                               tuple(_map(pieces)), rev.kind)
 
     def read_selection(self, selection):
         with self.snapshot():
-            rev = self.revision(selection.target, selection.revision)
-            if rev.kind == "fragment":
-                text = rev.data["text"]["content"]
-            elif rev.kind == "composition":
-                text = self.realize(rev.id, rev.number).text
-            else:
-                raise InvalidMutation("selection must target text")
+            text = self.realize(selection.target, selection.revision).text
             if selection.intervals[-1][1] > len(text):
                 raise InvalidMutation("selection outside text")
             return tuple(text[a:b] for a, b in selection.intervals)
@@ -356,6 +363,8 @@ class TextRecord(Record):
         """
         with self.snapshot():
             before = self.realize(selection.target, selection.revision)
+            if before.kind != "composition":
+                raise InvalidMutation("reanchor requires composition placement continuity")
             after = self.realize(selection.target, revision)
             new = {s.placement: s for s in after.sources}
             result = []
@@ -570,6 +579,8 @@ class TextTransaction(Transaction):
         """
         record = self.record
         realization = record.realize(oid)
+        if realization.kind != "composition":
+            raise InvalidMutation("replace_range requires composition")
         _text(content)
         if type(start) is not int or type(end) is not int or not 0 <= start <= end <= len(realization.text):
             raise InvalidMutation("invalid replacement range")

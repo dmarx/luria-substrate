@@ -58,8 +58,15 @@ as a single revise_composition operation. Nested compositions, dynamic
 transclusion, reusable passage entities and a persistent balanced piece
 tree are future work; this is an ordered piece-list prototype.
 
-Realization resolves the exact text and its output-to-source map. Historical
-realizations use pinned object revisions; source material is always immutable.
+Realization resolves the exact text and its output-to-source map for both
+fragments and compositions, using `record.realize(target, revision=None)`.
+The result exposes `target`, `revision`, `kind`, `text`, and `sources`.
+A nonempty fragment maps to itself with a single `SourceSlice` whose
+`placement` is `None`; an empty fragment has no source slices. The lack
+of a placement is meaningful, not a fabricated occurrence ID. The same
+`origins(Selection(...))` and `read_selection` operations work on both
+material kinds. Historical realizations use pinned object revisions;
+source material is always immutable.
 Current placement_map and fragment_occurrences provide reverse lookup across
 live compositions. Provenance-only changes do not change realized_text or
 cause FTS reindexing. They do change the placement map. Historical source
@@ -167,3 +174,29 @@ If a batch also revises the target, the accepted anchor may immediately
 be stale against the new head. No implicit reanchor or semantic approval
 is performed. To move to a different target, create/review a distinct
 annotation or explicitly use a separate semantic mutation.
+
+## Common reads, distinct mutation and realization contracts
+
+The common material read interface was prompted by the independent query
+oracle in #62 trying to realize a fragment selected by a valid query
+([failed run](https://github.com/dmarx/luria-substrate/actions/runs/48742149237),
+[#63](https://github.com/dmarx/luria-substrate/issues/63)). The correction
+to the oracle remains independent of the production read path. Consumer
+code no longer needs to dispatch by fragment/composition merely to read
+text and source correspondence.
+
+This is a prototype API refinement: Realization.composition has been
+renamed to Realization.target and kind added; the realize argument is
+now target, and SourceSlice.placement is optional. Positional realize
+calls on compositions and their source maps are unchanged. No persisted
+schema, operator or capture format changes. Consumers of the former
+attribute/keyword must update; no forwarding alias is introduced.
+
+replace_range and placement-continuity reanchor remain composition-only.
+Fragment immutability (including the authored metadata) is unchanged;
+independently asserted annotations and relations may describe fragments.
+A capture is still a composition, whose own placements must not be
+confused with the captured view's occurrence paths in capture_manifest.
+A live view's revision alone cannot pin its realization: use preview
+against a coherent snapshot or capture to preserve it. No implicit
+annotation propagation, view materialization or semantic reanchor.
