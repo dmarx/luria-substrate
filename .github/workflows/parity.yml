@@ -1,5 +1,24 @@
 name: Luria parity
-on: [push, pull_request]
+on:
+  workflow_dispatch:
+  schedule:
+    - cron: "23 9 * * *"
+  pull_request:
+    paths:
+      - 'luria_substrate/**'
+      - 'tests/**'
+      - 'pyproject.toml'
+      - '.github/workflows/parity.yml'
+  push:
+    branches: [main]
+    paths:
+      - 'luria_substrate/**'
+      - 'tests/**'
+      - 'pyproject.toml'
+      - '.github/workflows/parity.yml'
+concurrency:
+  group: parity-${{ github.event.pull_request.number || github.ref }}
+  cancel-in-progress: true
 permissions:
   contents: read
 jobs:
@@ -12,7 +31,8 @@ jobs:
           python-version: "3.12"
       - run: python -m pip install "luria @ git+https://github.com/dmarx/luria.git@6a9d836918445dae08bdeeaad90b2daa9b8c6bb8"
       - run: python -c "import luria, clingo"
-      - run: python -m unittest discover -s tests -v
+      - run: python -m pip install '.[test]'
+      - run: python -m pytest tests -q -n 2 --dist loadfile --durations=20
       - uses: actions/checkout@v4
         with:
           repository: dmarx/luria
