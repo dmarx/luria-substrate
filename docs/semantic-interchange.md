@@ -124,3 +124,75 @@ with exact facts at every revision and exact ordered commit rows.
 Tests also reproduce captured text and its manifest after later edits,
 exercise independent branches and explicit conflict choices, and verify
 tamper rejection, stale leases, rollback and restart.
+
+
+## Divergent-history reconciliation protocol (#87)
+
+A journal reconciliation is not a complete contribution integration. A Git
+branch may also change the interpreter of journal commands, tests, migrations,
+configuration, documentation, and other material outside the native journal.
+Green checks on an incomplete recovery are not evidence of complete integration.
+
+For a reviewed divergent contribution:
+
+1. Pin source and destination Git commits, journal heads and digests. Preserve
+   both original histories and establish the exact common journal prefix.
+2. Inventory the **entire source contribution** relative to its common Git
+   ancestor, separately from the journal inventory. Classify each changed path
+   (including additions, deletions, renames, tests, documentation, configuration,
+   and generated artifacts). Compare the ancestor, incoming and current
+   destination blobs. Record whether each change is already present, can be
+   recovered exactly, needs semantic reconciliation, or is intentionally
+   excluded with a reason. Do not equate matching public labels with matching
+   native identities. A Git common ancestor and journal common ancestor are
+   distinct checks.
+3. Reconcile interpreter compatibility before replay. Recover reviewed code
+   deltas without overwriting intervening changes; investigate overlaps and
+   validate migration and historical interpretation. If the original source
+   history cannot replay under the combined implementation, report that
+   limitation rather than silently changing its commands.
+4. Review each divergent native transaction against its actual source parent.
+   Record a disposition for every incoming command, explicit identity/code and
+   revision mappings where needed, and exact original bytes with provenance.
+   Preserve destination history. Do not silently transplant historical
+   captures, approvals or revision pins onto a different base.
+5. Dry-run the reviewed application on a disposable destination copy. Check
+   source-byte preservation, destination-prefix preservation, command
+   accounting, replay, findings, obligations and applicable project policy.
+   Inspect and review changed documentation reliance; keep source review
+   captures as historical evidence.
+6. **Repeat the whole-contribution audit against the final candidate tree.**
+   Confirm every incoming non-journal path is accounted for, including tests
+   that did not execute because they had not been recovered. Adapt tests and
+   prose references to reconciled identities and labels where necessary;
+   preserve their semantic assertions. Record exact recoveries, adaptations,
+   omissions and rationales. Verify the final combined test suite and PR-level
+   CI before integration. Only close the source contribution as superseded
+   after its dispositions and the integration commit are recorded.
+
+### Bounded #72 case
+
+The source was #72 at 8eb76fd and the destination main at 5c01d4b, with
+common Git ancestor 41a5f03 and native common head 55. Initial replay exposed
+missing v3 relational-query interpretation. The recovered implementation
+enabled a reviewed dry-run of eight incoming transactions (80 commands).
+Destination transactions 1–71 were preserved, transactions 72–79 record
+the reconciliation, and OBS-039 plus fresh review captures occupy 80–82.
+
+The final non-journal audit found 16 changed paths in #72. Four implementation
+and query-test files had already been recovered exactly. Eleven remaining
+paths (architecture and navigation, publication/realization/ontology/interchange
+documentation, explanatory dictionary tests, and the independent relational
+query suite) were recovered by exact blob identity; existing destination
+versions matched the common Git ancestor. The remaining style-guide test file
+was adapted to GL-013/014/015 and expanded to cover all fifteen active
+guidelines while preserving the reliance assertions. See the
+[recovery commit f1e4705](https://github.com/dmarx/luria-substrate/commit/f1e470594c78da698eefe32f406a940c1eb26aee).
+The audit itself is necessary evidence: the earlier green branch checks
+did not exercise the missing independent relational-query suite.
+
+The read-only inventory (luria_substrate.reconciliation) and the pinned
+case-specific application (project.reconcile_72) are not a general automatic
+merge engine. The whole-contribution audit remains a reviewed procedure,
+not yet a mechanically enforced completeness gate. The source and
+destination histories remain available independently.
