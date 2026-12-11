@@ -1,0 +1,22 @@
+name: Dependency difference pilot
+on:
+  push:
+    branches: ['chatgpt/dependency-difference-83']
+    paths: ['.github/workflows/dependency-difference-pilot.yml']
+permissions:
+  contents: read
+jobs:
+  context:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - run: |
+          python -m luria_substrate.project_record publish PUB-CONTRIBUTOR --stdout
+          python -m luria_substrate.project_record list
+          python -m luria_substrate.project_record publish PUB-STYLE-GUIDE --stdout
+          python -m luria_substrate.project_record show OBS-035
+          python -m luria_substrate.project_record show DP-014
