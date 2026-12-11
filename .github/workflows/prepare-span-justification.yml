@@ -1,0 +1,56 @@
+name: Prepare exact span justification
+on:
+  push:
+    branches: [prepare-span-justification]
+permissions:
+  contents: read
+jobs:
+  prepare:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - run: |
+          python - <<'PY'
+          import base64
+          from pathlib import Path
+          from uuid import uuid4
+          from luria_substrate import Placement, Selection, Segment
+          from luria_substrate.journal import Journal
+          from luria_substrate.project_record import check, resolve
+          from luria_substrate.documentation import TYPE, PUBLICATION, RELIANCE, inspect, review_document
+          from luria_substrate.justification import install
+          with Journal("record/transactions",validate=check) as j:
+              r=j.record
+              assert r.head==43
+              tx=r.transaction(actor="ChatGPT",reason="Move style guide explanation into native documentation and record the requested span-level justification")
+              typ,layer,predicate=install(tx,r)
+              oid=str(uuid4())
+              text="\n## Project style guide\n\nThe [published style guide](https://dmarx.github.io/luria-substrate/style-guide.html) is derived from the native project record, rather than maintained as a second source of rules. Preview the current checkout:\n\n```bash\npython -m luria_substrate.project_record publish PUB-STYLE-GUIDE --stdout\n```\n\nThe guide selects principles, guidelines and decisions whose native style-guide field is true. Active and Proposed rules appear separately; Proposed rules are not governing. To add, change or retire a rule, use native semantic transactions to classify, revise or supersede the entry. See the project record guide for the collaboration workflow.\n\nThis follows [Nucleation's derived style-guide template](https://github.com/dmarx/Nucleation/blob/44ca87077b4f7766f425fb6334bf59cd4f77aa4b/record/views.d/style-guide.md.j2): classify rules, publish their current wording, and separate proposals from rules in force. Substrate uses native maintained views rather than Jinja as the semantic selection mechanism.\n"
+              sentence="Substrate uses native maintained views rather than Jinja as the semantic selection mechanism."
+              premises=[resolve(r,c) for c in ("DP-002","ADR-006")]
+              pub=tx.view([Segment.follow(oid)],code="DOC-STYLE-GUIDE-PUBLICATION")
+              review=tx.view([Segment.follow(oid),Segment.follow(pub),*[Segment.follow(p) for p in premises]],code="DOC-STYLE-GUIDE-RELIANCE")
+              f=tx.fragment(text,authors=["ChatGPT"],source="Style guide explanation originally published in PR #50, docs/style-guide.md at commit 6160b6572e48401de382fb36b7d1ae8e792f33c7")
+              tx.composition([Placement.slice(f,0,len(text))],object_id=oid,code="DOC-STYLE-GUIDE",type_id=resolve(r,TYPE),properties={resolve(r,PUBLICATION):pub,resolve(r,RELIANCE):review})
+              start=text.index(sentence)
+              rationale="DP-002 requires projections to derive from one authoritative semantic record. ADR-006 makes live views follow dependencies and captures preserve their committed material, query membership and source manifest. Selecting the style rules in native views makes classification and standing selection inspectable, maintained and provenance-bearing independently of output format. Jinja or another template system can still render a selection; it need not own the semantic selection. This is the explanatory application of those premises to PR #50, not a claim that either decision bans Jinja."
+              a=tx.annotate(Selection(oid,1,((start,start+len(sentence)),)),layer,{"rationale":rationale,"premises":[[p,r.get(p).number] for p in premises]},code="JUST-STYLE-SELECTION",type_id=typ)
+              for p in premises:
+                  tx.relate(a,predicate,p)
+              j.append(tx)
+              print("SPAN",inspect(r,oid).justifications)
+              review_document(j,oid,actor="ChatGPT",reason="Review style guide explanation and explicit pinned premise justification; no new governing decision",expected_head=r.head)
+              assert inspect(r,oid).status=="fresh"
+              print("STYLE_DOC_ID",oid)
+          for i in (44,45):
+              p=Path("record/transactions")/f"{i:06}.json"
+              print(f"NATIVE_ENTRY_{i}="+base64.b64encode(p.read_bytes()).decode())
+          PY
+      - run: python -m luria_substrate.project_record check
+      - run: python -m unittest discover -s tests -p test_span_justification.py -v
+      - run: python -m unittest discover -s tests -p 'test_documentation_record.py' -v
+      - run: python -m luria_substrate.project_record publish PUB-RECORD --format html --output /tmp/site --source-ref "$GITHUB_SHA"
+      - run: python -m luria_substrate.project_record verify-publication /tmp/site
