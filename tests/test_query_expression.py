@@ -307,7 +307,7 @@ class ExpressionTests(unittest.TestCase):
         # Construct the exact prior built-in signature using unchanged
         # legacy semantics. This tests copy migration, not an old executable.
         from luria_substrate import realization
-        previous=tuple(replace(op,version="1",reads=tuple(p for p in op.reads if p not in ("incoming","outgoing"))) if op.name=="query_result" else op for op in realization.OPERATORS)
+        previous=tuple(replace(op,version="1",reads=tuple(p for p in op.reads if p not in ("incoming","outgoing","revision_of"))) if op.name=="query_result" else op for op in realization.OPERATORS)
         with tempfile.TemporaryDirectory() as tmp:
             source,target=Path(tmp)/"old.db",Path(tmp)/"new.db"
             with patch.object(realization,"OPERATORS",previous),RealizationRecord(source) as r:
