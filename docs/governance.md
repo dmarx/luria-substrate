@@ -2,59 +2,63 @@
 
 # Native governance
 
-Journal head 18.
+Journal head 22.
 
 ## Standing
 
-| Code | Standing | Entry |
-|---|---|---|
-| `DP-001` | Active | Shared record, human-readable mind |
-| `DP-002` | Active | Derive projections; serialize publication |
-| `DP-003` | Active | Culture becomes machinery |
-| `DP-004` | Active | Accept only checks that reject the counterfeit |
-| `DP-005` | Active | Keep distinctions that can disagree |
-| `DP-006` | Active | Filing is not endorsement |
-| `DP-007` | Active | Origin, evidence, and implementation are different |
-| `DP-008` | Active | Treat ontology pressure as evidence about the model |
-| `DP-009` | Active | Absence is observable |
-| `DP-010` | Active | Locality is a correctness property before it is a speed claim |
-| `DP-011` | Active | Persistent material, independently evolving organization |
-| `GL-001` | Active | Read the record before changing it |
-| `GL-002` | Active | Characterize a bug before claiming a repair |
-| `GL-003` | Active | Pilot before sweeping |
-| `GL-004` | Active | Proposals state their promotion condition |
-| `GL-005` | Active | Review code and memory together |
-| `ADR-001` | Active | Dogfood the native record |
-| `ADR-002` | Active | A native semantic journal is the initial Git transport |
-| `ADR-003` | Active | Use existing durability; specialize logical maintenance |
-| `ADR-004` | Active | Keep structural integrity, findings, and enforcement separate |
-| `ADR-005` | Active | Represent text as immutable fragments and versioned occurrences |
-| `ADR-006` | Active | Freeze realizations before relying on them |
-| `ADR-007` | Active | Upgrade by verified copy, not in-place plan mutation |
-| `ADR-008` | Proposed | Make native governance parity a measured acceptance gate |
-| `ADR-009` | Active | Separate lossless source evidence from translated native semantics |
-| `ADR-010` | Proposed | Decouple compact physical tuple handles from logical knowledge identity |
-| `ADR-011` | Active | Manage project documentation with Luria Substrate |
-| `OBS-001` | Active | Scoped Nucleation replay establishes maintenance locality |
-| `OBS-002` | Active | Content caching helped one change and hurt another |
-| `OBS-003` | Active | Plan migration restores derived state without changing knowledge history |
-| `OBS-004` | Active | The collaboration record caught its first counterfeit |
-| `OBS-005` | Active | A bounded native import preserves material and induced relationships |
-| `OBS-006` | Active | Repeated physical tuples dominate small native storage workloads |
-| `OBS-007` | Active | Integer tuple indirection works under native mutations, with measured tradeoffs |
-| `OBS-008` | Active | Scalar and structured-value sharing saves space but adds read overhead |
-| `OBS-009` | Active | Bounded immutable-value caches recover interned read-path performance |
-| `OBS-010` | Active | Handoff consolidates requirements and remaining work |
-| `OBS-011` | Active | Bounded field and standing translation preserves six Nucleation documents |
-| `OBS-012` | Active | Maintained converse rows retain independent assertion support |
-| `OBS-013` | Active | Reviewed source renames preserve identity across two observations |
-| `OBS-014` | Active | Native Nucleation pilot measures format and cache costs on bounded samples |
-| `OBS-015` | Active | Scoped imported field findings match the upstream contract evaluator |
-| `OBS-016` | Active | Offline pool reachability preserves dependencies and canonical history |
-| `OBS-017` | Active | Versioned changesets make independent journal edits reviewable |
-| `OBS-018` | Active | Native documentation freshness checks its journal sources |
-| `Q-001` | Proposed | What must be lostlessly mapped before native corpus import? |
-| `Q-002` | Proposed | How should independent semantic branches merge? |
+Documented in lists pages with a section attributed to the entry.
+
+| Code | Standing | Entry | Documented in |
+|---|---|---|---|
+| `DP-001` | Active | Shared record, human-readable mind | [AGENTS](../AGENTS.md), [project-record](project-record.md) |
+| `DP-002` | Active | Derive projections; serialize publication | [documentation](documentation.md), [native-text](native-text.md), [project-record](project-record.md) |
+| `DP-003` | Active | Culture becomes machinery | [project-record](project-record.md) |
+| `DP-004` | Active | Accept only checks that reject the counterfeit | [project-record](project-record.md), [roadmap](roadmap.md) |
+| `DP-005` | Active | Keep distinctions that can disagree | [documentation](documentation.md) |
+| `DP-006` | Active | Filing is not endorsement | [project-record](project-record.md) |
+| `DP-007` | Active | Origin, evidence, and implementation are different | [handoff](handoff.md), [project-record](project-record.md), [storage-churn](storage-churn.md) |
+| `DP-008` | Active | Treat ontology pressure as evidence about the model |  |
+| `DP-009` | Active | Absence is observable | [documentation](documentation.md), [native-text](native-text.md), [storage-churn](storage-churn.md) |
+| `DP-010` | Active | Locality is a correctness property before it is a speed claim | [native-text](native-text.md), [storage-churn](storage-churn.md) |
+| `DP-011` | Active | Persistent material, independently evolving organization | [native-text](native-text.md), [roadmap](roadmap.md) |
+| `GL-001` | Active | Read the record before changing it | [AGENTS](../AGENTS.md), [handoff](handoff.md), [project-record](project-record.md) |
+| `GL-002` | Active | Characterize a bug before claiming a repair | [handoff](handoff.md) |
+| `GL-003` | Active | Pilot before sweeping |  |
+| `GL-004` | Active | Proposals state their promotion condition | [handoff](handoff.md), [project-record](project-record.md), [roadmap](roadmap.md) |
+| `GL-005` | Active | Review code and memory together | [handoff](handoff.md), [project-record](project-record.md) |
+| `ADR-001` | Active | Dogfood the native record | [AGENTS](../AGENTS.md), [project-record](project-record.md), [roadmap](roadmap.md) |
+| `ADR-002` | Active | A native semantic journal is the initial Git transport | [handoff](handoff.md), [project-record](project-record.md) |
+| `ADR-003` | Active | Use existing durability; specialize logical maintenance | [handoff](handoff.md), [native-text](native-text.md) |
+| `ADR-004` | Active | Keep structural integrity, findings, and enforcement separate | [documentation](documentation.md), [handoff](handoff.md), [project-record](project-record.md) |
+| `ADR-005` | Active | Represent text as immutable fragments and versioned occurrences | [handoff](handoff.md), [native-text](native-text.md) |
+| `ADR-006` | Active | Freeze realizations before relying on them | [handoff](handoff.md) |
+| `ADR-007` | Active | Upgrade by verified copy, not in-place plan mutation | [handoff](handoff.md), [native-text](native-text.md), [storage-churn](storage-churn.md) |
+| `ADR-008` | Proposed | Make native governance parity a measured acceptance gate | [roadmap](roadmap.md) |
+| `ADR-009` | Active | Separate lossless source evidence from translated native semantics | [handoff](handoff.md) |
+| `ADR-010` | Proposed | Decouple compact physical tuple handles from logical knowledge identity | [roadmap](roadmap.md), [storage-churn](storage-churn.md) |
+| `ADR-011` | Active | Manage project documentation with Luria Substrate | [AGENTS](../AGENTS.md), [documentation](documentation.md), [handoff](handoff.md) |
+| `ADR-012` | Proposed | Publish guides as views over attributable sections | [documentation](documentation.md) |
+| `OBS-001` | Active | Scoped Nucleation replay establishes maintenance locality | [handoff](handoff.md), [roadmap](roadmap.md) |
+| `OBS-002` | Active | Content caching helped one change and hurt another | [handoff](handoff.md), [roadmap](roadmap.md) |
+| `OBS-003` | Active | Plan migration restores derived state without changing knowledge history | [roadmap](roadmap.md) |
+| `OBS-004` | Active | The collaboration record caught its first counterfeit | [project-record](project-record.md) |
+| `OBS-005` | Active | A bounded native import preserves material and induced relationships | [handoff](handoff.md), [roadmap](roadmap.md) |
+| `OBS-006` | Active | Repeated physical tuples dominate small native storage workloads | [handoff](handoff.md), [roadmap](roadmap.md) |
+| `OBS-007` | Active | Integer tuple indirection works under native mutations, with measured tradeoffs | [handoff](handoff.md), [roadmap](roadmap.md) |
+| `OBS-008` | Active | Scalar and structured-value sharing saves space but adds read overhead | [handoff](handoff.md), [roadmap](roadmap.md) |
+| `OBS-009` | Active | Bounded immutable-value caches recover interned read-path performance | [handoff](handoff.md), [roadmap](roadmap.md) |
+| `OBS-010` | Active | Handoff consolidates requirements and remaining work | [handoff](handoff.md), [roadmap](roadmap.md) |
+| `OBS-011` | Active | Bounded field and standing translation preserves six Nucleation documents | [roadmap](roadmap.md) |
+| `OBS-012` | Active | Maintained converse rows retain independent assertion support | [roadmap](roadmap.md) |
+| `OBS-013` | Active | Reviewed source renames preserve identity across two observations | [roadmap](roadmap.md) |
+| `OBS-014` | Active | Native Nucleation pilot measures format and cache costs on bounded samples | [roadmap](roadmap.md) |
+| `OBS-015` | Active | Scoped imported field findings match the upstream contract evaluator | [roadmap](roadmap.md) |
+| `OBS-016` | Active | Offline pool reachability preserves dependencies and canonical history | [handoff](handoff.md), [roadmap](roadmap.md), [storage-churn](storage-churn.md) |
+| `OBS-017` | Active | Versioned changesets make independent journal edits reviewable | [roadmap](roadmap.md) |
+| `OBS-018` | Active | Native documentation freshness checks its journal sources | [documentation](documentation.md) |
+| `OBS-019` | Active | Section views reproduce the guides; pilot attribution awaits review |  |
+| `Q-001` | Proposed | What must be lostlessly mapped before native corpus import? | [roadmap](roadmap.md) |
+| `Q-002` | Proposed | How should independent semantic branches merge? | [roadmap](roadmap.md) |
 
 ## Governing context
 
@@ -181,6 +185,33 @@ Before declaring substrate a replacement for Luria, define the subset of source 
 ### Decouple compact physical tuple handles from logical knowledge identity
 
 Retain the logical Store API and native semantic model while experimenting with integer symbol, row and key indirection. The measured static reduction from whole-row IDs warrants a production-format pilot before specialized engines or new table formats. Keep semantic UUIDs independent of physical handles; hashes are lookup accelerators with exact equality and collision handling. Introduce explicit physical format version and copy migration independently of evaluator plan version. Separate scalar compression and history-reference changes so their correctness and latency costs can be measured. Preserve current and historical authority, partition support and negative dependencies; reclaim only unreachable physical data. Reject a direct switch based solely on static file size or a silent rewrite of history. FTS external content and narrower dependencies are subsequent measured opportunities, not prerequisites.
+
+### Publish guides as views over attributable sections
+
+Publish each guide as a native live view that follows ordered section
+compositions, and let each section assert typed attributed-to edges to
+the principles, guidelines, decisions, observations and questions it
+describes. The initial migration sliced every section from the existing
+page material, so authorship and bytes were unchanged, and superseded
+each whole-page composition by its sections.
+
+An attribution states that the passage describes the entry. It is not
+reliance, evidence, or authorship: the fragment authors stay separate
+and depends-on stays the only reliance edge. A section with no
+attribution and no unattributed-reason has not been reviewed; a
+recorded reason means it was reviewed and no entry applies. The audit
+reports pending sections, attributions to non-Active entries and
+sections revised after their newest attribution. It informs review and
+does not block publication. A retired attribution target is a contract
+finding, so superseding an attributed entry forces the passage review.
+
+Sections split at level-two headings outside fenced code. That is a
+pilot granularity: a heading can carry several claims (DP-005), and
+paragraph or span attribution remains an option. Rejected for now:
+stand-off span annotations as the attribution carrier, because their
+values are untyped and do not take part in predicate contracts, and
+rendering attribution markers into the page text, which would make the
+published bytes differ from the native view.
 
 ### What must be lostlessly mapped before native corpus import?
 

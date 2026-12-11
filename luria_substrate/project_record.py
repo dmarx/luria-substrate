@@ -99,6 +99,13 @@ def describe(record, oid):
             obj = record.get(target)
             locator = obj.data["properties"].get(resolve(record, "source-locator"))
             print(f"{pred}: {obj.data['code'] or target}" + (f" — {locator}" if locator else ""))
+    if record.resolve("attributed-to") is not None:
+        from .doc_sections import documented_by, heading, page_sections, pages
+        sections = set(documented_by(record, oid))
+        for path, view in pages(record).items():
+            for section in page_sections(record, view):
+                if section in sections:
+                    print(f"documented in: {path} § {heading(record.realize(section).text)}")
     condition = data["properties"].get(resolve(record, "promotion-condition"))
     if condition:
         print(f"Promotion condition: {condition}")

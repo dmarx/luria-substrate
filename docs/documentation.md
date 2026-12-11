@@ -2,8 +2,10 @@
 
 # Maintain the documentation
 
-The native collaboration journal carries guide text as compositions over
-immutable fragments. A maintained native query supplies the [documentation
+The native collaboration journal carries guide text as section
+compositions over immutable fragments. Each published page is a live
+native view (`PAGE/<route>`) that follows its sections in order. A
+maintained native query over the sections supplies the [documentation
 catalog](README.md). The [governance page](governance.md) reads the
 working-context and open-proposals views from the same record.
 
@@ -35,3 +37,36 @@ links from the published route, which also stays stable across revisions.
 Regenerate after changing native decisions or observations through the
 [project record workflow](project-record.md). Technical claims should be
 updated with the implementation or linked to reproducible evidence.
+
+## Sections and attribution
+
+A section starts at the page title or at a level-two heading outside
+fenced code. Each section may be attributed to the principles, guidelines,
+decisions, observations or questions it describes. An attribution is a
+typed `attributed-to` assertion from the section to the record entry. It
+is not a reliance (`depends-on`) edge, evidence for the entry or a claim
+about who wrote the text; fragment authors stay separate.
+
+```sh
+python -m luria_substrate.project_docs sections docs/handoff.md
+python -m luria_substrate.project_docs attribute docs/handoff.md 6 ADR-004 ADR-007 \
+  --expected-head HEAD --actor "Your name" --reason "Attribute the pitfalls"
+python -m luria_substrate.project_docs attribute docs/handoff.md 3 \
+  --none "Module map; no recorded choice" --expected-head HEAD --actor "Your name" \
+  --reason "Review the repository map"
+python -m luria_substrate.project_docs audit
+```
+
+A section with neither an attribution nor a recorded reason has not been
+reviewed. The audit lists those pending sections, sections attributed to
+entries that are not Active, and sections revised since their newest
+attribution. The audit informs review; it does not block publication.
+`project_record show CODE` lists the sections that document an entry, and
+the [governance page](governance.md#standing) links the pages.
+
+`write` keeps an unchanged section as it is. When a heading is unchanged
+but its text differs, the section is revised in place and keeps its
+attributions. A new or renamed heading creates an unreviewed section. A
+removed section is withdrawn together with its attribution edges.
+Superseding or withdrawing an attributed entry makes the check fail with a
+retired-target finding until its sections are reviewed.

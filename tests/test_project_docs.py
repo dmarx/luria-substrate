@@ -6,6 +6,7 @@ import unittest
 
 from luria_substrate.journal import Journal, JournalError
 from luria_substrate.kernel import StaleHead
+from luria_substrate.doc_sections import page_sections
 from luria_substrate.project_docs import build, check_docs, pages, write_document
 
 ROOT = Path(__file__).resolve().parents[1]
@@ -32,7 +33,9 @@ class ProjectDocsTests(unittest.TestCase):
                 record = journal.record
                 oid = pages(record)[route]
                 head = record.head
-                source = record.realize(oid).text
+                source = record.preview(oid).text
+                last = page_sections(record, oid)[-1]
+                last_text = record.realize(last).text
                 modified = source + "\nNative documentation sentinel.\n"
                 with self.assertRaises(StaleHead):
                     write_document(journal, route, modified, expected_head=head - 1,
@@ -40,7 +43,9 @@ class ProjectDocsTests(unittest.TestCase):
                 write_document(journal, route, modified, expected_head=head,
                                actor="test", reason="record guide revision")
                 self.assertEqual(pages(record)[route], oid)
-                self.assertEqual(record.realize(oid, record.at(oid, head).number).text, source)
+                self.assertEqual(page_sections(record, oid)[-1], last)
+                self.assertEqual(record.realize(last, record.at(last, head).number).text, last_text)
+                self.assertNotEqual(record.realize(last).text, last_text)
                 write_document(journal, "docs/new-guide.md", "# Example native guide\n",
                                expected_head=record.head, actor="test", reason="add indexed guide")
 
