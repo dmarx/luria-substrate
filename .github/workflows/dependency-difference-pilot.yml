@@ -24,7 +24,7 @@ jobs:
         run: |
           python -m unittest discover -s tests -p test_dependency_difference.py -v
           python -m unittest discover -s tests -p test_kernel_baseline.py -v
-      - name: File bounded requirements pilot and candidate guideline
+      - name: Record owner adoption and local authoring default
         run: |
           python - <<'PY'
           import json
@@ -32,34 +32,32 @@ jobs:
           from luria_substrate import Placement
           from luria_substrate.journal import Journal
           from luria_substrate.project_record import check, resolve
-          from luria_substrate.requirements import install, inspect as requirement
-          from luria_substrate.documentation import inspect_all
+          from luria_substrate.requirements import inspect as requirement
+          from luria_substrate.documentation import inspect_all, inspect, markdown, review_document
           root=Path("record/transactions")
           with Journal(root,validate=check) as j:
               r=j.record
-              assert r.head==68
-              t=r.transaction(actor="ChatGPT",reason="Install bounded goal and requirement ontology (#89), owner authorized pilot")
-              s=install(t,r)
-              j.append(t)
-              t=r.transaction(actor="ChatGPT",reason="File proposed native governance goal, requirement and transitional guideline (#88/#89)")
-              def entry(code,typ,title,body,**kw):
-                  text="\n## "+title+"\n\n"+body+"\n"
-                  f=t.fragment(text,authors=["ChatGPT"])
-                  return t.composition([Placement.slice(f,0,len(text))],code=code,type_id=typ,**kw)
-              proposed=resolve(r,"Proposed")
-              g=entry("GOAL-001",s["goal"],"Increasingly native ontological governance","Move consequential governance knowledge out of implicit implementation conventions and into independently inspectable, maintainable substrate representations. Owner authorized investigation; adoption not yet recorded.",standing=proposed)
-              q=entry("REQ-001",s["req"],"Addressable ontology constraints","Make consequential ontological constraints independently addressable, inspectable and evaluable through the native record, regardless of their enforcement implementation. Native evaluation may invoke trusted executable predicates.",standing=proposed,properties={s["criteria"]:["Dictionary completeness has an independently addressable native constraint and an exact enforcement reference.","Native findings identify missing descriptions and clear on correction, agreeing with independent regression tests.","Demonstrate replay compatibility, diagnostic usefulness and explicit enforcement policy."]})
-              t.relate(q,s["motivates"],g)
-              gl=entry("GL-008",resolve(r,"GUIDELINE"),"Express ontology constraints as tests where native machinery is insufficient","Constraints on admissible ontology shape, relationships or completeness may be expressed and enforced through tests when native machinery is insufficient. Make the constraint, scope and justification legible; give consequential constraints independent native addresses. Prefer migration when native machinery preserves semantics, diagnostic usefulness and enforcement behavior, not for uniformity alone.",standing=proposed,properties={resolve(r,"promotion-condition"):"Demonstrate the dictionary completeness pilot in #88 and review guideline wording with owner."})
-              source=t.create(code="SRC-REQUIREMENTS-PILOT",type_id=resolve(r,"SOURCE"),properties={resolve(r,"source-locator"):"https://github.com/dmarx/luria-substrate/issues/89",resolve(r,"source-title"):"Owner-authorized goal and requirement pilot; related #88"})
+              assert r.head==70
+              active=resolve(r,"Active")
+              t=r.transaction(actor="ChatGPT",reason="Owner explicitly adopts GOAL-001, REQ-001 and GL-008 and authorizes Active-by-default local project authoring (2026-12-11)")
+              for code in ("GOAL-001","REQ-001","GL-008"):
+                  oid=resolve(r,code)
+                  assert r.get(oid).data["standing"]==resolve(r,"Proposed")
+                  t.revise(oid,standing=active)
+              body="\n## Adopt authorized local commitments by default\n\nFor this project's collaborative authoring, introduce new commitments as Active by default when they express the owner's endorsed direction or decisions within delegated authority. Use Proposed or Deferred when substantive uncertainty, unresolved alternatives or approval outside delegated authority warrants review. Reconsider and downgrade an Active commitment when evidence or judgment changes, preserving its history and rationale. Do not infer truth, demonstrated satisfaction, experimental validity, or authorization for third-party contributions from this standing. This local workflow policy does not constrain other substrate users, alter kernel defaults, authorize unrelated policy adoption by merging code, or bypass review of substantive semantic choices. GL-004 continues to govern genuinely provisional entries. Existing proposals are not bulk-promoted without checking their individual authorization.\n"
+              f=t.fragment(body,authors=["ChatGPT"])
+              gl=t.composition([Placement.slice(f,0,len(body))],code="GL-009",type_id=resolve(r,"GUIDELINE"),standing=active)
+              source=t.create(code="SRC-LOCAL-ADOPTION-DEFAULT",type_id=resolve(r,"SOURCE"),properties={resolve(r,"source-locator"):"https://github.com/dmarx/luria-substrate/issues/89",resolve(r,"source-title"):"Owner conversation 2026-12-11: explicit adoption and local Active-by-default authoring policy; issue discussion records decision"})
               t.relate(gl,resolve(r,"origin"),source)
               j.append(t)
-              print("REQUIREMENT",json.dumps(requirement(r,q)))
+              print("REQUIREMENT",json.dumps(requirement(r,resolve(r,"REQ-001"))))
               print("DOCUMENT_STATUS",[(d.code,d.status) for d in inspect_all(r).values()])
-          for n in (69,70):
-              print("NATIVE_GOAL_"+str(n)+"="+json.dumps((root/f"{n:06d}.json").read_text(encoding="utf-8")))
+              for d in inspect_all(r).values():
+                  if d.status!="fresh":
+                      print("STALE_DOCUMENT",d.code,markdown(d))
+              assert all(r.get(resolve(r,c)).data["standing"]==active for c in ("GOAL-001","REQ-001","GL-008","GL-009"))
+          print("NATIVE_ADOPTION="+json.dumps((root/"000071.json").read_text(encoding="utf-8")))
           PY
-          python -m luria_substrate.project_record requirement REQ-001
           python -m luria_substrate.project_record check
           python -m unittest discover -s tests -p test_ontology_publication.py -v
           python -m unittest discover -s tests -p test_requirements.py -v
