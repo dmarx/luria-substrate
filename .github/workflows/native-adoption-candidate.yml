@@ -20,3 +20,32 @@ jobs:
           python -m luria_substrate.project_record document DOC-REQUIREMENTS
           python -m luria_substrate.project_record document DOC-HANDOFF
           python -m luria_substrate.project_record check
+      - name: Record scoped documentation reviews
+        run: |
+          python - <<'PY'
+          import json
+          from pathlib import Path
+          from luria_substrate.journal import Journal
+          from luria_substrate.project_record import check, resolve
+          from luria_substrate.documentation import inspect, review_document
+          root = Path("record/transactions")
+          with Journal(root, validate=check) as j:
+              r = j.record
+              assert r.head == 57
+              reviews = [
+                  ("PASS-AUTHORITY", "Reviewed DP-005 revision 2: correction-safe distinction preservation strengthens existing independent assertion and identity language; no contradiction or text change required."),
+                  ("DOC-REQUIREMENTS", "Reviewed DP-005/013 revision 2 and refreshed child PASS-AUTHORITY: existing consequential revision-specific premises and retrieval requirement remain accurate; no claim of universal correction safety or automatic authority."),
+                  ("DOC-HANDOFF", "Reviewed changed shared passage and OBS-032–035 additions: live observation text describes scoped verified tests, contract-violation counterexample and instrumented smoke only; onboarding and experimental acceptance boundaries remain accurate."),
+              ]
+              for code, reason in reviews:
+                  oid = resolve(r, code)
+                  assert inspect(r, oid).status == "stale"
+                  review_document(j, oid, actor="ChatGPT", reason=reason, expected_head=r.head)
+                  assert inspect(r, oid).status == "fresh"
+              for code, _ in reviews:
+                  assert inspect(r, resolve(r, code)).status == "fresh"
+          for n in range(58,61):
+              print("NATIVE_REVIEW_" + str(n) + "=" + json.dumps((root/f"{n:06d}.json").read_text(encoding="utf-8")))
+          PY
+          python -m luria_substrate.project_record check
+          python -m unittest discover -s tests -p test_composable_record.py -v
