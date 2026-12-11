@@ -1,0 +1,51 @@
+name: Verify scoped publication and prepare native evidence
+on:
+  push:
+    branches: [prepare-scoped-publication-evidence]
+permissions:
+  contents: read
+jobs:
+  prepare:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - run: python -m unittest discover -s tests -p test_publication_profiles.py -v
+      - run: python -m luria_substrate.project_record publish PUB-INTERCHANGE /tmp/scoped --source-ref "$GITHUB_SHA"
+      - run: python -m luria_substrate.project_record verify-publication /tmp/scoped
+      - run: |
+          python - <<'PY'
+          import base64
+          from pathlib import Path
+          from luria_substrate import Placement
+          from luria_substrate.journal import Journal
+          from luria_substrate.project_record import check, resolve
+          from luria_substrate.publication_profiles import select
+          from luria_substrate.publication import context_text
+          from luria_substrate.documentation import inspect_all, review_document
+          with Journal("record/transactions",validate=check) as j:
+              r=j.record
+              assert r.head==33
+              ids=[resolve(r,c) for c in ("PUB-CONTRIBUTOR","PUB-INTERCHANGE")]
+              selected=[select(r,i) for i in ids]
+              sizes=[len(context_text(r).encode()),*[len(s.text.encode()) for s in selected]]
+              assert sizes==[56453,20713,18009],sizes
+              tx=r.transaction(actor="ChatGPT",reason="Record verified purpose-specific publication evidence (#47)")
+              src=tx.create("entity",code="SRC-SCOPED-PUBLICATION-PR49",type_id=resolve(r,"SOURCE"),properties={resolve(r,"source-locator"):"https://github.com/dmarx/luria-substrate/pull/49",resolve(r,"source-title"):"Native scoped publication implementation and verification"})
+              text="\n## Native publication specifications bound task-specific context without dropping governance\n\nTwo versioned publication entities select scoped native views, explicit reviewed documents and allowlisted text/HTML renderers with a UTF-8 byte budget. Both include the mandatory Active working context. At head 33 the full context was 56,453 bytes, contributor context 20,713 bytes and interchange context 18,009 bytes (63% and 68% smaller). Byte size is not a token count. The selection digest includes exact source and document dependencies but not unrelated head movement. Historical pins are not live claims; readable stale documentation remains marked and blocked or oversized selections fail rather than truncate. Three focused regression tests passed, including deterministic verified bundles, unrelated evidence changes, a selected revision, unsupported renderer rollback, budget failure and pinned/blocked evidence.\n\nThis is a text/HTML scoped specification pilot; the full columnar publication remains separate. General structured selection, historical-head export, streaming and access controls remain out of scope. No new governing standing or storage format is adopted.\n"
+              f=tx.fragment(text,authors=["ChatGPT"])
+              obs=tx.composition([Placement.slice(f,0,len(text))],code="OBS-025",type_id=resolve(r,"OBSERVATION"),standing=resolve(r,"Active"))
+              tx.relate(obs,resolve(r,"origin"),src)
+              j.append(tx)
+              assert [select(r,i).metadata["selection_digest"] for i in ids]==[s.metadata["selection_digest"] for s in selected]
+              handoff=resolve(r,"DOC-HANDOFF")
+              assert inspect_all(r)[handoff].status=="stale"
+              review_document(j,handoff,actor="ChatGPT",reason="Review handoff after scoped publication evidence; no policy adoption",expected_head=r.head)
+              assert all(d.status=="fresh" for d in inspect_all(r).values())
+          for i in (34,35):
+              p=Path("record/transactions")/f"{i:06}.json"
+              print(f"NATIVE_ENTRY_{i}="+base64.b64encode(p.read_bytes()).decode())
+          PY
+          python -m luria_substrate.project_record check
