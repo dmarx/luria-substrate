@@ -1,0 +1,98 @@
+name: Verify adopted style guide guidelines
+on:
+  push:
+    branches: [prepare-style-guide-principles]
+permissions:
+  contents: read
+jobs:
+  prepare:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - run: python -m luria_substrate.project_record publish PUB-CONTRIBUTOR --stdout
+      - run: |
+          python - <<'PY'
+          from pathlib import Path
+          import base64
+          from luria_substrate import Placement
+          from luria_substrate.journal import Journal
+          from luria_substrate.project_record import check, resolve
+          from luria_substrate.documentation import inspect_all, review_document
+          from project.style_guide import selection
+          url="https://github.com/dmarx/luria-substrate/issues/69#issuecomment-7616170846"
+          rules=[
+              ("GL-009","Treat friction as design evidence",("DP-003","DP-005","DP-008","DP-013"),("OBS-030",),"""When a natural consumer operation fails, or callers repeatedly dispatch on object kinds, reconstruct internal representations or invent intermediary objects, investigate whether the interface or underlying model is missing an affordance. Preserve the expected operation, observed limitation, immediate workaround and the distinction the restriction protects. Investigate competing explanations before proposing a common interface or a new ontology distinction. Not every error is a missing affordance; do not erase a meaningful boundary merely to reduce branches.
+
+OBS-030 records the query oracle's encounter with the composition-only read API and the resulting investigation (#63/#64). The independent oracle remains independent; placement-specific editing retains its separate contract. This guideline operationalizes DP-003, DP-005, DP-008 and DP-013: ordinary use can reveal design pressure worth investigating."""),
+              ("GL-010","Make unavailable states explicit",("DP-009","DP-010","DP-013"),("OBS-029","OBS-032"),"""Distinguish empty, missing, unknown, blocked, invalid, unevaluated and not applicable states where the distinction matters to consumers. Do not silently return empty results for missing prerequisites. Test transitions in both directions, particularly when maintaining negative or empty dependencies. Do not introduce every state into every interface: choose states from the actual consumer contract.
+
+The versioned query work (#55/#56; OBS-029 and OBS-032) distinguishes an available query with no matches from an unavailable schema or predicate. Absence of a recorded support assertion is not evidence that the underlying choice is unwarranted. This guideline operationalizes DP-009, DP-010 and DP-013."""),
+              ("GL-011","Keep mechanism reusable and policy explicit",("DP-002","DP-003","DP-005","DP-012"),("OBS-028","OBS-031"),"""Keep project-specific policies, vocabulary, filenames, presentation and conventions outside generic machinery. Prefer native definitions, explicit configuration and project adapters over hardcoded project-specific cases. Derive outputs from the authoritative selection rather than creating shadow prose or policy. Extract common mechanisms in response to demonstrated consumer needs, not speculative extensibility. Preserve concrete supported interfaces and meaningful semantic boundaries.
+
+The configurable publication refactor (#54; OBS-028) removed the library's style-guide special case; reflective ontology publication (#66; OBS-031) uses an ordinary authored description field and configured site page. These are examples of separating reusable capability from project choices. This guideline operationalizes DP-002, DP-003, DP-005 and DP-012."""),
+              ("GL-012","Use identities for references; pin what you rely on",("DP-007","DP-011","DP-013","ADR-005","ADR-006"),("OBS-030",),"""Distinguish live navigation or reference from historical evidence and reviewed reliance. Use stable identities rather than mutable labels for semantic relationships. Pin the relevant revision or captured realization when the exact state matters; a live view's definition revision does not by itself pin realized content. Preserve provenance on identical text, and retain occurrence identity where it matters. Do not silently repin a reviewed premise or reanchor a justification as if it were approved. This is not a mandate to freeze all live references.
+
+Span-level justification (#51), captured realizations, common material reads (#63/#64) and revision-aware ontology publications (#66) illustrate the distinction. OBS-030 records how direct fragments, placed occurrences and live realizations have different source correspondence. This guideline operationalizes DP-007, DP-011, DP-013, ADR-005 and ADR-006.""")
+          ]
+          with Journal("record/transactions",validate=check) as j:
+              r=j.record
+              assert r.head==61
+              tag,active,proposed,pred,origin,evidence=(resolve(r,c) for c in ("style-guide","Active","Proposed","depends-on","origin","evidence"))
+              dp=resolve(r,"DP-013")
+              prior=r.lookup("incoming",(pred,dp))
+              old_selection=selection(r)
+              t=r.transaction(actor="ChatGPT",reason="Owner adopts style-guide audit proposals and tests-as-documentation guideline (#69)")
+              src=t.create("entity",code="SRC-STYLE-GUIDE-AUDIT-ADOPTION",type_id=resolve(r,"SOURCE"),properties={resolve(r,"source-locator"):url,resolve(r,"source-title"):"Owner approves all proposed guidelines from the style-guide coverage audit"})
+              texts={}
+              for code in ("GL-001","GL-002","GL-003","GL-005"):
+                  oid=resolve(r,code)
+                  d=r.get(oid).data
+                  assert d["standing"]==active
+                  texts[code]=r.realize(oid).text
+                  t.revise(oid,properties={**d["properties"],tag:True})
+              gl8=resolve(r,"GL-008")
+              assert r.get(gl8).data["standing"]==proposed
+              texts["GL-008"]=r.realize(gl8).text
+              t.revise(gl8,standing=active)
+              t.relate(gl8,origin,src)
+              added=[]
+              for code,title,premises,observations,body in rules:
+                  assert r.resolve(code) is None
+                  content="\n## "+title+"\n\n"+body+"\n"
+                  f=t.fragment(content,authors=["ChatGPT"],source=url)
+                  oid=t.composition([Placement.slice(f,0,len(content))],code=code,type_id=resolve(r,"GUIDELINE"),standing=active,properties={tag:True})
+                  t.relate(oid,origin,src)
+                  for c in premises:
+                      t.relate(oid,pred,resolve(r,c))
+                  for c in observations:
+                      t.relate(oid,evidence,resolve(r,c))
+                  added.append(oid)
+              j.append(t)
+              for code,body in texts.items():
+                  assert r.realize(resolve(r,code)).text==body
+              current=selection(r)
+              assert {f"GL-{i:03}" for i in range(1,13)} <= {m["code"] for m in current.metadata["sections"][0]["members"]}
+              assert not {f"GL-{i:03}" for i in range(1,13)} & {m["code"] for m in current.metadata["sections"][1]["members"]}
+              added_edges=r.lookup("incoming",(pred,dp))-prior
+              assert added_edges=={(resolve(r,c),pred,dp) for c in ("GL-009","GL-010","GL-012")}
+              print("STYLE_COUNTS",[(x["title"],len(x["members"])) for x in old_selection.metadata["sections"]],[(x["title"],len(x["members"])) for x in current.metadata["sections"]])
+              print("DP013_RELIANCE",len(prior),len(r.lookup("incoming",(pred,dp))))
+              while True:
+                  infos=inspect_all(r)
+                  stale=[d for d in infos.values() if d.status=="stale"]
+                  if not stale: break
+                  ready=[d for d in stale if all(c["status"]=="fresh" for c in d.children)]
+                  assert ready,{d.code:d.status for d in infos.values()}
+                  review_document(j,ready[0].id,actor="ChatGPT",reason="Review documentation after owner-approved guideline adoption and classification",expected_head=r.head)
+              assert all(d.status=="fresh" for d in inspect_all(r).values())
+          for p in sorted(Path("record/transactions").glob("*.json")):
+              if int(p.stem)>61: print("NATIVE_ENTRY_"+str(int(p.stem))+"="+base64.b64encode(p.read_bytes()).decode())
+          PY
+          python -m luria_substrate.project_record check
+      - run: python -m unittest discover -s tests -p test_style_guide.py -v
+      - run: python -m luria_substrate.project_record publish PUB-STYLE-GUIDE --stdout
+      - run: python -m luria_substrate.project_record publish PUB-RECORD --format html --output /tmp/site --source-ref "$GITHUB_SHA"
+      - run: python -m luria_substrate.project_record verify-publication /tmp/site
