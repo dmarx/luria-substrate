@@ -135,3 +135,20 @@ No inheritance, multiple structural types, compiled user rule language,
 automatic migration or complete Luria lint equivalence is asserted.
 No new runtime dependencies beyond the SQLite FTS5-enabled text plan.
 No Nucleation-scale native ontology benchmark has been performed.
+
+## Authored descriptions and reflection
+
+Ontology concepts are native objects and can carry ordinary revisioned
+properties alongside their structural definitions. For example:
+
+    tx = record.transaction(actor="editor", reason="Describe a new concept")
+    description = tx.define_field("string", code="description")
+    claim = tx.define_type(code="CLAIM", properties={description: "An assertion under inquiry."})
+    tx.commit()
+
+Reuse an existing description field where one is already defined. This is
+informative prose, not a new structural constraint or a default materialized
+on every object. The native ontology publication scope selects concept
+kinds, a description field identity and lifecycle inclusion explicitly.
+See [the data dictionary configuration](publication-configuration.md#reflective-ontology-publications)
+and [system architecture](architecture.md#2-logical-knowledge-attributed-text-and-justification).

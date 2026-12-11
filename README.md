@@ -7,6 +7,8 @@ and governance parity remain open. This is not yet a replacement for Luria.
 
 **Repository reading guide:** `docs/` contains usage and architecture documentation; [reports/](reports/README.md) contains investigations, evaluation reports and raw measurements. The native record remains authoritative for decisions, standing and evidence.
 
+**System orientation:** [Architecture and systems diagrams](docs/architecture.md) explain the authority boundary, native object model, transaction maintenance and publication/review pipeline.
+
 **New collaborator?** Start with the [handoff guide](docs/handoff.md),
 [requirements](docs/requirements.md), [development roadmap](docs/roadmap.md)
 and [issue backlog](https://github.com/dmarx/luria-substrate/issues).
