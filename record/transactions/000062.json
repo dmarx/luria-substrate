@@ -1,0 +1,14 @@
+{
+  "format": 1,
+  "parent": "57db6b33cc1deaf753339e7d3258997b9ca139ba8a714de98e7cca9c490d38d3",
+  "expected_head": 61,
+  "actor": "ChatGPT",
+  "reason": "Retrospectively register initial execution and revised balanced protocol",
+  "commands": [
+    {"data":{"code":null,"properties":{},"relation":null,"standing":null,"successors":[],"text":{"authors":["ChatGPT"],"content":"\n## Synthetic dependency ablation execution 48830863345\n\nRetrospective provenance; raw individual reports in linked CI job; no independent-host generalization.\n","source":null},"type_id":null,"withdrawn":false},"id":"52014bd2-3376-4e02-861d-779471429e4e","kind":"fragment","operation":"create"},
+    {"data":{"code":"EXP-001","properties":{"b101a6de-bd6e-4f63-8a4c-f07925d6e02a":{"code_ref":"30302c5ee511b619d595eccc404f92a9eb7422b0","departures":[],"parameters":{"cells":6,"rounds":4,"traced_pairs_per_cell":1,"untraced_pairs_per_cell":3},"registration":"retrospective","source":"https://github.com/dmarx/luria-substrate/actions/runs/48830863345"},"c6df71e6-f1d8-4581-acb0-d01bd41a740f":["321960be-0a9a-4f8d-98c7-3dd276945955",1]},"relation":null,"standing":null,"successors":[],"text":{"pieces":[["464d4a61-2ec4-4867-ace9-fde1a31457bd","52014bd2-3376-4e02-861d-779471429e4e",0,160]]},"type_id":"bddc52c7-d731-4082-bca9-fcf9ddd9c727","withdrawn":false},"id":"bdafb9d8-2e8a-4a8a-ae9f-e79fd5b4cf7d","kind":"composition","operation":"create"},
+    {"data":{"code":null,"properties":{},"relation":["bdafb9d8-2e8a-4a8a-ae9f-e79fd5b4cf7d","668a54aa-296d-4364-8380-86a87efcaccf","321960be-0a9a-4f8d-98c7-3dd276945955"],"standing":null,"successors":[],"type_id":null,"withdrawn":false},"id":"a3913e73-5c2d-47e3-9a64-8aaf203a0e6b","kind":"relation","operation":"create"},
+    {"data":{"code":null,"properties":{},"relation":null,"standing":null,"successors":[],"text":{"authors":["ChatGPT"],"content":"\n## Paired dependency-maintenance latency ablation\n\nRetrospective registration of revised design: six uninstrumented pairs per cell, balanced AB/BA; seeded shuffled cell order per block (83); one instrumented pair per cell; same worker, fresh process/database per arm. Other workloads, correctness checks and limitations as revision 1. Compare paired median latency ratios by case, retaining individual effects and range; no independent-host generalization.\n","source":null},"type_id":null,"withdrawn":false},"id":"b30b73b4-4f18-478d-a080-72d876229b19","kind":"fragment","operation":"create"},
+    {"data":{"text":{"pieces":[["d87e487a-30de-449c-ae76-dbb5e77b5f14","b30b73b4-4f18-478d-a080-72d876229b19",0,458]]}},"id":"321960be-0a9a-4f8d-98c7-3dd276945955","kind":null,"operation":"revise"}
+  ]
+}
