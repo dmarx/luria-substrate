@@ -1,0 +1,13 @@
+{
+  "format": 1,
+  "parent": "e85107956e3d6e75f1973461d4660e885b3f37714203b4a1f2a44a999731b597",
+  "expected_head": 17,
+  "actor": "dmarx",
+  "reason": "Owner explicitly authorized adoption of all four proposed entries (Q-001, Q-002, ADR-008, ADR-010); adoption does not assert completion of their research or replacement gates.",
+  "commands": [
+    {"data":{"standing":"dca5e000-0000-4000-8000-000000000001"},"id":"dca5e000-0000-4000-8000-0000000000e5","kind":null,"operation":"revise"},
+    {"data":{"standing":"dca5e000-0000-4000-8000-000000000001"},"id":"dca5e000-0000-4000-8000-0000000000ec","kind":null,"operation":"revise"},
+    {"data":{"standing":"dca5e000-0000-4000-8000-000000000001"},"id":"dca5e000-0000-4000-8000-0000000000f2","kind":null,"operation":"revise"},
+    {"data":{"standing":"dca5e000-0000-4000-8000-000000000001"},"id":"dca5e003-0000-4000-8000-000000000012","kind":null,"operation":"revise"}
+  ]
+}

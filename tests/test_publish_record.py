@@ -6,6 +6,7 @@ import unittest
 from luria_substrate.journal import Journal
 from luria_substrate.project_record import check, resolve
 from luria_substrate.publish_record import publish, prose, safe_url
+from luria_substrate.publication_templates import HTML, join_html, render
 
 ROOT = Path(__file__).resolve().parents[1] / "record" / "transactions"
 
@@ -48,3 +49,17 @@ class PublicationTests(unittest.TestCase):
         self.assertIn('href="https://example.com"', html)
         self.assertIsNone(safe_url("javascript:alert(1)"))
         self.assertIsNone(safe_url("https://user:password@example.com"))
+
+    def test_template_escaping_and_strict_composition(self):
+        html = render("link.html", href='https://example.com/?x=" onclick="evil', label="<script>")
+        self.assertIsInstance(html, HTML)
+        self.assertIn("&quot;", html)
+        self.assertIn("&lt;script&gt;", html)
+        self.assertNotIn('<script>', html)
+        self.assertNotIn('" onclick="evil', html)
+        self.assertIn(str(html), render("list-item.html", item=html))
+        self.assertIn("&lt;b&gt;", render("list-item.html", item="<b>"))
+        with self.assertRaises(KeyError):
+            render("link.html", label="missing href")
+        with self.assertRaises(TypeError):
+            join_html(["<script>"])

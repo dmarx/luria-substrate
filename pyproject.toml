@@ -10,3 +10,6 @@ requires-python = ">=3.11"
 
 [tool.setuptools.packages.find]
 include = ["luria_substrate*"]
+
+[tool.setuptools.package-data]
+luria_substrate = ["publication_templates/*.html", "publication_templates/*.css", "publication_templates/*.js"]
