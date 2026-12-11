@@ -3,7 +3,7 @@
 Install the optional adapter and export both formats from the native journal:
 
     python -m pip install '.[columnar]'
-    python -m luria_substrate.project_record export-columnar /tmp/record-columnar
+    python -m luria_substrate.project_record publish PUB-RECORD --format arrow --format parquet --output /tmp/record-columnar
     python -m luria_substrate.project_record verify-publication /tmp/record-columnar
 
 The bundle includes the same Markdown/context outputs as the text publisher,

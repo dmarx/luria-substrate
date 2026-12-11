@@ -12,7 +12,7 @@ the existing maintained native views, not a second classification policy.
 
 From the checkout, Python 3.11+:
 
-    python -m luria_substrate.publish_record /tmp/substrate-site
+    python -m luria_substrate.project_record publish PUB-RECORD --format html --output /tmp/substrate-site
     python -m http.server 8000 --directory /tmp/substrate-site
 
 Open http://localhost:8000. Build into a new directory each time; the

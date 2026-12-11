@@ -75,7 +75,9 @@ class ColumnarTests(unittest.TestCase):
         import duckdb
         with tempfile.TemporaryDirectory() as tmp, Journal(ROOT, validate=check) as j:
             dest = Path(tmp) / "bundle"
-            publish_columnar(ROOT, dest)
+            from luria_substrate.publication import publish as deliver
+            deliver(ROOT, "PUB-RECORD", formats=["html", "arrow", "parquet"], destination=dest)
+            self.assertTrue((dest / "index.html").is_file())
             m = verify_bundle(dest)
             r = j.record
             expected = rows(r, transactions=entries(ROOT))
