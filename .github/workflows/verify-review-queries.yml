@@ -1,0 +1,22 @@
+name: Verify identity review queries
+on:
+  push:
+    branches: [prepare-review-query-tests]
+permissions:
+  contents: read
+jobs:
+  verify:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - run: python -m luria_substrate.project_record publish PUB-CONTRIBUTOR --stdout
+      - run: python -m unittest discover -s tests -p test_review_queries.py -v
+      - run: python -m unittest discover -s tests -p test_query_expression.py -v
+      - run: python -m unittest discover -s tests -p test_relational_queries.py -v
+      - run: python -m unittest discover -s tests -p test_annotation_review.py -v
+      - run: python -m unittest discover -s tests -p test_span_justification.py -v
+      - run: python -m unittest discover -s tests -p test_migration.py -v
+      - run: python -m luria_substrate.project_record check
