@@ -28,8 +28,8 @@ The site and text bundle use the same coherent journal source, text
 selection and deterministic output manifest/writer. Text is generated once
 from the selected document and shared with HTML and agent context.
 Native views serve as versioned selection specifications. Templates are
-trusted presentation inputs mapped by project configuration (see below). Context includes a separate non-governing
-documentation section, not an automatic promotion of authored guidance.
+trusted presentation inputs mapped by project configuration (see below).
+Context includes a separate non-governing documentation section, not an automatic promotion of authored guidance.
 
 The manifest binds the source head, journal digest, source ref, renderer
 identifier, native view manifests, documentation review state and output

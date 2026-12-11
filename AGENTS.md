@@ -19,5 +19,6 @@ This file is a bootloader, not a separate policy store. The native
 working-context view supplies the current record; proposed entries
 are not governing instructions.
 
+For the implementation map, see [system architecture and diagrams](docs/architecture.md).
 For orientation, see [handoff](docs/handoff.md), [requirements](docs/requirements.md),
 [roadmap](docs/roadmap.md), and the [issue backlog](https://github.com/dmarx/luria-substrate/issues).

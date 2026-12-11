@@ -113,9 +113,9 @@ prefix. It neither shortens replay nor authenticates publishers.
 The subsequent [Arrow and Parquet publication](columnar-publication.md)
 exposes read-only tables such as
 `identity(id, kind)`, `revision(id, number, commit, payload)` and
-`event(commit, id, operation, before, after)` with the checkpoint digest
-and revision in export metadata. These tables are derived logical projections; the reviewable command
-history remains authoritative. This checkpoint pilot has a different
+`event(commit, id, operation, before, after)` with the source journal
+head and digest in export metadata. These tables are derived logical
+projections; the reviewable command history remains authoritative. This checkpoint pilot has a different
 contract from analytical publication, which does not claim recovery or
 round-trip authoring compatibility. See the [system diagrams](architecture.md#4-realization-review-and-publication).
 
