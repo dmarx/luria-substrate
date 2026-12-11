@@ -1,0 +1,56 @@
+{
+  "version": 1,
+  "run": 48888865707,
+  "source_ref": "402890a312a96f95af322cf2154c0257b9f03567",
+  "date": "2026-12-11",
+  "rows": [
+    {
+      "environment": "core",
+      "runner": "unittest",
+      "seconds": 424,
+      "job_seconds": 438,
+      "job_id": 150349833076,
+      "conclusion": "success"
+    },
+    {
+      "environment": "parity",
+      "runner": "pytest",
+      "seconds": 419,
+      "job_seconds": 447,
+      "job_id": 150349833201,
+      "conclusion": "success"
+    },
+    {
+      "environment": "core",
+      "runner": "pytest",
+      "seconds": 525,
+      "job_seconds": 534,
+      "job_id": 150349833220,
+      "conclusion": "success"
+    },
+    {
+      "environment": "core",
+      "runner": "xdist",
+      "seconds": 282,
+      "job_seconds": 293,
+      "job_id": 150349833305,
+      "conclusion": "success"
+    },
+    {
+      "environment": "parity",
+      "runner": "unittest",
+      "seconds": 316,
+      "job_seconds": 345,
+      "job_id": 150349833426,
+      "conclusion": "success"
+    },
+    {
+      "environment": "parity",
+      "runner": "xdist",
+      "seconds": 291,
+      "job_seconds": 306,
+      "job_id": 150349833473,
+      "conclusion": "success"
+    }
+  ]
+}
