@@ -1,0 +1,88 @@
+name: Verify relational predicates and author native contribution
+on:
+  push:
+    branches: [prepare-relational-native-evidence]
+permissions:
+  contents: read
+jobs:
+  prepare:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - run: python -m luria_substrate.project_record publish PUB-CONTRIBUTOR --stdout
+      - run: |
+          python - <<'PY'
+          from luria_substrate import Placement, Segment
+          from luria_substrate.journal import Journal
+          from luria_substrate.project_record import check, resolve
+          with Journal("record/transactions",validate=check) as j:
+              r=j.record
+              assert r.head==55
+              t=r.transaction(actor="ChatGPT",reason="Owner adopts attribution of corrections and restates DP-013; author bounded relational query examples")
+              def source(code,url,title):
+                  return t.create("entity",code=code,type_id=resolve(r,"SOURCE"),properties={resolve(r,"source-locator"):url,resolve(r,"source-title"):title})
+              owner_url="https://github.com/dmarx/luria-substrate/pull/67#issuecomment-7615494809"
+              restatement_url="https://github.com/dmarx/luria-substrate/pull/67#issuecomment-7615552869"
+              owner=source("SRC-CORRECTION-ATTRIBUTION-APPROVAL",owner_url,"Owner adopts Attribute corrections in collaboration")
+              restatement=source("SRC-DP013-MAINTENANCE-RESTATEMENT",restatement_url,"Owner identifies correction-as-maintenance formulation as a restatement of DP-013")
+              audit=source("SRC-ARCHITECTURE-CORRECTIONS","https://github.com/dmarx/luria-substrate/pull/67","Architecture documentation audit and attributed corrections")
+              dp=resolve(r,"DP-013")
+              original=r.realize(dp).text
+              add="\nIn operational terms, make corrections a productive mechanism for accumulating justification, almost as a byproduct of ordinary maintenance. This is a restatement of the existing objective of monotonically increasing justifiability, not an additional objective: each consequential correction should leave accessible what changed, why it changed, and how the need for correction was discovered. Retain the historical grounds even when they no longer warrant a current choice. Discovering previously hidden justificatory debt may lower a coverage measure; the objective is not a claim of monotonically increasing correctness or a numerical invariant. See GL-007.\n"
+              t.replace_range(dp,len(original),len(original),add,authors=["ChatGPT"],source=restatement_url)
+              t.relate(dp,resolve(r,"origin"),restatement)
+              body="\n## Attribute corrections\n\nA correction is an opportunity to preserve knowledge about why the previous understanding was insufficient.\n\nWhen correcting material, identify what is being corrected, attribute the insight or evidence that prompted the correction, and preserve the grounds for the revised understanding. Distinguish discovering a discrepancy, establishing that a correction is warranted, and implementing the correction. Do not allow the corrected artifact to obscure its own justification. Apply this proportionately to the significance of the correction.\n\nThis operationalizes DP-007 and DP-013. For example, the architecture documentation audit (#67) exposed outdated descriptions of packaged templates (changed in #54), passage review (introduced in #46 and extended in #51), and future columnar publication (implemented in #48 and #50). Associate these corrections with the changes that warrant them rather than merely replacing the prose. A correction is not itself proof that its replacement is correct.\n"
+              f=t.fragment(body,authors=["ChatGPT"],source=owner_url)
+              gl=t.composition([Placement.slice(f,0,len(body))],code="GL-007",type_id=resolve(r,"GUIDELINE"),standing=resolve(r,"Active"),properties={resolve(r,"style-guide"):True})
+              for s in (owner,audit): t.relate(gl,resolve(r,"origin"),s)
+              for c in ("DP-006","DP-007","DP-013","GL-002"): t.relate(gl,resolve(r,"depends-on"),resolve(r,c))
+              q=t.define_expression_query(code="EVIDENCE-GAPS-QUERY",version=3,kind="composition",order="code",types=["decisions"],parameters={"decisions":"type","active":"term","evidence":"predicate"},where=["and",["standing","active"],["not",["outgoing","evidence",["lifecycle","live"]]]])
+              b=t.bind(q,{"decisions":resolve(r,"DECISION"),"active":resolve(r,"Active"),"evidence":resolve(r,"evidence")},code="EVIDENCE-GAPS-BINDING")
+              t.view([Segment.query(b)],code="EVIDENCE-GAPS")
+              q=t.define_expression_query(code="RETIRED-PREMISES-QUERY",version=3,kind="composition",order="code",types=["decisions"],parameters={"decisions":"type","proposed":"term","reliance":"predicate","superseded":"term"},where=["and",["standing","proposed"],["outgoing","reliance",["or",["lifecycle","withdrawn"],["lifecycle","superseded"],["standing","superseded"]]]])
+              b=t.bind(q,{"decisions":resolve(r,"DECISION"),"proposed":resolve(r,"Proposed"),"reliance":resolve(r,"depends-on"),"superseded":resolve(r,"Superseded")},code="RETIRED-PREMISES-BINDING")
+              t.view([Segment.query(b)],code="RETIRED-PREMISES")
+              j.append(t)
+              assert r.realize(dp).text.startswith(original)
+              print("GL007",gl,"DP013_REVISION",r.get(dp).number)
+          PY
+      - run: python -m unittest discover -s tests -p test_relational_queries.py -v
+      - run: python -m unittest discover -s tests -p test_query_expression.py -v
+      - run: python -m unittest discover -s tests -p test_realization.py -v
+      - run: python -m unittest discover -s tests -p test_migration.py -v
+      - run: |
+          python - <<'PY'
+          from pathlib import Path
+          import base64, os
+          from luria_substrate import Placement
+          from luria_substrate.journal import Journal
+          from luria_substrate.project_record import check, resolve
+          from luria_substrate.documentation import inspect_all, review_document
+          with Journal("record/transactions",validate=check) as j:
+              r=j.record
+              t=r.transaction(actor="ChatGPT",reason="File verified one-hop relational query observations and review native handoff")
+              src=t.create("entity",code="SRC-RELATIONAL-QUERY-VERIFICATION",type_id=resolve(r,"SOURCE"),properties={resolve(r,"source-locator"):"https://github.com/dmarx/luria-substrate/actions/runs/"+os.environ["GITHUB_RUN_ID"],resolve(r,"source-title"):"Independent revision-scan relational query tests and native selection examples"})
+              counts={c:len(r.query_result(resolve(r,c))["members"]) for c in ("EVIDENCE-GAPS-BINDING","RETIRED-PREMISES-BINDING")}
+              body="\n## One-hop relational predicates expose explicit support and reliance gaps\n\nVersion 3 expression queries select existing text material using outgoing/incoming asserted-edge existence and bounded endpoint predicates. Endpoint lifecycle is separate from standing; withdrawn and superseded endpoints remain discoverable through extant assertions. A withdrawn predicate blocks even a negative query. Distinct edge semantics collapse duplicate assertions; unchanged membership does not change the query manifest. Endpoint revision reads are conservative and include metadata-only changes; empty indexed edge reads are tracked. No recursive traversal, witness output, or general non-text query results.\n\nIndependent revision-scan tests passed on JSON, compact and interned storage across edge lifecycle, duplicate support, endpoint changes, predicate blocking, rollback and reopen. Prior exact realization plan v2 and legacy v1 migration preserve captures; the migration fixtures construct the prior signature with unchanged legacy expression semantics rather than running old binaries. Native examples EVIDENCE-GAPS and RETIRED-PREMISES are explicitly scoped to active decisions lacking an evidence assertion to a live endpoint and proposed decisions relying on retired premises respectively. Current counts: "+str(counts)+". These are review candidates, not judgments of correctness or sufficiency; no full review inbox yet (#58). The native goal DP-013 is operationally restated as accumulating justification through corrections, with owner-adopted GL-007 preserving the motivation and correction attribution.\n"
+              f=t.fragment(body,authors=["ChatGPT"])
+              obs=t.composition([Placement.slice(f,0,len(body))],code="OBS-032",type_id=resolve(r,"OBSERVATION"),standing=resolve(r,"Active"))
+              t.relate(obs,resolve(r,"origin"),src)
+              j.append(t)
+              while True:
+                  infos=inspect_all(r)
+                  stale=[d for d in infos.values() if d.status=="stale"]
+                  if not stale: break
+                  eligible=[d for d in stale if all(c["status"]=="fresh" for c in d.children)]
+                  assert eligible, {d.code:d.status for d in infos.values()}
+                  review_document(j,eligible[0].id,actor="ChatGPT",reason="Review reliance following owner-approved DP-013 restatement and GL-007 adoption; record verified #56 evidence",expected_head=r.head)
+              assert all(d.status=="fresh" for d in inspect_all(r).values())
+              print("NATIVE_HEAD",r.head,"COUNTS",counts)
+          for p in sorted(Path("record/transactions").glob("*.json")):
+              if int(p.stem)>55: print("NATIVE_ENTRY_"+str(int(p.stem))+"="+base64.b64encode(p.read_bytes()).decode())
+          PY
+          python -m luria_substrate.project_record check
+      - run: python -m luria_substrate.project_record publish PUB-RECORD --format html --output /tmp/site --source-ref "$GITHUB_SHA"
+      - run: python -m luria_substrate.project_record verify-publication /tmp/site
