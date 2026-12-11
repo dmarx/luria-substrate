@@ -146,6 +146,12 @@ def main(argv=None):
     export = sub.add_parser("export-text")
     export.add_argument("destination", type=Path)
     export.add_argument("--source-ref", default="main")
+    columnar = sub.add_parser("export-columnar")
+    columnar.add_argument("destination", type=Path)
+    columnar.add_argument("--format", choices=("arrow", "parquet", "both"), default="both")
+    columnar.add_argument("--source-ref", default="main")
+    verify = sub.add_parser("verify-publication")
+    verify.add_argument("destination", type=Path)
     show = sub.add_parser("show")
     show.add_argument("code")
     search = sub.add_parser("search")
@@ -164,6 +170,15 @@ def main(argv=None):
     p.add_argument("--evidence", action="append", default=[])
     p.add_argument("--depends-on", action="append", default=[])
     args = parser.parse_args(argv)
+    if args.command == "verify-publication":
+        from .publication import verify_bundle
+        m = verify_bundle(args.destination)
+        print(json.dumps({"head": m["head"], "outputs": len(m["outputs"]), "verified": True}))
+        return
+    if args.command == "export-columnar":
+        from .columnar import publish_columnar
+        publish_columnar(args.journal, args.destination, format=args.format, source_ref=args.source_ref)
+        return
     if args.command == "export-text":
         publish_text(args.journal, args.destination, source_ref=args.source_ref)
         return
