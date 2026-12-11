@@ -1,4 +1,6 @@
-"""Version 2 finite, typed native text predicate expressions.
+"""Versioned finite, typed native text predicate expressions.
+
+Version 3 adds one-hop asserted-edge predicates; version 2 is unchanged.
 
 The declared candidate universe is a union of live structural type
 partitions. Negation is complement within that universe, never a claim
@@ -9,6 +11,8 @@ branches. Computational reads are not semantic support assertions.
 from .native import InvalidMutation, canonical, _id
 
 PARAMETER_KINDS = frozenset(("type", "term", "json"))
+RELATIONAL_PARAMETERS = PARAMETER_KINDS | {"predicate", "identity"}
+import json
 
 
 def is_expression(spec):
@@ -17,13 +21,13 @@ def is_expression(spec):
 
 def validate_expression(spec, expect, *, material):
     if (set(spec) != {"version", "kind", "types", "parameters", "where", "order"}
-            or type(spec["version"]) is not int or spec["version"] != 2
+            or type(spec["version"]) is not int or spec["version"] not in (2, 3)
             or spec["kind"] is not None and (type(spec["kind"]) is not str or spec["kind"] not in material)
             or spec["order"] not in ("id", "code")):
         raise InvalidMutation("invalid expression query definition")
     parameters = spec["parameters"]
     if (type(parameters) is not dict or any(type(k) is not str or not k.isidentifier()
-            or type(v) is not str or v not in PARAMETER_KINDS for k,v in parameters.items())):
+            or type(v) is not str or v not in (RELATIONAL_PARAMETERS if spec["version"] == 3 else PARAMETER_KINDS) for k,v in parameters.items())):
         raise InvalidMutation("invalid expression parameter declarations")
     used = set()
     fields = set()
@@ -41,18 +45,25 @@ def validate_expression(spec, expect, *, material):
 
     # Explicit stack: no arbitrary numeric expression-depth ceiling, no
     # recursive Python evaluation of Boolean nodes.
-    todo = [spec["where"]]
+    todo = [(spec["where"], False)]
     while todo:
-        node = todo.pop()
+        node, endpoint = todo.pop()
         if type(node) is not list or not node or type(node[0]) is not str:
             raise InvalidMutation("invalid expression node")
         op = node[0]
         if op in ("and", "or") and len(node) >= 3:
-            todo.extend(node[1:])
+            todo.extend((child, endpoint) for child in node[1:])
         elif op == "not" and len(node) == 2:
-            todo.append(node[1])
+            todo.append((node[1], endpoint))
         elif op in ("type", "standing") and len(node) == 2:
             parameter(node[1], "type" if op == "type" else "term")
+        elif spec["version"] == 3 and op in ("outgoing", "incoming") and len(node) == 3 and not endpoint:
+            parameter(node[1], "predicate")
+            todo.append((node[2], True))
+        elif spec["version"] == 3 and op == "identity" and len(node) == 2:
+            parameter(node[1], "identity")
+        elif spec["version"] == 3 and op == "lifecycle" and len(node) == 2 and node[1] in ("live", "withdrawn", "superseded"):
+            pass
         elif op in ("present", "absent", "eq") and len(node) == (3 if op == "eq" else 2):
             field = _id(node[1])
             expect(field, "field")
@@ -103,7 +114,8 @@ def binding_types(record, binding):
 def evaluate_expression(spec, params, reader, material, blocked):
     """Evaluate every branch against tracked reads, with no hidden callbacks."""
     def expect(oid, kind):
-        if (oid, kind) not in reader.lookup("identity_of", (oid,)):
+        rows = reader.lookup("identity_of", (oid,))
+        if not rows or (kind != "identity" and (oid, kind) not in rows):
             raise InvalidMutation("query parameter has wrong identity kind")
 
     def live(oid, kind):
@@ -113,7 +125,7 @@ def evaluate_expression(spec, params, reader, material, blocked):
     fields = validate_expression(spec, expect, material=material)
     validate_binding(spec, params, expect)
     for name, kind in sorted(spec["parameters"].items()):
-        if kind != "json":
+        if kind not in ("json", "identity"):
             live(params[name], kind)
     for field in sorted(fields):
         live(field, "field")
@@ -122,10 +134,10 @@ def evaluate_expression(spec, params, reader, material, blocked):
         for _, member in reader.lookup("type_members", (typ,)):
             candidates[member] = typ
 
-    def matches(member, typ):
+    def matches(member, typ, expression, endpoint=None):
         # Iterative postorder; all children evaluated, not Python short
         # circuit. Empty property reads are dependencies as well.
-        stack = [(spec["where"], False)]
+        stack = [(expression, False)]
         values = []
         while stack:
             node, ready = stack.pop()
@@ -142,9 +154,28 @@ def evaluate_expression(spec, params, reader, material, blocked):
             elif op == "type":
                 values.append(typ == params[node[1]])
             elif op == "standing":
-                values.append((params[node[1]], member) in reader.lookup("standing_of", (member,)))
+                values.append(endpoint["standing"] == params[node[1]] if endpoint is not None else
+                              (params[node[1]], member) in reader.lookup("standing_of", (member,)))
+            elif op == "identity":
+                values.append(member == params[node[1]])
+            elif op == "lifecycle":
+                # Root candidates are already live; endpoint reads retain
+                # withdrawn and superseded revisions.
+                state = ("superseded" if endpoint["successors"] else "withdrawn" if endpoint["withdrawn"] else "live") if endpoint is not None else "live"
+                values.append(state == node[1])
+            elif op in ("outgoing", "incoming"):
+                predicate = params[node[1]]
+                edges = reader.lookup(op, (member, predicate) if op == "outgoing" else (predicate, member))
+                witnesses = []
+                for edge in sorted(edges):
+                    target = edge[2] if op == "outgoing" else edge[0]
+                    _, _, _, _, raw = next(iter(reader.lookup("current_of", (target,))))
+                    data = json.loads(raw)
+                    witnesses.append(matches(target, data["type_id"], node[2], data))
+                values.append(any(witnesses))
             else:
-                rows = reader.lookup("property_of", (member, node[1]))
+                rows = ({(member, node[1], canonical(endpoint["properties"][node[1]]))}
+                        if node[1] in endpoint["properties"] else set()) if endpoint is not None else reader.lookup("property_of", (member, node[1]))
                 values.append(bool(rows) if op == "present" else not rows if op == "absent"
                               else (member, node[1], canonical(params[node[2]])) in rows)
         return values[0]
@@ -154,7 +185,7 @@ def evaluate_expression(spec, params, reader, material, blocked):
         (_, kind), = reader.lookup("identity_of", (member,))
         if kind not in material or spec["kind"] is not None and kind != spec["kind"]:
             continue
-        if matches(member, typ):
+        if matches(member, typ, spec["where"]):
             codes = reader.lookup("realization_code_of", (member,)) if spec["order"] == "code" else ()
             result.append((next(iter(codes))[0] if codes else "", member))
     return [member for _,member in sorted(result)]
