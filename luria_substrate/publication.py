@@ -194,7 +194,7 @@ def publish(directory, code, *, formats=None, destination=None, stdout=False, so
             scope_kind = definition.get("scope", "context")
             allowed = profiles.available_formats(definition)
             default = profiles.default_formats(definition)
-            selection = profiles.select(r, rev.id) if scope_kind == "context" else None
+            selection = profiles.select(r, rev.id) if scope_kind != "record" else None
             requested = tuple(formats) if formats is not None else (("text",) if stdout else default)
             if not requested or len(set(requested)) != len(requested) or not set(requested) <= set(allowed):
                 raise ValueError(f"unsupported or repeated format for {code}; allowed: {', '.join(allowed)}")
@@ -215,6 +215,12 @@ def publish(directory, code, *, formats=None, destination=None, stdout=False, so
                                     "selection_digest": sha(json.dumps({"id": rev.id, "revision": rev.number,
                                         "journal_digest": journal.digest}, sort_keys=True).encode("ascii"))}
                 views = {c: view_manifest(r, c) for c in ("WORKING-CONTEXT", "OPEN-PROPOSALS")}
+                from .style_guide import selection as style_selection
+                style = style_selection(r)
+                if style is not None:
+                    outputs["style-guide.md"] = style.text
+                    views.update(style.views)
+                    extra["style_guide"] = style.metadata
                 renderer = "native-text-v1"
                 scope = "project-text-views"
                 if "html" in requested:
@@ -239,8 +245,8 @@ def publish(directory, code, *, formats=None, destination=None, stdout=False, so
                 if "html" in requested:
                     assets["scoped-context.html"] = sha(files("luria_substrate").joinpath(
                         "publication_templates", "scoped-context.html").read_bytes())
-                renderer = "native-scoped-context-v1"
-                scope = "native-profile-selection"
+                renderer = "native-view-publication-v1" if scope_kind == "views" else "native-scoped-context-v1"
+                scope = "native-view-selection" if scope_kind == "views" else "native-profile-selection"
                 extra["profile"] = selection.metadata
                 binary = [f for f in requested if f in ("arrow", "parquet")]
                 if binary:

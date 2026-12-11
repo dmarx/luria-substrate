@@ -18,6 +18,8 @@ CONTEXT_RENDERERS = LEGACY_CONTEXT_RENDERERS + ("context-arrow-v1", "context-par
 RECORD_RENDERERS = ("native-text-v1", "project-html-v3", "record-arrow-v1", "record-parquet-v1")
 FORMATS = dict(zip(CONTEXT_RENDERERS, ("text", "html", "arrow", "parquet")))
 FORMATS.update(zip(RECORD_RENDERERS, ("text", "html", "arrow", "parquet")))
+VIEW_RENDERERS = ("view-text-v1", "view-html-v1")
+FORMATS.update(zip(VIEW_RENDERERS, ("text", "html")))
 
 
 def install(tx):
@@ -46,16 +48,16 @@ def specification(record, oid):
         scope = "context"
     elif version == 2:
         scope = d.get("scope")
-        if scope not in ("context", "record"):
+        if scope not in ("context", "record", "views"):
             raise JournalError("unsupported publication scope")
-        expected = common | {"scope", "defaults"} | (context if scope == "context" else set())
+        expected = common | {"scope", "defaults"} | (context if scope == "context" else {"sections"} if scope == "views" else set())
     else:
         raise JournalError("unsupported publication specification version")
     if set(d) != expected:
         raise JournalError("invalid publication specification shape")
     if not rev.data["code"] or type(d["purpose"]) is not str or not d["purpose"].strip():
         raise JournalError("publication needs code and purpose")
-    allowed = RECORD_RENDERERS if scope == "record" else CONTEXT_RENDERERS
+    allowed = RECORD_RENDERERS if scope == "record" else VIEW_RENDERERS if scope == "views" else CONTEXT_RENDERERS
     if version == 1:
         allowed = LEGACY_CONTEXT_RENDERERS
     renderers = d["renderers"]
@@ -65,6 +67,19 @@ def specification(record, oid):
     if type(defaults) is not list or not defaults or any(type(x) is not str or x not in renderers for x in defaults) or len(set(defaults)) != len(defaults):
         raise JournalError("invalid publication renderer defaults")
     if scope == "record":
+        return rev, d
+    if scope == "views":
+        sections = d["sections"]
+        if type(sections) is not list or not sections:
+            raise JournalError("view publication requires ordered sections")
+        seen = set()
+        for section in sections:
+            if type(section) is not dict or set(section) != {"title", "view"} or type(section["title"]) is not str or not section["title"].strip() or "\n" in section["title"] or type(section["view"]) is not str:
+                raise JournalError("invalid view publication section")
+            view = record.get(section["view"])
+            if view is None or view.kind != "view" or section["view"] in seen:
+                raise JournalError("view publication requires distinct native views")
+            seen.add(section["view"])
         return rev, d
     # The author chooses the bound; this is a positive UTF-8 byte budget,
     # not a runtime resource quota or a model context-window estimate.
@@ -115,8 +130,10 @@ class Selection:
 def select(record, oid):
     with record.snapshot():
         rev, spec = specification(record, oid)
+        if spec.get("scope", "context") == "views":
+            return select_views(record, rev, spec)
         if spec.get("scope", "context") != "context":
-            raise JournalError("expected context selection")
+            raise JournalError("expected view or context selection")
         working = record.preview(record.resolve("WORKING-CONTEXT"))
         evidence = record.preview(spec["evidence_view"])
         if working.status != "ok" or evidence.status != "ok":
@@ -155,6 +172,47 @@ def select(record, oid):
         return Selection(rev.data["code"], text, selected, views, metadata, tuple(spec["renderers"]))
 
 
+def select_views(record, rev, spec):
+    """Realize ordered named native views without injecting agent context."""
+    views, sections = {}, []
+    lines = ["# " + spec["purpose"], ""]
+    for section in spec["sections"]:
+        oid = section["view"]
+        preview = record.preview(oid)
+        if preview.status != "ok":
+            raise JournalError("blocked view publication section")
+        views[oid] = {"status": preview.status, "digest": preview.digest, "manifest": preview.manifest}
+        members = []
+        seen = set()
+        for src in preview.manifest["sources"]:
+            key = (src["material"], src["revision"])
+            if key in seen:
+                continue
+            seen.add(key)
+            v = record.revision(*key)
+            standing = record.at(v.data["standing"], v.commit) if v.data["standing"] else None
+            members.append({"id": v.id, "revision": v.number, "code": v.data["code"],
+                            "standing": standing.data["code"] if standing else None})
+        sections.append({**section, "members": members})
+        lines.extend(["## " + section["title"], "",
+                      "Entries: " + ", ".join(f"{m['code'] or m['id']}@{m['revision']} [{m['standing'] or 'unspecified'}]" for m in members) if members else "No matching entries.", ""])
+        if preview.text.strip():
+            # The underlying text remains exact; heading demotion is a
+            # rendering concern, not a revision to the selected rule.
+            lines.extend([preview.text.strip(), ""])
+    text = "\n".join(lines).rstrip() + "\n"
+    metadata = {"id": rev.id, "code": rev.data["code"], "revision": rev.number, "commit": rev.commit,
+                "definition": spec, "sections": sections, "utf8_bytes": len(text.encode("utf-8")),
+                "text_sha256": sha(text.encode("utf-8"))}
+    metadata["selection_digest"] = sha(json.dumps({"specification": metadata, "views": views},
+        sort_keys=True, ensure_ascii=True, separators=(",", ":"), allow_nan=False).encode("ascii"))
+    return Selection(rev.data["code"], text, (), views, metadata, tuple(spec["renderers"]))
+
+
+def render_view_text(selection):
+    return "view.md", selection.text
+
+
 def render_text(selection):
     return "context.txt", selection.text
 
@@ -166,7 +224,8 @@ def render_html(selection):
     return "index.html", render("scoped-context.html", title=selection.code, text=selection.text)
 
 
-_REGISTRY = {"context-text-v1": render_text, "context-html-v1": render_html}
+_REGISTRY = {"context-text-v1": render_text, "context-html-v1": render_html,
+             "view-text-v1": render_view_text, "view-html-v1": render_html}
 
 
 def available_formats(spec):

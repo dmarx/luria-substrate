@@ -10,6 +10,8 @@ Use `python -m luria_substrate.project_record publications` to discover other
 scoped publications, or `publish PUB-RECORD --stdout` for the full record context.
 Use `python -m luria_substrate.project_record show CODE` and `search QUERY`
 to inspect the relevant choices, provenance and unresolved questions.
+Read the derived style guide with `python -m luria_substrate.project_record
+publish PUB-STYLE-GUIDE --stdout`.
 [Working with the native record](docs/project-record.md) explains how to
 file and validate a contribution using the native transaction API.
 
