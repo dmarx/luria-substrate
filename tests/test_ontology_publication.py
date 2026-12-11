@@ -1,3 +1,8 @@
+"""Reflective dictionary as an authored description and publication contract (#65).
+
+Descriptions are native properties, separate from structural constraints.
+A standalone project must be able to choose its own description field.
+"""
 import tempfile
 from pathlib import Path
 import shutil
@@ -22,18 +27,26 @@ class OntologyPublicationTests(unittest.TestCase):
             code = "PUB-DATA-DICTIONARY"
             s = select(r, resolve(r, code))
             members = {m["id"]: m for section in s.metadata["sections"] for m in section["members"]}
+            # The project dictionary covers the actual ontology, not a
+            # hardcoded list of names or a count that could hide omissions.
             expected = {oid for oid, kind in r.facts("identity") if kind in CONCEPTS}
             self.assertEqual(set(members), expected)
+            # Compare prose and executable contracts against their exact
+            # native revisions; neither renderer may invent a description.
             for oid, m in members.items():
                 self.assertEqual(m["description_status"], "authored", m["code"])
                 self.assertEqual(m["revision"], r.get(oid).number)
                 self.assertEqual(m["description"], r.get(oid).data["properties"][resolve(r,"description")])
                 self.assertEqual(m["contract"], r.get(oid).data.get("ontology"))
+            # The same contribution adopted GL-006. Test its native standing
+            # and the derived style-guide membership, not adoption by merge.
             self.assertEqual(r.get(resolve(r,"GL-006")).data["standing"],resolve(r,"Active"))
             self.assertIn("GL-006",{m["code"] for m in guide(r).metadata["sections"][0]["members"]})
             self.assertIn("JUSTIFICATION-ANNOTATION",s.text)
             self.assertIn("description",s.text)
             self.assertEqual(publish(ROOT,code,stdout=True),s.text)
+            # Standalone, stdout and site delivery all consume the same
+            # semantic selection, despite different presentation paths.
             dest=Path(tmp)/"site"
             publish(ROOT,"PUB-RECORD",formats=["html"],destination=dest)
             manifest=verify_bundle(dest)
@@ -57,6 +70,8 @@ class OntologyPublicationTests(unittest.TestCase):
                 r=j.record
                 t=r.transaction(actor="gardener",reason="local concept dictionary")
                 typ, f=install(t)
+                # Use the old Luria name in an unrelated ontology: there
+                # must be no implicit dependency on project description.
                 desc=t.define_field("string",code="blurb")
                 color=t.define_field("string",code="color",properties={desc:"Petal <script>color</script>"})
                 plant=t.define_type(code="PLANT",fields=[color],required=[color],properties={desc:"One plant."})
@@ -67,13 +82,21 @@ class OntologyPublicationTests(unittest.TestCase):
                     "renderers":list(ONTOLOGY_RENDERERS),"defaults":list(ONTOLOGY_RENDERERS)}})
                 j.append(t)
                 first=select(r,pub)
+                # UNKNOWN has no authored blurb. The renderer exposes the
+                # gap rather than fabricating a definition. The field label
+                # is an input even though only types are selected.
                 self.assertIn("Description: [missing]",first.text)
                 self.assertIn("color@1",first.text)
                 self.assertIn(color,{i["id"] for i in first.metadata["ontology_inputs"]})
+                # A semantic selection digest is not just the journal head.
+                # Unrelated material leaves this projection identical.
                 t=r.transaction(actor="gardener",reason="unrelated material")
                 t.fragment("no schema change")
                 j.append(t)
                 self.assertEqual(first.metadata,select(r,pub).metadata)
+                # Referenced contract labels and authored prose both carry
+                # revision provenance. Retirement affects live membership,
+                # not the readability of the historical definition.
                 t=r.transaction(actor="gardener",reason="rename field and describe type")
                 t.revise(color,code="petal-color")
                 t.revise(plant,properties={desc:"Living plant <script>not executable</script>."})
@@ -84,6 +107,8 @@ class OntologyPublicationTests(unittest.TestCase):
                 self.assertIn("petal-color@2",after.text)
                 self.assertNotIn("### UNKNOWN",after.text)
                 self.assertEqual(r.revision(plant,1).data["properties"][desc],"One plant.")
+                # Lifecycle inclusion is a native selection choice, not a
+                # hidden template filter. Changing it reveals retired types.
                 t=r.transaction(actor="gardener",reason="include history and field definitions")
                 definition=r.get(pub).data["properties"][f]
                 t.revise(pub,properties={f:{**definition,"include_withdrawn":True,"kinds":["type","field"]}})
@@ -91,12 +116,16 @@ class OntologyPublicationTests(unittest.TestCase):
                 latest=select(r,pub)
                 self.assertIn("### UNKNOWN",latest.text)
                 self.assertIn("withdrawn",latest.text)
+                # The description selector must be a live scalar string
+                # field identity, not simply any existing object.
                 t=r.transaction(actor="gardener",reason="invalid description field")
                 t.revise(pub,properties={f:{**definition,"description_field":plant}})
                 with self.assertRaisesRegex(JournalError,"description field"):
                     j.append(t)
             dest=root/"out"
             deliver(directory,"PUB-GARDEN-TERMS",destination=dest,presentation=p,validate=validate_profiles)
+            # Authored descriptions are untrusted text for HTML purposes;
+            # a literal script-like example must never execute.
             html=(dest/"index.html").read_text()
             self.assertIn("&lt;script&gt;",html)
             self.assertNotIn("<script>",html)
