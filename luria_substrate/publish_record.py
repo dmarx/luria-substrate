@@ -261,6 +261,8 @@ def publish(directory, destination, *, source_ref="main"):
                 successors=successors, history=join_html(revisions),
                 documentation=items_list(render("list-item.html", item=link(f"document-{doc.id}.html", f"{doc.code} · {doc.status}"))
                     for doc in documents if oid in {p["id"] for p in doc.dependencies[1:]}),
+                included=items_list(render("list-item.html", item=link(f"document-{doc.id}.html", f"{doc.code} · {doc.status}"))
+                    for doc in documents if oid in {s["material"] for s in doc.publication_manifest["manifest"].get("sources", [])}),
                 feedback=link(feedback, "Discuss or request a change on GitHub"), identity=oid)
         doc_cards = []
         passage_cards = []
@@ -279,7 +281,7 @@ def publish(directory, destination, *, source_ref="main"):
                 if ident in current:
                     return link(f"{filename(ident)}#revision-{number}", f"{code(ident)}@{number}")
                 if ident in artifacts:
-                    return link(f"document-{ident}.html", f"{code(ident)}@{number}")
+                    return link(f"document-{ident}.html#revision-{number}", f"{code(ident)}@{number}")
                 return f"{code(ident)}@{number}"
             premises = items_list(render("list-item.html", item=revision_link(p["id"], p["revision"]))
                                   for p in d.dependencies[1:] if p["role"] == "premise")

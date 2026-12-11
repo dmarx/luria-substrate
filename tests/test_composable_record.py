@@ -4,7 +4,7 @@ import shutil
 import tempfile
 import unittest
 
-from luria_substrate import Segment
+from luria_substrate import Placement, Segment
 from luria_substrate.documentation import inspect, inspect_all, review_document
 from luria_substrate.journal import Journal, JournalError
 from luria_substrate.project_record import check, resolve
@@ -26,6 +26,8 @@ class ComposableDocumentationTests(unittest.TestCase):
                 for oid in (passage, req, handoff):
                     self.assertEqual(original[oid].status, "fresh")
                 body = original[passage].text
+                frozen_text = r.realize(original[passage].baseline).text
+                frozen_manifest = r.capture_manifest(original[passage].baseline)
                 for oid in (req, handoff):
                     self.assertIn(body, original[oid].text)
                     self.assertIn(passage, {c["id"] for c in original[oid].children})
@@ -56,7 +58,8 @@ class ComposableDocumentationTests(unittest.TestCase):
                 review_document(j, req, actor="test", reason="review requirements", expected_head=r.head)
                 self.assertEqual(inspect(r, req).status, "fresh")
                 self.assertEqual(inspect(r, handoff).status, "stale")
-                self.assertEqual(r.realize(original[passage].baseline).text, r.realize(original[passage].baseline).text)
+                self.assertEqual(r.realize(original[passage].baseline).text, frozen_text)
+                self.assertEqual(r.capture_manifest(original[passage].baseline), frozen_manifest)
                 # A new passage revision propagates actual material, not an
                 # automatically approved interpretation.
                 tx = r.transaction(actor="test", reason="edit shared passage")
@@ -81,3 +84,47 @@ class ComposableDocumentationTests(unittest.TestCase):
             self.assertIn(f"document-{req}.html", (tmp / "site" / f"entry-{dep}.html").read_text())
             with Journal(directory, validate=check) as j:
                 self.assertEqual(inspect(j.record, req).status, "stale")
+
+    def test_live_evidence_query_and_pinned_passage(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            directory = Path(tmp) / "transactions"
+            shutil.copytree(ROOT, directory)
+            with Journal(directory, validate=check) as j:
+                r = j.record
+                handoff, req, passage = (resolve(r, c) for c in ("DOC-HANDOFF", "DOC-REQUIREMENTS", "PASS-AUTHORITY"))
+                old = inspect_all(r)
+                tx = r.transaction(actor="test", reason="new active observation")
+                text = "\n## Fixture evidence\n\nA new observation changes the handoff query.\n"
+                f = tx.fragment(text)
+                obs = tx.composition([Placement.slice(f, 0, len(text))],
+                                     code="OBS-FIXTURE", type_id=resolve(r, "OBSERVATION"),
+                                     standing=resolve(r, "Active"))
+                j.append(tx)
+                now = inspect_all(r)
+                self.assertIn(text, now[handoff].text)
+                self.assertEqual(now[handoff].status, "stale")
+                self.assertEqual(now[req].status, "fresh")
+                self.assertIn(obs, {x["id"] for x in now[handoff].changes})
+                self.assertEqual(r.freshness(old[handoff].baseline), "stale")
+                # Replace one live inclusion with a pinned body. Review must
+                # remove the corresponding child reliance; pinned text is not
+                # a new live interpretation of that passage.
+                pub = r.get(old[req].publication_view)
+                rv = r.get(old[req].review_view)
+                tx = r.transaction(actor="test", reason="pin historical passage citation")
+                segments = [Segment(*x) if x[1] != old[passage].publication_view
+                            else Segment.pin(passage, r.get(passage).number)
+                            for x in pub.data["realization"]["segments"]]
+                tx.revise_view(pub.id, segments)
+                tx.revise_view(rv.id, [Segment(*x) for x in rv.data["realization"]["segments"]
+                                       if x[1] != old[passage].review_view])
+                j.append(tx)
+                review_document(j, req, actor="test", reason="review pinned citation", expected_head=r.head)
+                pinned = inspect(r, req)
+                tx = r.transaction(actor="test", reason="edit live passage")
+                tx.replace_range(passage, 0, 0, "Edited live material.\n")
+                j.append(tx)
+                self.assertEqual(inspect(r, req).text, pinned.text)
+                self.assertEqual(inspect(r, req).status, "fresh")
+                self.assertEqual(inspect(r, passage).status, "stale")
+                self.assertIn("Edited live material.", inspect(r, handoff).text)
