@@ -1,0 +1,43 @@
+name: Verify annotation review and record evidence
+on:
+  push:
+    branches: [prepare-annotation-review-evidence]
+permissions:
+  contents: read
+jobs:
+  prepare:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - run: python -m unittest discover -s tests -p test_annotation_review.py -v
+      - run: python -m unittest discover -s tests -p test_text.py -v
+      - run: |
+          python - <<'PY'
+          import base64
+          from pathlib import Path
+          from luria_substrate import Placement
+          from luria_substrate.journal import Journal
+          from luria_substrate.project_record import check, resolve
+          from luria_substrate.documentation import inspect_all, review_document
+          with Journal("record/transactions",validate=check) as j:
+              r=j.record
+              assert r.head==41
+              tx=r.transaction(actor="ChatGPT",reason="Record verified explicit annotation review lifecycle (#23)")
+              src=tx.create("entity",code="SRC-ANNOTATION-REVIEW-PR51",type_id=resolve(r,"SOURCE"),properties={resolve(r,"source-locator"):"https://github.com/dmarx/luria-substrate/pull/51",resolve(r,"source-title"):"Explicit revision-pinned annotation review workflow and regression tests"})
+              text="\n## Annotation review makes stale anchors explicit without implicit semantic reanchoring\n\nAnnotationReview assesses a current annotation revision against a coherent committed head: current, stale-mappable, stale-unmapped, blocked or retired. Exact retained placement continuity yields only a candidate. An explicit reviewer transaction accepts it or manually supplies current bounds on the same target, checking the base head and exact assessment. Actor and reason are recorded; native identity, layer, value, relations, original anchor and source attribution survive in history. Target-scoped enumeration uses the existing revision index; it is not a global maintained review inbox.\n\nThree focused tests passed, including JSON/compact/interned reopen, overlapping/discontinuous Unicode selections, provenance-only change with identical text, manual review, blocked/retired states, forged and stale assessments, concurrent writer rejection, and base semantics when another target edit is staged. Existing text regression tests also passed. No new plan or runtime dependency, no fuzzy quote matching, no implicit mutation or semantic approval. The API is trusted and opt-in, not an authorization boundary; the low-level revision API remains available. Richer query plans, live/historical search and representative-scale evaluation remain open in #23.\n"
+              f=tx.fragment(text,authors=["ChatGPT"])
+              obs=tx.composition([Placement.slice(f,0,len(text))],code="OBS-027",type_id=resolve(r,"OBSERVATION"),standing=resolve(r,"Active"))
+              tx.relate(obs,resolve(r,"origin"),src)
+              j.append(tx)
+              handoff=resolve(r,"DOC-HANDOFF")
+              assert inspect_all(r)[handoff].status=="stale"
+              review_document(j,handoff,actor="ChatGPT",reason="Review handoff following annotation lifecycle evidence; no policy adoption",expected_head=r.head)
+              assert all(d.status=="fresh" for d in inspect_all(r).values())
+          for i in (42,43):
+              p=Path("record/transactions")/f"{i:06}.json"
+              print(f"NATIVE_ENTRY_{i}="+base64.b64encode(p.read_bytes()).decode())
+          PY
+          python -m luria_substrate.project_record check
