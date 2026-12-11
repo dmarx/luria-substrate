@@ -8,11 +8,12 @@ about truth or a search over every identity. All schema dependencies are
 checked before candidate evaluation, including empty and short-circuited
 branches. Computational reads are not semantic support assertions.
 """
+import json
+
 from .native import InvalidMutation, canonical, _id
 
 PARAMETER_KINDS = frozenset(("type", "term", "json"))
 RELATIONAL_PARAMETERS = PARAMETER_KINDS | {"predicate", "identity"}
-import json
 
 
 def is_expression(spec):

@@ -180,10 +180,9 @@ type universe, not the currently matched subset; widening a universe
 cannot evade local scope rules by adding a predicate excluding forbidden
 types today. This is scope validation, not access control.
 
-The query_result operator is version 2. Existing SQLite realization
-plan v1 files require explicit verified copy migration (or journal
-materialization), not in-place open; the preceding exact plan signature
-is recognized by migrate. Legacy query results/capture digests remain
+The version 2 expression increment changed the query_result operator
+from version 1 to version 2. Existing SQLite plan files require explicit
+verified copy migration (or journal materialization), not in-place open. Legacy query results/capture digests remain
 unchanged on rebuild. No new physical index or runtime dependency.
 Evaluation is per binding over its candidate types, not a general query
 optimizer; relational/derived facts and non-text result identities are
