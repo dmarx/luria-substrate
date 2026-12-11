@@ -5,6 +5,8 @@ knowledge model. Native authoring, attributed text, reflective ontology and
 incremental realization are implemented prototypes; full native corpus import
 and governance parity remain open. This is not yet a replacement for Luria.
 
+**Repository reading guide:** `docs/` contains usage and architecture documentation; [reports/](reports/README.md) contains investigations, evaluation reports and raw measurements. The native record remains authoritative for decisions, standing and evidence.
+
 **New collaborator?** Start with the [handoff guide](docs/handoff.md),
 [requirements](docs/requirements.md), [development roadmap](docs/roadmap.md)
 and [issue backlog](https://github.com/dmarx/luria-substrate/issues).
@@ -47,7 +49,7 @@ The second vertical slice imports Luria's normalized facts, maintains typed/conv
 
 ## Historical replay and cached ingestion
 
-See [historical replay](docs/replay-benchmark.md) and [incremental source ingestion](docs/source-cache.md) for the real Nucleation workload, optional persistent source contributions, and parity checks.
+See [historical replay](reports/replay-benchmark.md) and [incremental source ingestion](docs/source-cache.md) for the real Nucleation workload, optional persistent source contributions, and parity checks.
 
 ## Native knowledge record
 
@@ -71,11 +73,11 @@ Phase 9 supports explicit copy-and-upgrade between built-in native plans while p
 
 ## Native import pilot
 
-A bounded source-to-native import preserves source bytes, interpreted metadata and typed references, and compares the induced held relation set against upstream Clingo. See [the pilot guide](docs/native-import-pilot.md).
+A bounded source-to-native import preserves source bytes, interpreted metadata and typed references, and compares the induced held relation set against upstream Clingo. See [the pilot guide](reports/native-import-pilot.md).
 
 ## Storage investigation
 
-`python -m luria_substrate.storage_probe knowledge.db` measures physical SQLite pages and compares disposable compact layouts without changing the database. See [measured results and proposed engineering sequence](docs/storage-investigation.md).
+`python -m luria_substrate.storage_probe knowledge.db` measures physical SQLite pages and compares disposable compact layouts without changing the database. See [measured results and proposed engineering sequence](reports/storage-investigation.md).
 
 ## Compact storage (opt-in)
 
@@ -87,7 +89,7 @@ Use `RealizationRecord(path, storage="compact")` or `python -m luria_substrate.m
 
 ## Read-path profiling
 
-The interned format uses bounded immutable-value caches without caching query results. See [read-path design and measurements](docs/read-path.md); reproduce the cache-disabled comparison with `LURIA_INTERNED_CACHE=0`.
+The interned format uses bounded immutable-value caches without caching query results. See [read-path design and measurements](reports/read-path.md); reproduce the cache-disabled comparison with `LURIA_INTERNED_CACHE=0`.
 
 ## Architecture and correctness contract
 
