@@ -109,7 +109,14 @@ def status(record, rev):
 def render_site(journal, txs, documents, text_files, configured_views, *, source_ref, presentation):
     """This project's site adapter; generic delivery does not import it."""
     settings = presentation.config["site"]
+    from luria_substrate.publication_templates import output_name
     repository = settings["repository"]
+    if not safe_url(repository):
+        raise ValueError("invalid repository URL")
+    for row in settings["navigation"]:
+        if type(row) is not dict or set(row) != {"output", "label"} or type(row["label"]) is not str:
+            raise ValueError("invalid navigation binding")
+        output_name(row["output"])
     render = presentation.render
     def link(href, label):
         return render("link", href=href, label=label)
@@ -330,5 +337,8 @@ def render_site(journal, txs, documents, text_files, configured_views, *, source
         if name in pages:
             raise ValueError(f"conflicting asset output: {name}")
         pages[name] = data
+    for row in settings["navigation"]:
+        if row["output"] not in pages:
+            raise ValueError("navigation target not published")
     return pages, {"working": sorted(working), "review": sorted(review),
                    "entries": {oid: filename(oid) for oid in order}}

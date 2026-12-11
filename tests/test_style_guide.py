@@ -6,8 +6,9 @@ import unittest
 from luria_substrate import Segment
 from luria_substrate.journal import Journal, JournalError
 from luria_substrate.project_record import check, resolve
-from luria_substrate.publication import publish, verify_bundle
-from luria_substrate.style_guide import selection, FIELD, CODE
+from luria_substrate.publication import verify_bundle
+from project.publication import publish
+from project.style_guide import selection, FIELD, CODE
 
 ROOT = Path(__file__).resolve().parents[1] / "record" / "transactions"
 
@@ -28,7 +29,7 @@ class StyleGuideTests(unittest.TestCase):
             publish(ROOT, "PUB-RECORD", formats=["html"], destination=dest)
             m = verify_bundle(dest)
             self.assertEqual((dest / "style-guide.md").read_text(), s.text)
-            self.assertEqual(m["style_guide"]["selection_digest"], s.metadata["selection_digest"])
+            self.assertEqual(m["configured_views"]["style-guide.html"]["selection_digest"], s.metadata["selection_digest"])
             html = (dest / "style-guide.html").read_text()
             self.assertIn("entry-" + resolve(r, "GL-006") + ".html", html)
             self.assertIn("Proposed rules", html)

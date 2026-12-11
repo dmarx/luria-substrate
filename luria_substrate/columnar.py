@@ -200,12 +200,6 @@ def render_columnar(journal, txs, documents, requested):
         "property_scope": "current live properties; historical values in revision payload"}}
 
 
-def publish_columnar(directory, destination, *, format="both", source_ref="main"):
-    from .publication import publish
-    return publish(directory, "PUB-RECORD", formats=list(formats(format)),
-                   destination=destination, source_ref=source_ref)
-
-
 # A scoped selection is NOT a truncated whole-record export. Its tables
 # have different names and an explicit scope; no implied graph closure.
 SCOPED_SCHEMAS = {

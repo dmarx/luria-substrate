@@ -59,16 +59,29 @@ class Presentation:
     """
     def __init__(self, mapping, *, root, overrides=()):
         config = deepcopy(mapping)
-        if type(config) is not dict or not config.keys() <= {"version", "templates", "assets", "site"} or type(config.get("version")) is not int or config["version"] != 1:
+        if type(config) is not dict or not config.keys() <= {"version", "templates", "assets", "site", "publications"} or type(config.get("version")) is not int or config["version"] != 1:
             raise ValueError("unsupported presentation configuration")
         root = Path(root).resolve()
         if not root.is_dir():
             raise ValueError("presentation root must be a directory")
         config.setdefault("templates", {})
         config.setdefault("assets", {})
+        config.setdefault("publications", {})
         for key in ("templates", "assets"):
             if type(config[key]) is not dict or any(type(k) is not str or not k.strip() or type(v) is not str for k,v in config[key].items()):
                 raise ValueError(f"invalid {key} mapping")
+        if type(config["publications"]) is not dict:
+            raise ValueError("invalid publication bindings")
+        for code, binding in config["publications"].items():
+            if type(code) is not str or not code.strip() or type(binding) is not dict or not binding.keys() <= {"text", "html", "role"} or any(type(v) is not str or not v.strip() for v in binding.values()):
+                raise ValueError("invalid standalone publication binding")
+            if "role" in binding and binding["role"] not in config["templates"]:
+                raise ValueError("unmapped standalone template role")
+            names = [output_name(binding[k]) for k in ("text", "html") if k in binding]
+            if len(set(names)) != len(names):
+                raise ValueError("conflicting standalone output")
+        # Reject non-JSON TOML types before any render.
+        json.dumps(config, allow_nan=False)
         seen = set()
         for override in overrides:
             role, sep, path = override.partition("=")
@@ -90,7 +103,6 @@ class Presentation:
         self._assets = MappingProxyType({name: load(path) for name,path in config["assets"].items()})
         self._config = config
         self._hashes = {path: _hash(data) for path,data in sorted(raw.items())}
-        self._used = set()
 
     @classmethod
     def load(cls, path, *, overrides=()):

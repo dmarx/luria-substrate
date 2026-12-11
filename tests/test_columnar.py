@@ -5,16 +5,14 @@ import shutil
 from pathlib import Path
 import tempfile
 import unittest
-from unittest.mock import patch
 
 from luria_substrate import Placement, RealizationRecord, Segment, Selection
-from luria_substrate.columnar import (SCHEMAS, decode, encoded_tables, fields, logical_digest, rows, tables,
-                                      publish_columnar)
+from luria_substrate.columnar import (SCHEMAS, decode, encoded_tables, fields, logical_digest, rows, tables)
 from luria_substrate.documentation import inspect_all
 from luria_substrate.journal import Journal, entries
 from luria_substrate.project_record import check
 from luria_substrate.publication import manifest, publish_files, verify_bundle
-from luria_substrate.publish_record import publish
+from project.publication import publish_site as publish, DEFAULT_CONFIG
 
 ROOT = Path(__file__).resolve().parents[1] / "record" / "transactions"
 HAS_ARROW = importlib.util.find_spec("pyarrow") is not None
@@ -44,27 +42,22 @@ class BinaryBundleTests(unittest.TestCase):
             self.assertFalse(bad.exists())
 
     def test_template_only_change_does_not_acknowledge_review(self):
-        from luria_substrate import publish_record
-        from luria_substrate import publication_templates
         with tempfile.TemporaryDirectory() as tmp:
             a, b = Path(tmp) / "a", Path(tmp) / "b"
             publish(ROOT, a)
-            package = Path(tmp) / "package"
-            package.mkdir()
-            templates = package / "publication_templates"
-            shutil.copytree(publication_templates.files("luria_substrate").joinpath("publication_templates"), templates)
-            base = templates / "base.html"
+            project = Path(tmp) / "project"
+            project.mkdir()
+            shutil.copytree(DEFAULT_CONFIG.parent / "templates", project / "templates")
+            config = project / "publication.toml"
+            shutil.copyfile(DEFAULT_CONFIG, config)
+            base = project / "templates" / "base.html"
             base.write_text(base.read_text(encoding="utf-8") + "<!-- fixture template change -->", encoding="utf-8")
-            publication_templates.template.cache_clear()
-            try:
-                with patch.object(publication_templates, "files", return_value=package), patch.object(publish_record, "files", return_value=package):
-                    publish(ROOT, b)
-            finally:
-                publication_templates.template.cache_clear()
+            publish(ROOT, b, config=config)
             ma, mb = verify_bundle(a), verify_bundle(b)
             self.assertEqual(ma["documents"], mb["documents"])
             self.assertEqual(ma["journal_digest"], mb["journal_digest"])
-            self.assertNotEqual(ma["assets"]["base.html"], mb["assets"]["base.html"])
+            self.assertNotEqual(ma["assets"]["templates/base.html"], mb["assets"]["templates/base.html"])
+            self.assertNotEqual(ma["presentation"]["digest"], mb["presentation"]["digest"])
             self.assertNotEqual(ma["outputs"]["index.html"], mb["outputs"]["index.html"])
             self.assertEqual(ma["outputs"]["context.txt"], mb["outputs"]["context.txt"])
 
@@ -75,7 +68,7 @@ class ColumnarTests(unittest.TestCase):
         import duckdb
         with tempfile.TemporaryDirectory() as tmp, Journal(ROOT, validate=check) as j:
             dest = Path(tmp) / "bundle"
-            from luria_substrate.publication import publish as deliver
+            from project.publication import publish as deliver
             deliver(ROOT, "PUB-RECORD", formats=["html", "arrow", "parquet"], destination=dest)
             self.assertTrue((dest / "index.html").is_file())
             m = verify_bundle(dest)
@@ -166,7 +159,7 @@ class ColumnarTests(unittest.TestCase):
         from luria_substrate.columnar import SCOPED_SCHEMAS, scoped_rows
         from luria_substrate.publication_profiles import select
         from luria_substrate.project_record import resolve
-        from luria_substrate.publication import publish as deliver
+        from project.publication import publish as deliver
         import duckdb
         with tempfile.TemporaryDirectory() as tmp, Journal(ROOT, validate=check) as j:
             dest = Path(tmp) / "scoped"
