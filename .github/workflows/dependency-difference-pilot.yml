@@ -24,51 +24,48 @@ jobs:
         run: |
           python -m unittest discover -s tests -p test_dependency_difference.py -v
           python -m unittest discover -s tests -p test_kernel_baseline.py -v
-      - name: Adopt guideline through native API
+      - name: File native replay protocol and evidence
         run: |
           python - <<'PY'
           import json
           from pathlib import Path
+          from luria_substrate import Placement
           from luria_substrate.journal import Journal
           from luria_substrate.project_record import check, resolve
+          from luria_substrate.documentation import inspect, review_document
           root=Path("record/transactions")
           with Journal(root,validate=check) as j:
               r=j.record
-              assert r.head==63
-              oid=resolve(r,"GL-007")
-              assert r.get(oid).data["standing"]==resolve(r,"Proposed")
-              t=r.transaction(actor="ChatGPT",reason="Owner explicitly authorizes adoption of GL-007 in conversation; paired measurements replicated, protocol pilot validated")
-              t.revise(oid,standing=resolve(r,"Active"))
+              assert r.head==64
+              def tx(reason):
+                  return r.transaction(actor="ChatGPT",reason=reason)
+              def entry(t,code,typ,title,body,**kw):
+                  text="\n## "+title+"\n\n"+body+"\n"
+                  f=t.fragment(text,authors=["ChatGPT"])
+                  return t.composition([Placement.slice(f,0,len(text))],code=code,type_id=resolve(r,typ),**kw)
+              t=tx("Retrospectively register native replay design implementing adopted GL-007")
+              p=entry(t,"PROTO-002","PROTOCOL","Paired native journal replay","Pinned project journal head 60; fresh file and process per arm, same worker, six uninstrumented pairs per storage format with balanced AB/BA ordering and seeded format-order shuffle (83), one instrumented pair per format. Time staged native transaction resolution and maintenance across 60 transactions, excluding input parsing and final state verification. Compare total replay latency within each pair; exact decoded logical facts, partitions, dependencies, contributions and history digest across arms and formats, per-transaction evaluated counts, contract findings, migration obligations and reopen. Trace SQL separately. Process and file size ceilings are pilot containment, not kernel policy. Native project history is not representative full Nucleation. No independent-host inference or preregistration claim.")
               j.append(t)
-              print("GL_STATUS",r.get(oid).number,r.get(r.get(oid).data["standing"]).data["code"])
-          print("NATIVE_GUIDELINE="+json.dumps((root/"000064.json").read_text(encoding="utf-8")))
+              t=tx("Register measured native execution and bounded interpretation")
+              e=entry(t,"EXP-003","EXPERIMENT","Native replay execution 48841900037","Retrospective registration; individual measurements retained in CI job 150183847015. All 42 arms completed; one worker runnervm5g69j.",properties={resolve(r,"protocol-revision"):[p,1],resolve(r,"experiment-run"):{"source":"https://github.com/dmarx/luria-substrate/actions/runs/48841900037","code_ref":"c8e0a1ab7a1afa639d806a99890ddd775c2337c1","parameters":{"head":60,"untraced_pairs_per_format":6,"traced_pairs_per_format":1,"formats":["json","compact","interned"],"seed":83},"registration":"retrospective","departures":[]}})
+              t.relate(e,resolve(r,"executed-under"),p)
+              o=entry(t,"OBS-037","OBSERVATION","Native replay dependency difference saves writes but little latency","All 42 arms agreed on decoded state and committed history digest d9521e9fca87ad9ff05f45c0f15847191da52d5ae8d2415da9a1909152429d41 and reopened; paired evaluated counts matched. Median candidate/control latency ratios JSON .984135 (range .965713–1.009035, 5/6 favorable), compact .980554 (.956113–1.003132, 5/6), interned .990238 (.972266–.996613, 6/6). Instrumented JSON dependency DELETE statements 9338 to 242, INSERT 28578 to 19630, SELECT 13808 to 23008; each format saved 17896 SQLite row changes. Compact WAL increased 5055272 to 5496112 bytes; JSON and interned WAL modestly fell. SQL statement counts are not row counts. One worker and bounded project history, not universal improvement. Retain opt-in candidate and unchanged default; synthetic changing-read regressions and modest end-to-end native benefit do not justify promotion. Further representative workload evidence would be needed.",standing=resolve(r,"Active"))
+              t.relate(o,resolve(r,"interprets-experiment"),e)
+              src=t.create(code="SRC-EXP-003",type_id=resolve(r,"SOURCE"),properties={resolve(r,"source-locator"):"https://github.com/dmarx/luria-substrate/actions/runs/48841900037",resolve(r,"source-title"):"Native paired replay measurements, job 150183847015"})
+              t.relate(o,resolve(r,"evidence"),src)
+              j.append(t)
+              h=resolve(r,"DOC-HANDOFF")
+              info=inspect(r,h)
+              print("HANDOFF_REVIEW",info.status,[(x["code"],x["before"],x["after"]) for x in info.changes])
+              # Review the exact new observation bodies and existing handoff.
+              assert info.status=="stale"
+              assert {x["code"] for x in info.changes}=={"OBS-036","OBS-037"}
+              for oid in (resolve(r,"OBS-036"),o):
+                  print("REVIEWED_OBSERVATION",r.realize(oid).text)
+              review_document(j,h,actor="ChatGPT",reason="Reviewed OBS-036/037 against paired benchmark logs: scoped synthetic and native results, exact-state verification, changed-read regression, single-worker limitations and opt-in disposition are accurately represented by live evidence selection; existing onboarding and acceptance boundaries unchanged.",expected_head=r.head)
+              assert inspect(r,h).status=="fresh"
+          for n in range(65,68):
+              print("NATIVE_FINISH_"+str(n)+"="+json.dumps((root/f"{n:06d}.json").read_text(encoding="utf-8")))
           PY
           python -m luria_substrate.project_record check
-      - name: Paired native replay on one worker
-        run: |
-          python - <<'PY'
-          import json, subprocess, sys, random, resource, platform
-          def limit():
-              resource.setrlimit(resource.RLIMIT_AS,(2**31,2**31))
-              resource.setrlimit(resource.RLIMIT_FSIZE,(2**28,2**28))
-          rng=random.Random(83)
-          digests=set()
-          print("NATIVE_DESIGN="+json.dumps({"head":60,"seed":83,"pairs":6,"worker":platform.node(),"scope":"native project history, not full corpus"}),flush=True)
-          for traced,reps in ((True,1),(False,6)):
-              for rep in range(reps):
-                  formats=["json","compact","interned"]
-                  rng.shuffle(formats)
-                  for storage in formats:
-                      pair=[]
-                      for diff in ((False,True) if rep%2==0 else (True,False)):
-                          args=[sys.executable,"-m","luria_substrate.native_dependency_benchmark","--head","60","--storage",storage]
-                          if diff: args.append("--dependency-difference")
-                          if traced: args.append("--sql-trace")
-                          p=subprocess.run(args,check=True,capture_output=True,text=True,timeout=90,preexec_fn=limit)
-                          report=json.loads(p.stdout)
-                          digests.add(report["state_digest"])
-                          pair.append(report)
-                          print("NATIVE_MEASUREMENT="+json.dumps({"rep":rep,"report":report}),flush=True)
-                      assert [x["evaluated"] for x in pair[0]["samples"]]==[x["evaluated"] for x in pair[1]["samples"]]
-          assert len(digests)==1,digests
-          PY
+          python -m unittest discover -s tests -p test_composable_record.py -v
