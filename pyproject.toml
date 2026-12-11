@@ -14,5 +14,3 @@ columnar = ["pyarrow==19.0.1", "duckdb==1.2.2"]
 [tool.setuptools.packages.find]
 include = ["luria_substrate*"]
 
-[tool.setuptools.package-data]
-luria_substrate = ["publication_templates/*.html", "publication_templates/*.css", "publication_templates/*.js"]

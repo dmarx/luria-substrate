@@ -9,7 +9,8 @@ import sys
 from .journal import Journal, JournalError
 from .text import Placement
 from .documentation import document_ids, inspect as inspect_document, markdown, review_document, validate_documents
-from .publication import publish, publication_catalog
+from .publication import publication_catalog
+from project.publication import publish
 
 GOVERNING = ("PRINCIPLE", "GUIDELINE", "DECISION")
 ENTRY_TYPES = GOVERNING + ("OBSERVATION", "QUESTION")
@@ -78,7 +79,7 @@ def check(record):
     validate_documents(record)
     from .publication_profiles import validate_profiles
     validate_profiles(record)
-    from .style_guide import validate_style_guide
+    from project.style_guide import validate_style_guide
     validate_style_guide(record)
     from .justification import validate_justifications
     validate_justifications(record)
@@ -149,6 +150,8 @@ def main(argv=None):
     destination.add_argument("--stdout", action="store_true", help="emit one text or standalone HTML artifact")
     destination.add_argument("--output", type=Path, help="fresh directory with verified manifest")
     command.add_argument("--source-ref", default="main")
+    command.add_argument("--config", type=Path, help="project presentation TOML (default: checkout configuration)")
+    command.add_argument("--template", action="append", default=[], metavar="ROLE=PATH", help="override a mapped template relative to config root")
     sub.add_parser("list")
     document = sub.add_parser("document")
     document.add_argument("code")
@@ -180,8 +183,9 @@ def main(argv=None):
     if args.command == "publish":
         try:
             result = publish(args.journal, args.code, formats=args.format,
-                             destination=args.output, stdout=args.stdout, source_ref=args.source_ref)
-        except (JournalError, ValueError, FileExistsError) as exc:
+                             destination=args.output, stdout=args.stdout, source_ref=args.source_ref,
+                             config=args.config, overrides=args.template)
+        except (JournalError, ValueError, OSError, KeyError) as exc:
             parser.error(str(exc))
         if args.stdout:
             sys.stdout.write(result)
