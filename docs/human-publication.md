@@ -57,3 +57,11 @@ richer queries, annotations and governed feedback.
 
 See issue #39. Tests verify actual native view membership, reproducible
 output, revision links, source preservation and unsafe markup escaping.
+
+## Native documentation and shared output contract
+
+The site includes documentation review status, Markdown exports and the
+same agent context as the CLI. A versioned bundle manifest records view
+manifests, document review baselines, source head/digest, template asset
+hashes and SHA-256/byte length of every output except the manifest itself.
+See [documentation and publication](documentation-publication.md).
