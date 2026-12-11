@@ -1,0 +1,10 @@
+{
+  "format": 1,
+  "parent": "c775a04a545f43b47e343539252bebb94f7c4cf64987230ca2c09ced6b5d10ca",
+  "expected_head": 27,
+  "actor": "Claude (Claude Code session, at dmarx's request)",
+  "reason": "Defer ADR-012 to issue #23 at the owner's direction; PRs #35 and #36 are pinned",
+  "commands": [
+    {"data":{"properties":{"dca5e000-0000-4000-8000-000000000007":"Revisit with issue #23 (annotation lifecycle): typed span annotations as the attribution carrier, revision-pinned justification links that flag stale spans, and an edit guard that tracks span material through edits. The owner then reviews the model before any further attribution."},"standing":"dca5e000-0000-4000-8000-000000000003"},"id":"4d4e1e1b-555b-481b-bcd7-3eae1d020f65","kind":null,"operation":"revise"}
+  ]
+}

@@ -2,7 +2,7 @@
 
 # Native governance
 
-Journal head 27.
+Journal head 28.
 
 ## Standing
 
@@ -37,7 +37,7 @@ Documented in lists pages with a section attributed to the entry.
 | `ADR-009` | Active | Separate lossless source evidence from translated native semantics | [handoff](handoff.md) |
 | `ADR-010` | Proposed | Decouple compact physical tuple handles from logical knowledge identity | [roadmap](roadmap.md), [storage-churn](storage-churn.md) |
 | `ADR-011` | Active | Manage project documentation with Luria Substrate | [AGENTS](../AGENTS.md), [documentation](documentation.md), [handoff](handoff.md) |
-| `ADR-012` | Proposed | Publish guides as views over attributable sections | [documentation](documentation.md) |
+| `ADR-012` | Deferred | Publish guides as views over attributable sections | [documentation](documentation.md) |
 | `ADR-013` | Active | Keep project governance outside the substrate library | [documentation](documentation.md), [handoff](handoff.md) |
 | `OBS-001` | Active | Scoped Nucleation replay establishes maintenance locality | [handoff](handoff.md), [roadmap](roadmap.md) |
 | `OBS-002` | Active | Content caching helped one change and hurt another | [handoff](handoff.md), [roadmap](roadmap.md) |
@@ -217,6 +217,14 @@ The intended outcome is replacement, not integration: Luria Substrate is meant t
 
 Retain the logical Store API and native semantic model while experimenting with integer symbol, row and key indirection. The measured static reduction from whole-row IDs warrants a production-format pilot before specialized engines or new table formats. Keep semantic UUIDs independent of physical handles; hashes are lookup accelerators with exact equality and collision handling. Introduce explicit physical format version and copy migration independently of evaluator plan version. Separate scalar compression and history-reference changes so their correctness and latency costs can be measured. Preserve current and historical authority, partition support and negative dependencies; reclaim only unreachable physical data. Reject a direct switch based solely on static file size or a silent rewrite of history. FTS external content and narrower dependencies are subsequent measured opportunities, not prerequisites.
 
+### What must be lostlessly mapped before native corpus import?
+
+Before attempting Nucleation, pilot on this native record and a small Markdown fixture. Inventory source text, typed/converse references, scheme semantics, standing, historical identity, unresolved values and unsupported governance rules. Distinguish exact preservation from a translated semantic assertion. Do not quietly fill absent metadata or equate a successful import with full parity.
+
+### How should independent semantic branches merge?
+
+The journal serializes publication and intentionally exposes concurrent append conflicts. Determine the minimum semantic conflict model for independently revised objects, code collisions, ontology changes, retractions and references to uncommitted identities. Prefer exact intent and explicit conflicts over a silent textual merge. Do not turn a temporary transport into a universal database history format.
+
 ### Publish guides as views over attributable sections
 
 Publish each guide as a native live view that follows ordered section
@@ -245,11 +253,3 @@ stand-off span annotations as the attribution carrier, because their
 values are untyped and do not take part in predicate contracts, and
 rendering attribution markers into the page text, which would make the
 published bytes differ from the native view.
-
-### What must be lostlessly mapped before native corpus import?
-
-Before attempting Nucleation, pilot on this native record and a small Markdown fixture. Inventory source text, typed/converse references, scheme semantics, standing, historical identity, unresolved values and unsupported governance rules. Distinguish exact preservation from a translated semantic assertion. Do not quietly fill absent metadata or equate a successful import with full parity.
-
-### How should independent semantic branches merge?
-
-The journal serializes publication and intentionally exposes concurrent append conflicts. Determine the minimum semantic conflict model for independently revised objects, code collisions, ontology changes, retractions and references to uncommitted identities. Prefer exact intent and explicit conflicts over a silent textual merge. Do not turn a temporary transport into a universal database history format.
