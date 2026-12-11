@@ -79,4 +79,45 @@ Run each worker with a wall limit, three fresh-process repetitions per tier:
 
 Synthetic tiers are native generated compositions and bounded metadata churn,
 not Nucleation. The project source is pinned by journal digest. Raw benchmark
-results and interpretation will be recorded after the experiment.
+results and interpretation follow.
+
+## Observed results
+
+[CI run 48720593972](https://github.com/dmarx/luria-substrate/actions/runs/48720593972)
+completed four tests, a verified 49-file mixed-format output (plus manifest),
+and nine fresh-process workers. The [raw JSONL](columnar-benchmark-results.jsonl)
+retains all observed values and logical digests. Each tier's three runs
+agreed on its complete logical digest. Project head 29, journal digest
+412862b0f68c37fb6db525893afa6fe0adc7b2e713c635567c6e3fb45bb44407.
+Linux x86-64, AMD EPYC 7763, Python 3.12.16, SQLite 3.46.1,
+PyArrow 19.0.1, DuckDB 1.2.2 (one query thread). Medians of three workers;
+MiB = bytes/2^20, rounded. Sizes sum only the analytical tables, not text
+outputs or manifest. The native query runs through the embedded logical
+API; SQLite is a separate logical extract with no added indexes.
+
+| Workload | Identities / revisions | Selection ms | Arrow MiB | Parquet MiB | SQLite extract MiB |
+|---|---:|---:|---:|---:|---:|
+| Project | 444 / 449 | 86.71 | 0.952 | 0.224 | 1.031 |
+| Synthetic 128 compositions | 257 / 289 | 10.36 | 0.299 | 0.046 | 0.355 |
+| Synthetic 512 compositions | 1025 / 1057 | 38.58 | 1.055 | 0.069 | 1.078 |
+
+| Workload | Arrow encode / decode ms | Parquet encode / decode ms | SQLite extract load ms | Native / Arrow / Parquet / SQLite warm join ms |
+|---|---:|---:|---:|---:|
+| Project | 1.12 / 0.55 | 9.00 / 14.15 | 12.65 | 3.22 / 1.73 / 1.46 / 0.40 |
+| Synthetic 128 | 0.68 / 0.49 | 5.44 / 11.19 | 8.95 | 1.87 / 1.69 / 1.38 / 0.23 |
+| Synthetic 512 | 1.20 / 0.43 | 7.33 / 13.08 | 20.51 | 6.96 / 1.87 / 1.61 / 0.91 |
+
+Parquet was about 76% smaller than uncompressed Arrow IPC for the project,
+and 93% smaller for the highly repetitive synthetic-512 workload. The latter
+is not a realistic compression estimate. Arrow serialized and decoded much
+faster in these bounded runs; the simple two-table join was fastest on the
+SQLite extract. Native selection dominates project export latency. Typed
+table construction was 3.60 ms for the project (after import), and whole
+worker peak RSS was 173860 KiB (~170 MiB), including all engines, not
+per-format memory. First-query times and distributions are in raw rows;
+file write time, independent source replay time, and machine-cold I/O are
+not included in serialization timings. This is evidence for analytical
+interoperability and complementary use, not for switching storage engines.
+Keep Arrow as optional process exchange and Parquet as an optional persisted
+projection. Measure real corpus-scale workload (#19) before generalizing
+performance. No new format adoption or policy standing is implied.

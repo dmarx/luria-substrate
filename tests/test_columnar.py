@@ -81,6 +81,16 @@ class ColumnarTests(unittest.TestCase):
             expected = rows(r, transactions=entries(ROOT))
             self.assertEqual(m["columnar"]["logical_digest"], logical_digest(expected))
             self.assertEqual(set(m["columnar"]["tables"]), set(SCHEMAS))
+            self.assertEqual({tuple(v) for v in expected["identity"]}, r.facts("identity"))
+            self.assertEqual({tuple(v) for v in expected["revision"]}, r.facts("revision"))
+            for oid, kind in r.facts("identity"):
+                history = r.history(oid)
+                self.assertEqual([tuple(v) for v in expected["revision"] if v[0] == oid],
+                                 [(oid, rev.number, rev.commit, rev.payload) for rev in history])
+                for rev in history:
+                    if kind == "composition" and "realization" in rev.data:
+                        row = next(v for v in expected["capture"] if v[0] == oid and v[1] == rev.number)
+                        self.assertEqual(json.loads(row[5]), r.capture_manifest(oid)["manifest"])
             for name, vals in expected.items():
                 names = [col for col, _ in fields(name)]
                 for fmt in ("arrow", "parquet"):
@@ -137,6 +147,7 @@ class ColumnarTests(unittest.TestCase):
             data = rows(r)
             ts = tables(data, head=r.head, journal_digest=None)
             encoded = encoded_tables(ts, "both")
+            self.assertEqual(encoded, encoded_tables(ts, "both"))
             for n in SCHEMAS:
                 for fmt in ("arrow", "parquet"):
                     self.assertTrue(decode(encoded[f"{n}.{fmt}"], fmt).equals(ts[n], check_metadata=True))
