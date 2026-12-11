@@ -2,7 +2,7 @@
 import json
 import sys
 from pathlib import Path
-from luria_substrate import Placement
+from luria_substrate import Placement, Selection
 from luria_substrate.journal import Journal
 from luria_substrate.project_record import check, resolve
 
@@ -55,6 +55,17 @@ with Journal(root, validate=check) as j:
             t.withdraw(rel)
     for pred, code in retired.items():
         t.withdraw(pred)
+    # Native fusion events pin both input definitions and the revised
+    # surviving definition. Predicate assignments currently need an explicit
+    # migration audit: kernel obligations cover type and term assignments.
+    for old_code, new_code, explanation in (
+        ("commitment-origin", "origin", "Same attributed provenance semantics; widen the shared origin contract."),
+        ("grounded-in-requirement", "depends-on", "GL-017 explicitly relies on REQ-002 as a governing premise; preserve that reliance while widening the shared dependency contract."),
+    ):
+        a, b = r.get(oid(old_code)), r.get(oid(new_code))
+        fragment = t.fragment(explanation, authors=["ChatGPT"])
+        t.transform("fusion", [(a.id, a.number), (b.id, b.number)],
+                    [(b.id, b.number+1)], rationale=Selection(fragment, 1, ((0,len(explanation)),)))
     # Labels are a reusable descriptive field; not a second TERM type.
     label = r.resolve("preferred-term")
     if label is None:
