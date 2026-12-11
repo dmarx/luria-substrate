@@ -43,8 +43,8 @@ def _typed_ids(record, name):
         return ()
     # Include retired artifacts so downstream users can explain blocked
     # dependencies, rather than quietly losing their target identities.
-    return tuple(sorted(oid for oid, kind in record.facts("identity")
-                        if kind == "composition" and record.get(oid).data["type_id"] == typ))
+    return tuple(sorted(oid for oid, _ in record.facts("identity")
+                        if record.get(oid).data["type_id"] == typ))
 
 
 def document_ids(record):
