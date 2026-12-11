@@ -23,6 +23,15 @@ class StyleGuideTests(unittest.TestCase):
             self.assertIn("GL-004", {m["code"] for m in active["members"]})
             self.assertNotIn("GL-006", {m["code"] for m in proposed["members"]})
             self.assertIn("GL-006", {m["code"] for m in active["members"]})
+            # DP-013 is an active design principle; GL-008 is a proposed
+            # way of realizing it in ordinary test maintenance. Verify the
+            # actual reliance edge, not merely their co-occurrence in prose.
+            self.assertIn("DP-013", {m["code"] for m in active["members"]})
+            self.assertIn("GL-007", {m["code"] for m in active["members"]})
+            self.assertIn("GL-008", {m["code"] for m in proposed["members"]})
+            self.assertNotIn("GL-008", {m["code"] for m in active["members"]})
+            dp, gl, pred = (resolve(r, code) for code in ("DP-013", "GL-008", "depends-on"))
+            self.assertIn((gl, pred, dp), r.lookup("outgoing", (gl, pred)))
             self.assertIn("magic numbers", s.text)
             self.assertEqual(publish(ROOT, CODE, stdout=True), s.text)
             dest = Path(tmp) / "site"
@@ -32,6 +41,8 @@ class StyleGuideTests(unittest.TestCase):
             self.assertEqual(m["configured_views"]["style-guide.html"]["selection_digest"], s.metadata["selection_digest"])
             html = (dest / "style-guide.html").read_text()
             self.assertIn("entry-" + resolve(r, "GL-006") + ".html", html)
+            self.assertIn("entry-" + dp + ".html", html)
+            self.assertIn("entry-" + gl + ".html", html)
             self.assertIn("Proposed rules", html)
             self.assertIn('href="style-guide.html"', (dest / "index.html").read_text())
             bundle = Path(tmp) / "view"
