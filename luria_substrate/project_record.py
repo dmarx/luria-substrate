@@ -87,6 +87,8 @@ def check(record):
     validate_protocols(record)
     from .requirements import validate_requirements
     validate_requirements(record)
+    from .commitments import validate_commitments
+    validate_commitments(record)
     if failures:
         raise JournalError("\n".join(failures))
 
@@ -157,6 +159,7 @@ def main(argv=None):
     command.add_argument("--config", type=Path, help="project presentation TOML (default: checkout configuration)")
     command.add_argument("--template", action="append", default=[], metavar="ROLE=PATH", help="override a mapped template relative to config root")
     sub.add_parser("list")
+    sub.add_parser("commitments", help="discover general and specialized commitments without conflating standing with fulfillment")
     requirement = sub.add_parser("requirement", help="inspect commitment and satisfaction evidence separately")
     requirement.add_argument("code")
     impact = sub.add_parser("protocol-impact", help="list executions and observations affected by a protocol defect")
@@ -224,6 +227,9 @@ def main(argv=None):
             result = review_document(journal, resolve(r, args.code), actor=args.actor,
                                      reason=args.reason, expected_head=args.expected_head)
             print(f"Reviewed documentation at native commit {result.revision}")
+        elif args.command == "commitments":
+            from .commitments import inventory
+            print(json.dumps(inventory(r), indent=2))
         elif args.command == "requirement":
             from .requirements import inspect
             result = inspect(r, resolve(r, args.code))
