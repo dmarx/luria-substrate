@@ -85,6 +85,8 @@ def check(record):
     validate_justifications(record)
     from .experimental_protocol import validate_protocols
     validate_protocols(record)
+    from .requirements import validate_requirements
+    validate_requirements(record)
     if failures:
         raise JournalError("\n".join(failures))
 
@@ -155,6 +157,8 @@ def main(argv=None):
     command.add_argument("--config", type=Path, help="project presentation TOML (default: checkout configuration)")
     command.add_argument("--template", action="append", default=[], metavar="ROLE=PATH", help="override a mapped template relative to config root")
     sub.add_parser("list")
+    requirement = sub.add_parser("requirement", help="inspect commitment and satisfaction evidence separately")
+    requirement.add_argument("code")
     impact = sub.add_parser("protocol-impact", help="list executions and observations affected by a protocol defect")
     impact.add_argument("code")
     document = sub.add_parser("document")
@@ -220,6 +224,11 @@ def main(argv=None):
             result = review_document(journal, resolve(r, args.code), actor=args.actor,
                                      reason=args.reason, expected_head=args.expected_head)
             print(f"Reviewed documentation at native commit {result.revision}")
+        elif args.command == "requirement":
+            from .requirements import inspect
+            result = inspect(r, resolve(r, args.code))
+            result["goals"] = [r.get(oid).data["code"] for oid in result["goals"]]
+            print(json.dumps(result, indent=2))
         elif args.command == "protocol-impact":
             from .experimental_protocol import impact
             result = impact(r, resolve(r, args.code))
