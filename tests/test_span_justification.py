@@ -8,7 +8,8 @@ from luria_substrate.journal import Journal, JournalError
 from luria_substrate.project_record import check, resolve
 from luria_substrate.documentation import inspect, review_document
 from luria_substrate.justification import inspect as justification
-from luria_substrate.publication import publish, verify_bundle
+from luria_substrate.publication import verify_bundle
+from project.publication import publish
 
 ROOT = Path(__file__).resolve().parents[1] / "record" / "transactions"
 SENTENCE = "Substrate uses native maintained views rather than Jinja as the semantic selection mechanism."

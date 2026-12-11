@@ -148,3 +148,15 @@ its own revision and transaction record the change, and the publication manifest
 changes. No implicit semantic approval or global maintained inbox. This pilot
 anchors authored body spans, not arbitrary generated HTML offsets or transcluded
 occurrence paths. Use the native source maps to locate the underlying material.
+
+## External presentation configuration
+
+Native publication specifications describe semantic scope; presentation
+bindings are external trusted inputs. A project may select templates and
+output names independently of the native spec. The checkout's project
+adapter supplies its own governing-context convention and site layout;
+standalone view-only publications can be delivered by the reusable
+library without that project adapter or validator. Template and asset
+hashes plus effective configuration have a separate presentation digest.
+Changing them is not a semantic review or a new native revision. See
+[publication configuration](publication-configuration.md).

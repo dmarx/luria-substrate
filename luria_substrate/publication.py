@@ -148,9 +148,10 @@ def publish(directory, code, *, formats=None, destination=None, stdout=False, so
             presentation=None, validate=None, record_adapter=None):
     """One selection, renderer dispatch, and delivery contract.
 
-    Whole-record directory publications include companion Markdown/context
-    artifacts for navigation and provenance. stdout emits only one primary
-    text artifact, or a scoped standalone HTML artifact, without a manifest.
+    View-only publications need no project policy. The caller supplies the
+    validator, presentation snapshot, and (for record scope) record adapter.
+    stdout emits a single primary text or scoped HTML artifact without a
+    persisted manifest. Record adapters define their own companion outputs.
     """
     from . import publication_profiles as profiles
     if bool(stdout) == (destination is not None):
@@ -200,6 +201,8 @@ def publish(directory, code, *, formats=None, destination=None, stdout=False, so
                 if binary:
                     from .columnar import render_scoped_columnar
                     encoded, metadata = render_scoped_columnar(journal, selection, binary)
+                    if set(encoded) & outputs.keys():
+                        raise ValueError("conflicting columnar publication output")
                     outputs.update(encoded)
                     extra.update(metadata)
                     renderer = "native-scoped-mixed-v1"
