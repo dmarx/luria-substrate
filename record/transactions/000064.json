@@ -1,0 +1,10 @@
+{
+  "format": 1,
+  "parent": "6837a7ff97760f72d0722192ce3c47dde921e931aef02363ad17945176d912ff",
+  "expected_head": 63,
+  "actor": "ChatGPT",
+  "reason": "Owner explicitly authorizes adoption of GL-007 in conversation; paired measurements replicated, protocol pilot validated",
+  "commands": [
+    {"data":{"standing":"dca5e000-0000-4000-8000-000000000001"},"id":"9b7e064d-8812-40be-9d29-0e715f0f73a5","kind":null,"operation":"revise"}
+  ]
+}
