@@ -1,0 +1,49 @@
+name: Verify native expression queries
+on:
+  push:
+    branches: [prepare-query-expression-evidence]
+permissions:
+  contents: read
+jobs:
+  prepare:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - run: python -m luria_substrate.project_record publish PUB-CONTRIBUTOR --stdout
+      - run: python -m unittest discover -s tests -p test_query_expression.py -v
+      - run: python -m unittest discover -s tests -p test_realization.py -v
+      - run: python -m unittest discover -s tests -p test_migration.py -v
+      - run: |
+          python - <<'PY'
+          from pathlib import Path
+          import base64
+          from luria_substrate import Placement
+          from luria_substrate.journal import Journal
+          from luria_substrate.project_record import check, resolve
+          from luria_substrate.documentation import inspect_all, review_document
+          with Journal("record/transactions",validate=check) as j:
+              r=j.record
+              assert r.head==49
+              assert all(d.status=="fresh" for d in inspect_all(r).values())
+              tx=r.transaction(actor="ChatGPT",reason="Record verified composable native predicate expressions and plan boundary (#55; DP-013)")
+              src=tx.create("entity",code="SRC-QUERY-EXPRESSION-PR62",type_id=resolve(r,"SOURCE"),properties={resolve(r,"source-locator"):"https://github.com/dmarx/luria-substrate/pull/62",resolve(r,"source-title"):"Versioned native query expression implementation and independent revision-scan oracle"})
+              text="\n## Composable native predicates make missing properties queryable\n\nVersion 2 query definitions declare a finite union of structural type partitions, typed named binding parameters, and Boolean expressions over type, standing, exact canonical JSON equality, property presence and absence. Negation complements that declared universe, not epistemic truth. Every referenced schema input must be available even for empty candidate sets and logically irrelevant branches. All predicate branches read tracked partitions, including empty property lookups. Invalid new definitions and bindings reject; incompatible unchanged bindings block until repaired. Scope validators check declared candidate types instead of current matching members.\n\nIndependent revision-scan oracle tests compare membership, order, realization and source correspondence through mutations, including absent/null/false/zero/empty distinctions, classification, standing, code, withdrawal/restore, negative membership, rollback and reopen on JSON, compact and interned. In the tested two-binding fixture a missing-to-present edit recomputed one binding and one view; an unrelated untyped entity edit recomputed neither. No general scale claim: evaluation is per binding over its candidate partitions. Existing legacy realization and migration tests passed. The query_result operator version is bumped; explicit verified copy migration recognizes the preceding exact built-in manifest and preserves legacy capture digests, source history and query results. The migration regression constructs the prior signature using the unchanged legacy branch, not a full previous executable. No new physical index, runtime dependency, relation traversal or non-text result type. This enables DP-013's justification-gap queries; relational and review facts remain #56/#57.\n"
+              f=tx.fragment(text,authors=["ChatGPT"])
+              obs=tx.composition([Placement.slice(f,0,len(text))],code="OBS-029",type_id=resolve(r,"OBSERVATION"),standing=resolve(r,"Active"))
+              tx.relate(obs,resolve(r,"origin"),src)
+              tx.relate(obs,resolve(r,"depends-on"),resolve(r,"DP-013"))
+              j.append(tx)
+              handoff=resolve(r,"DOC-HANDOFF")
+              assert inspect_all(r)[handoff].status=="stale"
+              review_document(j,handoff,actor="ChatGPT",reason="Review handoff following expression-query evidence; no new policy adoption",expected_head=r.head)
+              assert all(d.status=="fresh" for d in inspect_all(r).values())
+          for p in sorted(Path("record/transactions").glob("*.json")):
+              if int(p.stem)>49:
+                  print("NATIVE_ENTRY_"+str(int(p.stem))+"="+base64.b64encode(p.read_bytes()).decode())
+          PY
+          python -m luria_substrate.project_record check
+      - run: python -m luria_substrate.project_record publish PUB-RECORD --format html --output /tmp/site --source-ref "$GITHUB_SHA"
+      - run: python -m luria_substrate.project_record verify-publication /tmp/site
