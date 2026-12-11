@@ -208,6 +208,7 @@ class Document:
     children: tuple[dict, ...]
     own_status: str
     blockers: tuple[str, ...]
+    justifications: tuple[dict, ...]
 
     def metadata(self):
         return {k: v for k, v in self.__dict__.items() if k != "text"}
@@ -264,6 +265,8 @@ def inspect_all(record):
                     if old.get(x, set()) != new.get(x, set()):
                         changes.append({"id": x, "code": code(record, x),
                                         "before": _numbers(old.get(x, ())), "after": _numbers(new.get(x, ()))})
+            from .justification import for_target
+            justifications = for_target(record, oid)
             blockers = []
             for x in (oid, *spec.premises):
                 v = record.get(x)
@@ -272,13 +275,15 @@ def inspect_all(record):
             for p in (current, preview):
                 if p.status != "ok":
                     blockers.extend(p.data.get("errors", ()))
+            blockers.extend(f"{a['code']}: justification blocked" for a in justifications if a["status"] == "blocked")
             own = ("blocked" if blockers else
                    record.freshness(baseline.id) if baseline else "unreviewed")
             for child in children:
                 if child.status == "blocked":
                     blockers.append(f"{child.code} is blocked")
             status = ("blocked" if blockers else
-                      "stale" if any(c.status != "fresh" for c in children) and own == "fresh" else own)
+                      "stale" if (any(c.status != "fresh" for c in children) or
+                                  any(a["status"] != "current" for a in justifications)) and own == "fresh" else own)
             result[oid] = Document(oid, code(record, oid), doc.number, pub.id, review.id, status,
                         baseline.id if baseline else None, baseline.commit if baseline else None,
                         tuple(changes), dependencies, preview.text if preview.status == "ok" else None,
@@ -286,7 +291,7 @@ def inspect_all(record):
                          "manifest": preview.manifest if preview.status == "ok" else preview.data},
                         current.digest, spec.kind,
                         tuple({"id": c.id, "code": c.code, "status": c.status, "revision": c.revision}
-                              for c in children), own, tuple(dict.fromkeys(blockers)))
+                              for c in children), own, tuple(dict.fromkeys(blockers)), justifications)
             return result[oid]
         return {oid: get(oid) for oid in specs}
 
@@ -310,6 +315,8 @@ def review_document(journal, oid, *, actor, reason, expected_head):
             raise JournalError("blocked documentation cannot be reviewed")
         if any(c["status"] != "fresh" for c in info.children):
             raise JournalError("review included passages before reviewing parent")
+        if any(a["status"] != "current" for a in info.justifications):
+            raise JournalError("review span justifications before reviewing document")
         if info.status == "fresh":
             raise JournalError("documentation already reviewed at this dependency state")
         tx = r.transaction(actor=actor, reason=reason, expected_head=head)
@@ -331,6 +338,13 @@ def markdown(info):
             f"{d['after'] if d['after'] is not None else 'absent'}" for d in info.changes]
     if info.blockers:
         lines += ["Blocked inputs:"] + [f"- {b}" for b in info.blockers]
+    if info.justifications:
+        lines += ["Span justifications:"]
+        for a in info.justifications:
+            lines += [f"- {a['code']}@{a['revision']} [{a['status']}; anchor {a['anchor_status']}] (body revision {a['anchor'][1]})",
+                      "  Quoted span: " + " … ".join(a["quote"]),
+                      "  Rationale: " + a["rationale"],
+                      "  Premises: " + ", ".join(f"{p['code']}@{p['revision']} [{p['status']}; current {p['current_revision']}]" for p in a["premises"])]
     if info.status != "fresh":
         lines.append("Review required; this is not current governing instruction.")
     return "\n".join(lines) + "\n\n" + (info.text if info.text is not None else "[Publication blocked; no current text available.]") + "\n"

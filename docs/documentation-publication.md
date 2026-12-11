@@ -125,3 +125,26 @@ merely renderer choices. Do not route them through the read-only publication
 interface or imply recoverability from analytical tables. Streaming/staged
 large-output rendering should be evaluated against representative corpus
 workloads (#19), not assumed necessary from small pilot results.
+
+## Span-level justification
+
+A JUSTIFICATION-ANNOTATION is a native annotation on a specific authored
+body revision, with half-open code-point intervals, rationale, and explicit
+premise revision pins. justified-by edges point to the same premise identities
+for graph traversal. These are claims of semantic support, not source authorship
+or proof of correctness. The pinned revisions and the live edges have different
+roles: changing a premise does not rewrite the historical justification.
+
+The document's existing reliance view must include each span premise. The
+published document metadata and Markdown/HTML report exact anchored quotations,
+rationale, pinned versus current premise revisions and anchor/reliance status.
+A stale anchor or premise flags review; blocked justification blocks document
+review. Reanchor explicitly using the annotation review API; to revalidate the
+premises explicitly revise the annotation value with newly reviewed pins and
+rationale, and update graph edges/reliance view if the premise set changes.
+Reviewing a document alone cannot revalidate a stale span justification.
+An annotation-only rationale edit does not create a new document capture;
+its own revision and transaction record the change, and the publication manifest
+changes. No implicit semantic approval or global maintained inbox. This pilot
+anchors authored body spans, not arbitrary generated HTML offsets or transcluded
+occurrence paths. Use the native source maps to locate the underlying material.

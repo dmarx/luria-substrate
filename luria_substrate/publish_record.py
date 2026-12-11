@@ -262,6 +262,17 @@ def render_site(journal, txs, documents, text_files, *, source_ref):
     doc_cards = []
     passage_cards = []
     artifacts = {d.id: d for d in documents}
+    def justification_cards(d):
+        return join_html(render("span-justification.html", id=a["id"], code=a["code"],
+                                status=a["status"], anchor_status=a["anchor_status"],
+                                revision=a["anchor"][1], quote=" … ".join(a["quote"]),
+                                rationale=a["rationale"], premises=items_list(
+                                    render("list-item.html", item=join_html((
+                                        link(f"{filename(p['id'])}#revision-{p['revision']}", f"{p['code']}@{p['revision']}"),
+                                        render("plain.html", value=f" [{p['status']}; current {p['current_revision']}]"))))
+                                    for p in a["premises"]))
+                         for a in d.justifications)
+
     for d in documents:
         filename_doc = f"document-{d.id}.html"
         (passage_cards if d.kind == "passage" else doc_cards).append(render("documentation-card.html", code=d.code, status=d.status,
@@ -284,6 +295,7 @@ def render_site(journal, txs, documents, text_files, *, source_ref):
                              before=revision_link(c["id"], c["before"]),
                              after=revision_link(c["id"], c["after"])) for c in d.changes)
         add(filename_doc, d.code, "documentation-detail.html", code=d.code, status=d.status,
+            justifications=justification_cards(d) or render("empty.html", message="No span justifications."),
             text=prose(text_files[f"document-{d.id}.md"]), markdown_href=f"document-{d.id}.md",
             premises=premises or render("empty.html", message="No direct premises."),
             changed=changed or render("empty.html", message="No changed inputs recorded."),
@@ -303,7 +315,9 @@ def render_site(journal, txs, documents, text_files, *, source_ref):
     if style is not None:
         references = items_list(render("list-item.html", item=entry_link(m["id"]))
                                 for section in style.metadata["sections"] for m in section["members"])
-        add("style-guide.html", "Style guide", "style-guide.html", text=prose(style.text), references=references)
+        intro = next((d for d in documents if d.code == "DOC-STYLE-GUIDE"), None)
+        add("style-guide.html", "Style guide", "style-guide.html", text=prose(style.text), references=references,
+            explanation=link(f"document-{intro.id}.html", "How the guide works, with span-level justification") if intro else "")
     pages.update(text_files)
     pages["style.css"] = asset("style.css")
     pages["search.js"] = asset("search.js")
