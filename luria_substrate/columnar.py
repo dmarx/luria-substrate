@@ -124,7 +124,7 @@ def logical_digest(data):
 
 def tables(data, *, head, journal_digest):
     pa = pyarrow()
-    types = {"s": pa.string(), "i": pa.int64(), "b": pa.bool_(), "l": pa.list_(pa.string())}
+    types = {"s": pa.string(), "i": pa.int64(), "b": pa.bool_(), "l": pa.list_(pa.field("element", pa.string()))}
     result = {}
     for name in SCHEMAS:
         cols = fields(name)
