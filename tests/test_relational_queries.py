@@ -238,7 +238,7 @@ class RelationalTests(unittest.TestCase):
         # Construct the prior manifest with the unchanged v2 evaluator path.
         # This is a signature/rebuild regression, not a test of an old binary.
         from luria_substrate import realization
-        previous=tuple(replace(op,version="2",reads=tuple(p for p in op.reads if p not in ("incoming","outgoing"))) if op.name=="query_result" else op for op in realization.OPERATORS)
+        previous=tuple(replace(op,version="2",reads=tuple(p for p in op.reads if p not in ("incoming","outgoing","revision_of"))) if op.name=="query_result" else op for op in realization.OPERATORS)
         with tempfile.TemporaryDirectory() as tmp:
             source,target=Path(tmp)/"old",Path(tmp)/"new"
             with patch.object(realization,"OPERATORS",previous),RealizationRecord(source) as r:

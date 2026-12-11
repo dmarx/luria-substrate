@@ -16,7 +16,7 @@ from .native import EDITABLE, InvalidMutation, canonical, _id
 from .ontology import OntologyRecord, OntologyTransaction
 from .text import Placement
 from .query_expression import (is_expression, validate_expression, validate_binding,
-                               evaluate_expression)
+                               evaluate_expression, identity_result)
 
 KINDS = frozenset(("view", "query", "query_binding"))
 MATERIAL = frozenset(("fragment", "composition"))
@@ -106,7 +106,7 @@ def _query(key, r):
             except InvalidMutation as exc:
                 raise BlockedView(f"binding {oid} incompatible with query {query}@{qrev}: {exc}") from exc
             result = {"query": query, "query_revision": qrev, "binding_revision": number,
-                      "members": members}
+                      **(members if identity_result(spec) else {"members": members})}
             return {(oid, "ok", canonical(result))}
         if set(params) != _parameters(spec):
             raise BlockedView(f"binding {oid} incompatible with query {query}@{qrev}")
@@ -198,6 +198,9 @@ def _view(key, r):
                     if status != "ok":
                         errors.add(result["error"])
                         continue
+                    if result.get("result_kind") == "identities":
+                        errors.add(f"identity query cannot supply text material: {segment.target}")
+                        continue
                     revisions.add((segment.target, result["binding_revision"]))
                     revisions.add((result["query"], result["query_revision"]))
                     queries[segment.target] = result
@@ -251,8 +254,8 @@ def _domain(kind):
 
 OPERATORS = (
     Operator("query_result", "query_result", ("current_of", "ontology_live_of", "type_members",
-             "identity_of", "standing_of", "property_of", "realization_code_of", "outgoing", "incoming"),
-             _query, _domain("query_binding"), version="3"),
+             "identity_of", "standing_of", "property_of", "realization_code_of", "outgoing", "incoming", "revision_of"),
+             _query, _domain("query_binding"), version="4"),
     Operator("view_result", "view_result", ("current_of", "revision_of", "identity_of",
              "query_result_of"), _view, _domain("view")),
     Operator("view_text", "view_text", ("view_result_of",), _view_text, _domain("view")),
@@ -306,6 +309,13 @@ class RealizationRecord(OntologyRecord):
         if status != "ok":
             raise BlockedView(json.loads(payload)["error"])
         return json.loads(payload)
+
+    def identity_results(self, binding):
+        """Ordered revision-specific identity rows; never text transclusion."""
+        result = self.query_result(binding)
+        if result.get("result_kind") != "identities":
+            raise InvalidMutation("expected identity-result query")
+        return tuple(result["rows"])
 
     def preview(self, view):
         rows = self.lookup("view_result_of", (_id(view),))
@@ -458,6 +468,10 @@ class RealizationTransaction(OntologyTransaction):
                     if s.mode == "query":
                         if target.kind != "query_binding":
                             raise InvalidMutation("query segment requires binding")
+                        binding = target.data["realization"]
+                        definition = lookup(binding["query"]).data["realization"]
+                        if identity_result(definition):
+                            raise InvalidMutation("identity query cannot supply text material")
                     elif s.mode == "pin":
                         if target.kind not in MATERIAL:
                             raise InvalidMutation("pin material or a captured composition, not a live view")

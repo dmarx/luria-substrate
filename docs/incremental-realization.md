@@ -226,3 +226,60 @@ choice. Review the missing evidence candidate.
 The query_result operator is version 3 with two extra declared reads.
 Exact v1 and v2 built-in realization manifests are recognized for verified
 copy migration; no in-place plan change or new physical index.
+
+
+## Version 4 identity-result review queries (#57)
+
+Version 4 is explicit: use define_expression_query(version=4,
+kind="annotation" or "entity", ...) with a finite union of declared
+structural types. The result has result_kind="identities", ordered members
+and rows (id, kind, revision, commit, review). It is not a text query.
+Use record.identity_results(binding) or query_result(binding), not a
+Segment.query transclusion. A new text view referencing a v4 binding
+rejects even if the result is empty; a previously valid view whose query
+is revised to v4 blocks. Legacy text query result shapes are unchanged.
+
+V4 adds annotation-only predicates:
+
+    ["anchor-state", "stale-mappable"]
+    ["pin-state", "premises", "relation_parameter", "stale"]
+
+Anchor states mirror annotation_review: current, stale-mappable,
+stale-unmapped, blocked, retired. The fact records the pinned selection,
+current target/layer revision refs and candidate (if any). Candidate
+placement continuity is not semantic approval. Pin-state explicitly
+selects a key of the annotation's JSON value and a typed predicate
+parameter; no project layer, type, key or predicate is implicitly known.
+The value must contain a nonempty list of distinct [identity, revision]
+pins, each available at the annotation revision. Distinct asserted edges
+must match the pin identities. The fact includes exact reviewed and
+current revision/commit refs, the predicate ref and edge identities.
+Malformed or mismatched pins are blocked rather than treated as current.
+States are current, stale, blocked and retired; valid retired annotation
+pins are reported retired. An unavailable predicate definition blocks
+the entire binding, as in v3. Withdrawal and supersession of an endpoint
+block a valid pin; differing live revisions are stale, even if text is
+identical. Neither state automatically repins, reanchors or withdraws
+anything.
+
+Queries combine these predicates using Boolean expressions and the
+existing v3 one-hop operators. Review facts are derived within maintained
+query partitions through tracked revision and edge reads, not copied into
+native properties. All referenced predicates are validated up front and
+all branches evaluated. Selected rows include computed facts; a change
+in their revision provenance changes the query payload even when the
+selected identities do not change. Only live-classified candidates are
+enumerated (withdrawn identities excluded by the existing type index;
+superseded identities remain available until withdrawn). An explicit
+retired predicate can select superseded annotations. A withdrawn
+annotation is still available via its historical revision/read-time
+assessment, not via this live identity universe. No implicit all-history
+queue or standalone maintained review-fact index. Non-text publication
+and project-specific composition of review obligations are the next
+consumer increment (#58); whole-record columnar query payloads preserve
+the identity result JSON as-is.
+
+The query_result operator now has version 4 and an additional
+revision_of read. Migrate from exact prior v1/v2/v3 built-in manifests
+by verified copy or rematerialize from the journal. No in-place upgrade,
+new physical index, arbitrary policy code or general non-text projection.
