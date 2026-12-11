@@ -23,15 +23,30 @@ class StyleGuideTests(unittest.TestCase):
             self.assertIn("GL-004", {m["code"] for m in active["members"]})
             self.assertNotIn("GL-006", {m["code"] for m in proposed["members"]})
             self.assertIn("GL-006", {m["code"] for m in active["members"]})
-            # DP-013 is an active design principle; GL-008 is a proposed
-            # way of realizing it in ordinary test maintenance. Verify the
-            # actual reliance edge, not merely their co-occurrence in prose.
-            self.assertIn("DP-013", {m["code"] for m in active["members"]})
-            self.assertIn("GL-007", {m["code"] for m in active["members"]})
-            self.assertIn("GL-008", {m["code"] for m in proposed["members"]})
-            self.assertNotIn("GL-008", {m["code"] for m in active["members"]})
-            dp, gl, pred = (resolve(r, code) for code in ("DP-013", "GL-008", "depends-on"))
-            self.assertIn((gl, pred, dp), r.lookup("outgoing", (gl, pred)))
+            # Owner adopted the coverage audit (#69). Publish the existing
+            # contributor guidelines and new rules without copying their prose
+            # or confusing an implemented practice with policy adoption.
+            expectations = {
+                "GL-008": ("DP-013", "DP-004", "GL-002", "GL-007"),
+                "GL-009": ("DP-003", "DP-005", "DP-008", "DP-013"),
+                "GL-010": ("DP-009", "DP-010", "DP-013"),
+                "GL-011": ("DP-002", "DP-003", "DP-005", "DP-012"),
+                "GL-012": ("DP-007", "DP-011", "DP-013", "ADR-005", "ADR-006"),
+            }
+            guidelines = {f"GL-{i:03}" for i in range(1, 13)}
+            active_codes = {m["code"] for m in active["members"]}
+            proposed_codes = {m["code"] for m in proposed["members"]}
+            self.assertTrue(guidelines <= active_codes)
+            self.assertFalse(guidelines & proposed_codes)
+            self.assertIn("DP-013", active_codes)
+            # Actual graph relations are required: a mention of a DP in
+            # the rendered text is not a native assertion of reliance.
+            pred = resolve(r, "depends-on")
+            for code, premises in expectations.items():
+                oid = resolve(r, code)
+                for premise in premises:
+                    self.assertIn((oid, pred, resolve(r, premise)),
+                                  r.lookup("outgoing", (oid, pred)))
             self.assertIn("magic numbers", s.text)
             self.assertEqual(publish(ROOT, CODE, stdout=True), s.text)
             dest = Path(tmp) / "site"
@@ -41,8 +56,8 @@ class StyleGuideTests(unittest.TestCase):
             self.assertEqual(m["configured_views"]["style-guide.html"]["selection_digest"], s.metadata["selection_digest"])
             html = (dest / "style-guide.html").read_text()
             self.assertIn("entry-" + resolve(r, "GL-006") + ".html", html)
-            self.assertIn("entry-" + dp + ".html", html)
-            self.assertIn("entry-" + gl + ".html", html)
+            for code in guidelines | {"DP-013"}:
+                self.assertIn("entry-" + resolve(r, code) + ".html", html)
             self.assertIn("Proposed rules", html)
             self.assertIn('href="style-guide.html"', (dest / "index.html").read_text())
             bundle = Path(tmp) / "view"
