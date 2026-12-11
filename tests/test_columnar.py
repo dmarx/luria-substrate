@@ -160,3 +160,40 @@ class ColumnarTests(unittest.TestCase):
             self.assertEqual(r.realize(capture).text, text)
             self.assertIn([capture, "stale"], data["capture_freshness"])
             self.assertEqual(json.loads(data["annotation"][0][5]), [[0, 1], [2, 4]])
+
+
+    def test_scoped_columnar_exact_selection(self):
+        from luria_substrate.columnar import SCOPED_SCHEMAS, scoped_rows
+        from luria_substrate.publication_profiles import select
+        from luria_substrate.project_record import resolve
+        from luria_substrate.publication import publish as deliver
+        import duckdb
+        with tempfile.TemporaryDirectory() as tmp, Journal(ROOT, validate=check) as j:
+            dest = Path(tmp) / "scoped"
+            r = j.record
+            s = select(r, resolve(r, "PUB-INTERCHANGE"))
+            expected = scoped_rows(r, s)
+            deliver(ROOT, "PUB-INTERCHANGE", formats=["text", "arrow", "parquet"], destination=dest)
+            m = verify_bundle(dest)
+            self.assertEqual(set(m["columnar"]["tables"]), set(SCOPED_SCHEMAS))
+            self.assertEqual(m["columnar"]["selection_digest"], s.metadata["selection_digest"])
+            self.assertFalse((dest / "revision.parquet").exists())
+            self.assertEqual((dest / "context.txt").read_text(), s.text)
+            with duckdb.connect(config={"threads": 1}) as con:
+                for name, vals in expected.items():
+                    cols = [k for k,_ in fields(name, SCOPED_SCHEMAS)]
+                    for fmt in ("arrow", "parquet"):
+                        t = decode((dest / f"{name}.{fmt}").read_bytes(), fmt)
+                        self.assertEqual([[row[k] for k in cols] for row in t.to_pylist()], vals)
+                        if fmt == "arrow":
+                            con.register(name + "_ipc", t)
+                            result = con.execute(f'SELECT * FROM "{name}_ipc"').fetchall()
+                        else:
+                            result = con.read_parquet(str(dest / f"{name}.parquet")).fetchall()
+                        key = lambda row: json.dumps(row, ensure_ascii=True, sort_keys=True)
+                        self.assertEqual(sorted(map(key,result)), sorted(map(key,vals)))
+                ids = {x[0] for x in expected["selected_revision"]}
+                self.assertIn(resolve(r,"OBS-024"), ids)
+                self.assertNotIn(resolve(r,"OBS-025"), ids)
+                self.assertNotIn(resolve(r,"DOC-HANDOFF"), ids)
+                self.assertLess(len(ids), len(r.facts("identity")))

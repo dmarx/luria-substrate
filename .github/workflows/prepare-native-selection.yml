@@ -1,0 +1,40 @@
+name: Prepare native publication selection
+on:
+  push:
+    branches: [native-publication-selection]
+permissions:
+  contents: read
+jobs:
+  prepare:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - run: |
+          python - <<'PY'
+          from luria_substrate.journal import Journal
+          from luria_substrate.project_record import check, resolve
+          from luria_substrate.publication_profiles import FIELD, TYPE, RECORD_RENDERERS, CONTEXT_RENDERERS
+          from pathlib import Path
+          import base64
+          with Journal("record/transactions",validate=check) as j:
+              r=j.record
+              assert r.head==37
+              tx=r.transaction(actor="ChatGPT",reason="Unify native publication specifications and enable scoped structured rendering (#47)")
+              field=resolve(r,FIELD)
+              tx.create("entity",code="PUB-RECORD",type_id=resolve(r,TYPE),properties={field:{"version":2,"scope":"record","purpose":"Whole project record; read-only logical publication and history","renderers":list(RECORD_RENDERERS),"defaults":["native-text-v1"]}})
+              oid=resolve(r,"PUB-INTERCHANGE")
+              previous=r.get(oid).data["properties"][field]
+              tx.revise(oid,properties={field:{**previous,"version":2,"scope":"context","renderers":list(CONTEXT_RENDERERS),"defaults":previous["renderers"]}})
+              j.append(tx)
+          print("NATIVE_ENTRY_38="+base64.b64encode(Path("record/transactions/000038.json").read_bytes()).decode())
+          PY
+      - run: python -m luria_substrate.project_record check
+      - run: python -m luria_substrate.project_record publish PUB-CONTRIBUTOR --stdout
+      - run: python -m pip install '.[columnar]'
+      - run: python -m unittest discover -s tests -p 'test_publication*.py' -v
+      - run: python -m unittest discover -s tests -p test_columnar.py -v
+      - run: python -m luria_substrate.project_record publish PUB-INTERCHANGE --format text --format parquet --output /tmp/scoped
+      - run: python -m luria_substrate.project_record verify-publication /tmp/scoped

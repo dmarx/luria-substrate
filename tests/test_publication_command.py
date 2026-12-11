@@ -39,7 +39,10 @@ class PublicationCommandTests(unittest.TestCase):
             self.invoke("publish", "PUB-RECORD", "--format", "html", "--output", str(dest))
             self.assertEqual(self.invoke("publish", "PUB-RECORD", "--stdout"),
                              (dest/"context.txt").read_text())
-            self.assertIn("index.html", verify_bundle(dest)["outputs"])
+            m = verify_bundle(dest)
+            self.assertIn("index.html", m["outputs"])
+            self.assertEqual(m["profile"]["definition"]["scope"], "record")
+            self.assertEqual(m["publication"]["renderers"], ["project-html-v3"])
 
     def test_invalid_combinations_and_removed_commands(self):
         for args in (["context"], ["export-text", "out"], ["export-columnar", "out"],
@@ -48,3 +51,21 @@ class PublicationCommandTests(unittest.TestCase):
                      ["publish", "PUB-CONTRIBUTOR", "--format", "text", "--format", "text", "--stdout"]):
             with self.subTest(args=args), contextlib.redirect_stderr(io.StringIO()), self.assertRaises(SystemExit):
                 self.invoke(*args)
+
+    def test_whole_record_selection_not_special_code(self):
+        import shutil
+        from luria_substrate.journal import Journal
+        from luria_substrate.project_record import check, resolve
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp) / "record"
+            shutil.copytree(ROOT, root)
+            with Journal(root, validate=check) as j:
+                r = j.record
+                oid = resolve(r, "PUB-RECORD")
+                tx = r.transaction(actor="test", reason="rename native record publication")
+                tx.revise(oid, code="PUB-RENAMED")
+                j.append(tx)
+            self.assertEqual(publish(root, "PUB-RENAMED", stdout=True),
+                             self.invoke("publish", "PUB-RECORD", "--stdout"))
+            with self.assertRaisesRegex(Exception, "unknown code"):
+                publish(root, "PUB-RECORD", stdout=True)

@@ -37,8 +37,8 @@ SCHEMAS = {
 }
 
 
-def fields(name):
-    return [tuple(x.split(":")) for x in SCHEMAS[name].split()]
+def fields(name, schemas=SCHEMAS):
+    return [tuple(x.split(":")) for x in schemas[name].split()]
 
 
 def pyarrow():
@@ -121,17 +121,17 @@ def logical_digest(data):
     return sha(canonical(data).encode("ascii"))
 
 
-def tables(data, *, head, journal_digest):
+def tables(data, *, head, journal_digest, schemas=SCHEMAS, scope="record"):
     pa = pyarrow()
     types = {"s": pa.string(), "i": pa.int64(), "b": pa.bool_(), "l": pa.list_(pa.field("element", pa.string()))}
     result = {}
-    for name in SCHEMAS:
-        cols = fields(name)
+    for name in schemas:
+        cols = fields(name, schemas)
         schema = pa.schema([pa.field(key, types[typ]) for key, typ in cols],
             metadata={b"schema_version": str(SCHEMA_VERSION).encode(),
                       b"table": name.encode(), b"head": str(head).encode(),
                       b"journal_digest": (journal_digest or "").encode(),
-                      b"fidelity": b"derived-read-only"})
+                      b"fidelity": b"derived-read-only", **({b"scope": scope.encode()} if scope != "record" else {})})
         values = data[name]
         result[name] = pa.Table.from_arrays(
             [pa.array([row[i] for row in values], type=types[typ]) for i, (_, typ) in enumerate(cols)],
@@ -204,3 +204,71 @@ def publish_columnar(directory, destination, *, format="both", source_ref="main"
     from .publication import publish
     return publish(directory, "PUB-RECORD", formats=list(formats(format)),
                    destination=destination, source_ref=source_ref)
+
+
+# A scoped selection is NOT a truncated whole-record export. Its tables
+# have different names and an explicit scope; no implied graph closure.
+SCOPED_SCHEMAS = {
+    "selected_context": "profile_id:s profile_revision:i selection_digest:s text:s utf8_bytes:i",
+    "selected_revision": "id:s number:i kind:s commit_id:i payload_json:s",
+    "selected_input": "section:s id:s number:i",
+    "selected_source": "section:s ordinal:i fragment_id:s material_id:s material_revision:i placement_id:s path:l start_cp:i end_cp:i output_start:i output_end:i",
+    "selected_document": SCHEMAS["document"],
+    "selected_dependency": SCHEMAS["dependency"],
+    "selected_evidence": "id:s number:i code:s standing:s",
+}
+
+
+def scoped_rows(record, selection):
+    """Exact revisions and occurrences in a single already-realized context.
+
+    References in revision payloads need not resolve within this projection;
+    it is neither a graph closure nor a redaction/access-control mechanism.
+    """
+    out = {n: [] for n in SCOPED_SCHEMAS}
+    keys = set()
+    def add(section, oid, number):
+        keys.add((oid, number))
+        out["selected_input"].append([section, oid, number])
+    def view(section, m):
+        for oid, number in m["revisions"]:
+            add(section, oid, number)
+        for i, s in enumerate(m["sources"]):
+            out["selected_source"].append([section, i, s["fragment"], s["material"], s["revision"],
+                s["placement"], s["path"], s["start"], s["end"], s["output_start"], s["output_end"]])
+    p = selection.metadata
+    out["selected_context"].append([p["id"], p["revision"], p["selection_digest"], selection.text, p["utf8_bytes"]])
+    add("specification", p["id"], p["revision"])
+    for section, vm in sorted(selection.views.items()):
+        view(section, vm["manifest"])
+    for e in p["evidence_members"]:
+        out["selected_evidence"].append([e["id"], e["revision"], e["code"], e["standing"]])
+    for d in selection.documents:
+        out["selected_document"].append([d.id, d.code, d.kind, d.revision, d.status, d.own_status,
+            d.baseline, d.baseline_commit, d.publication_view, d.review_view, d.review_digest, d.text,
+            json.dumps(d.metadata(), sort_keys=True, ensure_ascii=True, separators=(",", ":"))])
+        view("document:"+d.id, d.publication_manifest["manifest"])
+        for dep in d.dependencies:
+            add("reliance:"+d.id, dep["id"], dep["revision"])
+            out["selected_dependency"].append([d.id, dep["id"], dep["revision"], dep["role"]])
+    for oid, number in sorted(keys):
+        rev = record.revision(oid, number)
+        out["selected_revision"].append([oid, number, rev.kind, rev.commit, rev.payload])
+    out["selected_input"] = [list(x) for x in sorted(set(map(tuple, out["selected_input"])))]
+    return out
+
+
+def render_scoped_columnar(journal, selection, requested):
+    data = scoped_rows(journal.record, selection)
+    ts = tables(data, head=journal.record.head, journal_digest=journal.digest,
+                schemas=SCOPED_SCHEMAS, scope="context")
+    fmt = "both" if set(requested) == {"arrow", "parquet"} else requested[0]
+    return encoded_tables(ts, fmt), {"columnar": {
+        "schema_version": 1, "scope": "selected-context-revisions-and-occurrences",
+        "formats": list(formats(fmt)), "pyarrow": pyarrow().__version__,
+        "logical_digest": logical_digest(data),
+        "selection_digest": selection.metadata["selection_digest"],
+        "tables": {n: {"columns": fields(n, SCOPED_SCHEMAS), "rows": len(v)} for n,v in data.items()},
+        "offsets": "Unicode code points, half-open, relative to each unwrapped view",
+        "recovery": False, "graph_closure": False, "access_control": False,
+        "byte_budget_scope": "rendered context text only"}}

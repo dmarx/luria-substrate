@@ -13,7 +13,10 @@ from .realization import Segment
 
 TYPE = "PUBLICATION-SPECIFICATION"
 FIELD = "publication-definition"
-RENDERERS = ("context-text-v1", "context-html-v1")
+CONTEXT_RENDERERS = ("context-text-v1", "context-html-v1", "context-arrow-v1", "context-parquet-v1")
+RECORD_RENDERERS = ("native-text-v1", "project-html-v3", "record-arrow-v1", "record-parquet-v1")
+FORMATS = dict(zip(CONTEXT_RENDERERS, ("text", "html", "arrow", "parquet")))
+FORMATS.update(zip(RECORD_RENDERERS, ("text", "html", "arrow", "parquet")))
 
 
 def install(tx):
@@ -32,17 +35,38 @@ def specification(record, oid):
     if rev is None or rev.kind != "entity" or rev.data["type_id"] != record.resolve(TYPE) or rev.data["withdrawn"] or rev.data["successors"]:
         raise JournalError("expected live publication specification")
     d = rev.data["properties"].get(record.resolve(FIELD))
-    if type(d) is not dict or set(d) != {"version", "purpose", "evidence_view", "documents", "renderers", "max_bytes"}:
+    if type(d) is not dict or type(d.get("version")) is not int:
         raise JournalError("invalid publication specification shape")
-    if type(d["version"]) is not int or d["version"] != 1:
+    version = d["version"]
+    common = {"version", "purpose", "renderers"}
+    context = {"evidence_view", "documents", "max_bytes"}
+    if version == 1:
+        expected = common | context
+        scope = "context"
+    elif version == 2:
+        scope = d.get("scope")
+        if scope not in ("context", "record"):
+            raise JournalError("unsupported publication scope")
+        expected = common | {"scope", "defaults"} | (context if scope == "context" else set())
+    else:
         raise JournalError("unsupported publication specification version")
+    if set(d) != expected:
+        raise JournalError("invalid publication specification shape")
     if not rev.data["code"] or type(d["purpose"]) is not str or not d["purpose"].strip():
         raise JournalError("publication needs code and purpose")
+    allowed = RECORD_RENDERERS if scope == "record" else CONTEXT_RENDERERS
+    if version == 1:
+        allowed = allowed[:2]
+    renderers = d["renderers"]
+    if type(renderers) is not list or not renderers or any(type(x) is not str or x not in allowed for x in renderers) or len(set(renderers)) != len(renderers):
+        raise JournalError("unsupported or duplicate publication renderer")
+    defaults = d.get("defaults", renderers)
+    if type(defaults) is not list or not defaults or any(type(x) is not str or x not in renderers for x in defaults) or len(set(defaults)) != len(defaults):
+        raise JournalError("invalid publication renderer defaults")
+    if scope == "record":
+        return rev, d
     if type(d["max_bytes"]) is not int or not 1 <= d["max_bytes"] <= 1024*1024:
         raise JournalError("publication byte budget must be 1..1048576")
-    renderers = d["renderers"]
-    if type(renderers) is not list or not renderers or any(type(x) is not str or x not in RENDERERS for x in renderers) or len(set(renderers)) != len(renderers):
-        raise JournalError("unsupported or duplicate publication renderer")
     docs = d["documents"]
     if type(docs) is not list or any(type(x) is not str for x in docs) or len(set(docs)) != len(docs):
         raise JournalError("invalid publication document selection")
@@ -88,6 +112,8 @@ class Selection:
 def select(record, oid):
     with record.snapshot():
         rev, spec = specification(record, oid)
+        if spec.get("scope", "context") != "context":
+            raise JournalError("expected context selection")
         working = record.preview(record.resolve("WORKING-CONTEXT"))
         evidence = record.preview(spec["evidence_view"])
         if working.status != "ok" or evidence.status != "ok":
@@ -140,15 +166,17 @@ def render_html(selection):
 _REGISTRY = {"context-text-v1": render_text, "context-html-v1": render_html}
 
 
-FORMATS = {"context-text-v1": "text", "context-html-v1": "html"}
+def available_formats(spec):
+    return tuple(FORMATS[key] for key in spec["renderers"])
 
 
-def available_formats(selection):
-    return tuple(FORMATS[key] for key in selection.renderers)
+def default_formats(spec):
+    return tuple(FORMATS[key] for key in spec.get("defaults", spec["renderers"]))
 
 
 def outputs(selection, requested):
-    return dict(_REGISTRY[key](selection) for key in selection.renderers if FORMATS[key] in requested)
+    return dict(_REGISTRY[key](selection) for key in selection.renderers
+                if key in _REGISTRY and FORMATS[key] in requested)
 
 
 def publish_profile(directory, destination, code, *, source_ref="main"):
