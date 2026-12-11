@@ -169,3 +169,7 @@ The same publish command serves every read-only output. All publication codes, i
     python -m luria_substrate.project_record publish PUB-RECORD --format html --format parquet --output /tmp/mixed
 
 Whole-record directory output includes companion Markdown/context even when selecting HTML or columnar formats. Stdout emits a single text or scoped standalone HTML artifact; it does not persist a manifest. Directory output always includes a manifest. Recovery checkpoints, semantic mutation and database materialization are distinct operations.
+
+The context byte budget is an authored positive integer, not a hardcoded
+project-wide ceiling. Choose it for the intended consumer; runtime resource
+limits and model token budgets are separate concerns.

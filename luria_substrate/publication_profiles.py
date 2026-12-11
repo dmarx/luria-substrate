@@ -13,7 +13,8 @@ from .realization import Segment
 
 TYPE = "PUBLICATION-SPECIFICATION"
 FIELD = "publication-definition"
-CONTEXT_RENDERERS = ("context-text-v1", "context-html-v1", "context-arrow-v1", "context-parquet-v1")
+LEGACY_CONTEXT_RENDERERS = ("context-text-v1", "context-html-v1")
+CONTEXT_RENDERERS = LEGACY_CONTEXT_RENDERERS + ("context-arrow-v1", "context-parquet-v1")
 RECORD_RENDERERS = ("native-text-v1", "project-html-v3", "record-arrow-v1", "record-parquet-v1")
 FORMATS = dict(zip(CONTEXT_RENDERERS, ("text", "html", "arrow", "parquet")))
 FORMATS.update(zip(RECORD_RENDERERS, ("text", "html", "arrow", "parquet")))
@@ -56,7 +57,7 @@ def specification(record, oid):
         raise JournalError("publication needs code and purpose")
     allowed = RECORD_RENDERERS if scope == "record" else CONTEXT_RENDERERS
     if version == 1:
-        allowed = allowed[:2]
+        allowed = LEGACY_CONTEXT_RENDERERS
     renderers = d["renderers"]
     if type(renderers) is not list or not renderers or any(type(x) is not str or x not in allowed for x in renderers) or len(set(renderers)) != len(renderers):
         raise JournalError("unsupported or duplicate publication renderer")
@@ -65,8 +66,10 @@ def specification(record, oid):
         raise JournalError("invalid publication renderer defaults")
     if scope == "record":
         return rev, d
-    if type(d["max_bytes"]) is not int or not 1 <= d["max_bytes"] <= 1024*1024:
-        raise JournalError("publication byte budget must be 1..1048576")
+    # The author chooses the bound; this is a positive UTF-8 byte budget,
+    # not a runtime resource quota or a model context-window estimate.
+    if type(d["max_bytes"]) is not int or d["max_bytes"] <= 0:
+        raise JournalError("publication byte budget must be a positive integer")
     docs = d["documents"]
     if type(docs) is not list or any(type(x) is not str for x in docs) or len(set(docs)) != len(docs):
         raise JournalError("invalid publication document selection")

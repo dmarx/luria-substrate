@@ -101,3 +101,29 @@ class ProfileTests(unittest.TestCase):
                 j.append(tx)
                 with self.assertRaisesRegex(JournalError,"blocked publication"):
                     select(r,oid)
+
+
+    def test_byte_budget_is_native_policy_not_a_hardcoded_ceiling(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            directory = Path(tmp) / "record"
+            shutil.copytree(ROOT, directory)
+            with Journal(directory, validate=check) as j:
+                r = j.record
+                oid = resolve(r, "PUB-INTERCHANGE")
+                field = resolve(r, FIELD)
+                original = r.get(oid).data["properties"][field]
+                for bad in (0, -1, True, 1.5, "65536"):
+                    with self.subTest(budget=bad):
+                        tx = r.transaction(actor="test", reason="invalid byte budget")
+                        tx.revise(oid, properties={field: {**original, "max_bytes": bad}})
+                        with self.assertRaisesRegex(JournalError, "positive integer"):
+                            j.append(tx)
+                # The previous implementation rejected budgets over 1 MiB.
+                # The native author may choose a larger limit without a code change.
+                budget = 2 * 1024 * 1024
+                tx = r.transaction(actor="test", reason="larger authored budget")
+                tx.revise(oid, properties={field: {**original, "max_bytes": budget}})
+                j.append(tx)
+                result = select(r, oid)
+                self.assertEqual(result.metadata["definition"]["max_bytes"], budget)
+                self.assertLessEqual(result.metadata["utf8_bytes"], budget)
