@@ -2,7 +2,7 @@
 
 The rules themselves live in the governing entries. No duplicate prose.
 """
-from .journal import JournalError
+from luria_substrate.journal import JournalError
 
 FIELD = "style-guide"
 CODE = "PUB-STYLE-GUIDE"
@@ -14,7 +14,7 @@ def selection(record):
     oid = record.resolve(CODE)
     if oid is None:
         return None
-    from .publication_profiles import select
+    from luria_substrate.publication_profiles import select
     return select(record, oid)
 
 
@@ -25,7 +25,7 @@ def validate_style_guide(record):
         return  # historical journal before introduction
     if oid is None or field is None:
         raise JournalError("incomplete native style guide")
-    from .publication_profiles import specification
+    from luria_substrate.publication_profiles import specification
     _, spec = specification(record, oid)
     if spec.get("scope") != "views" or len(spec["sections"]) != len(SECTIONS):
         raise JournalError("style guide needs active and proposed views")

@@ -217,11 +217,12 @@ def render_text(selection):
     return "context.txt", selection.text
 
 
-def render_html(selection):
+def render_html(selection, presentation):
     # A standalone renderer with no external resources or executable
     # user-supplied templates. Preserve exact context text, escaped.
-    from .publication_templates import render
-    return "index.html", render("scoped-context.html", title=selection.code, text=selection.text)
+    if presentation is None:
+        raise ValueError("HTML publication needs an explicit presentation configuration")
+    return "index.html", presentation.render("standalone", title=selection.code, text=selection.text)
 
 
 _REGISTRY = {"context-text-v1": render_text, "context-html-v1": render_html,
@@ -236,11 +237,7 @@ def default_formats(spec):
     return tuple(FORMATS[key] for key in spec.get("defaults", spec["renderers"]))
 
 
-def outputs(selection, requested):
-    return dict(_REGISTRY[key](selection) for key in selection.renderers
-                if key in _REGISTRY and FORMATS[key] in requested)
+def outputs(selection, requested, *, presentation=None):
+    return dict(_REGISTRY[key](selection, presentation) if FORMATS[key] == "html" else _REGISTRY[key](selection)
+                for key in selection.renderers if key in _REGISTRY and FORMATS[key] in requested)
 
-
-def publish_profile(directory, destination, code, *, source_ref="main"):
-    from .publication import publish
-    return publish(directory, code, destination=destination, source_ref=source_ref)

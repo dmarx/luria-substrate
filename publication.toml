@@ -1,0 +1,78 @@
+version = 1
+
+[templates]
+layout = "templates/base.html"
+browse = "templates/browse.html"
+card-condition = "templates/card-condition.html"
+card = "templates/card.html"
+change = "templates/change.html"
+detail-condition = "templates/detail-condition.html"
+detail = "templates/detail.html"
+documentation-card = "templates/documentation-card.html"
+documentation-change = "templates/documentation-change.html"
+documentation-detail = "templates/documentation-detail.html"
+documentation-revision = "templates/documentation-revision.html"
+documentation-summary = "templates/documentation-summary.html"
+documentation = "templates/documentation.html"
+empty = "templates/empty.html"
+governing = "templates/governing.html"
+history = "templates/history.html"
+link = "templates/link.html"
+list-item = "templates/list-item.html"
+list = "templates/list.html"
+overview = "templates/overview.html"
+plain = "templates/plain.html"
+relation-item = "templates/relation-item.html"
+relation-section = "templates/relation-section.html"
+review = "templates/review.html"
+revision = "templates/revision.html"
+standalone = "templates/scoped-context.html"
+search-attribute = "templates/search-attribute.html"
+section = "templates/section.html"
+span-justification = "templates/span-justification.html"
+style-guide = "templates/style-guide.html"
+successors = "templates/successors.html"
+
+[assets]
+"style.css" = "templates/style.css"
+"search.js" = "templates/search.js"
+
+[site]
+title = "Luria substrate"
+brand = "Luria / substrate"
+repository = "https://github.com/dmarx/luria-substrate"
+transaction_path = "record/transactions"
+
+[[site.navigation]]
+output = "index.html"
+label = "Overview"
+
+[[site.navigation]]
+output = "review.html"
+label = "Review"
+
+[[site.navigation]]
+output = "governing.html"
+label = "Governing record"
+
+[[site.navigation]]
+output = "browse.html"
+label = "All entries"
+
+[[site.navigation]]
+output = "history.html"
+label = "Changes"
+
+[[site.navigation]]
+output = "documentation.html"
+label = "Documentation"
+
+[[site.pages]]
+publication = "PUB-STYLE-GUIDE"
+role = "style-guide"
+title = "Style guide"
+output = "style-guide.html"
+markdown = "style-guide.md"
+navigation = "Style guide"
+explanation = "DOC-STYLE-GUIDE"
+explanation_label = "How the guide works, with span-level justification"

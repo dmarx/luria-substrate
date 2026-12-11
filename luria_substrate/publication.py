@@ -12,7 +12,6 @@ import re
 from pathlib import Path
 import tempfile
 
-from .documentation import inspect_all, markdown
 from .journal import Journal, JournalError, entries
 
 
@@ -55,31 +54,6 @@ def source(directory, *, validate):
         if not txs or journal.record.head != len(txs) or journal.digest != txs[-1].digest:
             raise JournalError("empty or changing publication source")
         yield journal, txs
-
-
-def context_text(record, documents=None):
-    working = record.preview(record.resolve("WORKING-CONTEXT"))
-    proposals = record.preview(record.resolve("OPEN-PROPOSALS"))
-    lines = [working.text.strip(), "\n--- Governing entry codes ---"]
-    for q in working.manifest["queries"].values():
-        for oid in q["members"]:
-            v = record.get(oid)
-            title = record.realize(oid).text.lstrip().splitlines()[0].removeprefix("## ")
-            lines.append(f"{v.data['code']}: {title}")
-    lines += ["\n--- PROPOSED / DEFERRED (not governing) ---", proposals.text.strip()]
-    if documents is None:
-        documents = list(inspect_all(record).values())
-    if documents:
-        lines += ["\n--- DOCUMENTATION (not governing; review status applies) ---"]
-        lines += [markdown(d) for d in documents if d.kind == "document"]
-    return "\n".join(lines).rstrip() + "\n"
-
-
-def text_outputs(record):
-    docs = list(inspect_all(record).values())
-    outputs = {"context.txt": context_text(record, docs)}
-    outputs.update({f"document-{d.id}.md": markdown(d) for d in docs})
-    return docs, outputs
 
 
 def manifest(journal, *, source_ref, renderer, outputs, documents, views, assets=None, spec=None, extra=None):
@@ -163,9 +137,6 @@ def verify_bundle(directory):
     return m
 
 
-RECORD_CODE = "PUB-RECORD"
-
-
 def publication_catalog(record):
     from .publication_profiles import ids, specification, available_formats
     for oid in ids(record):
@@ -173,24 +144,26 @@ def publication_catalog(record):
         yield rev.data["code"], spec["purpose"], available_formats(spec)
 
 
-def publish(directory, code, *, formats=None, destination=None, stdout=False, source_ref="main"):
+def publish(directory, code, *, formats=None, destination=None, stdout=False, source_ref="main",
+            presentation=None, validate=None, record_adapter=None):
     """One selection, renderer dispatch, and delivery contract.
 
     Whole-record directory publications include companion Markdown/context
     artifacts for navigation and provenance. stdout emits only one primary
     text artifact, or a scoped standalone HTML artifact, without a manifest.
     """
-    from .project_record import check, resolve
     from . import publication_profiles as profiles
-    from importlib.resources import files
     if bool(stdout) == (destination is not None):
         raise ValueError("choose exactly one of stdout or output directory")
     if source_ref != "main" and not re.fullmatch(r"[0-9a-f]{40}", source_ref):
         raise ValueError("source ref must be a full Git SHA or main")
-    with source(directory, validate=check) as (journal, txs):
+    with source(directory, validate=validate) as (journal, txs):
         r = journal.record
         with r.snapshot():
-            rev, definition = profiles.specification(r, resolve(r, code))
+            oid = r.resolve(code)
+            if oid is None:
+                raise JournalError(f"unknown code: {code}")
+            rev, definition = profiles.specification(r, oid)
             scope_kind = definition.get("scope", "context")
             allowed = profiles.available_formats(definition)
             default = profiles.default_formats(definition)
@@ -207,44 +180,19 @@ def publish(directory, code, *, formats=None, destination=None, stdout=False, so
                                      "renderers": [key for key in definition["renderers"] if profiles.FORMATS[key] in requested]}}
             assets = {}
             if selection is None:
+                if record_adapter is None:
+                    raise ValueError("record-scope publication needs an explicit record adapter")
+                result = record_adapter(journal, txs, rev, definition, requested,
+                                        presentation=presentation, stdout=stdout, source_ref=source_ref)
                 if stdout:
-                    return context_text(r)
-                docs, outputs = text_outputs(r)
-                extra["profile"] = {"id": rev.id, "code": code, "revision": rev.number,
-                                    "commit": rev.commit, "definition": definition,
-                                    "selection_digest": sha(json.dumps({"id": rev.id, "revision": rev.number,
-                                        "journal_digest": journal.digest}, sort_keys=True).encode("ascii"))}
-                views = {c: view_manifest(r, c) for c in ("WORKING-CONTEXT", "OPEN-PROPOSALS")}
-                from .style_guide import selection as style_selection
-                style = style_selection(r)
-                if style is not None:
-                    outputs["style-guide.md"] = style.text
-                    views.update(style.views)
-                    extra["style_guide"] = style.metadata
-                renderer = "native-text-v1"
-                scope = "project-text-views"
-                if "html" in requested:
-                    from .publish_record import render_site
-                    pages, assets, site = render_site(journal, txs, docs, outputs, source_ref=source_ref)
-                    outputs.update(pages)
-                    extra.update(site)
-                    renderer = "project-html-v3"
-                binary = [f for f in requested if f in ("arrow", "parquet")]
-                if binary:
-                    from .columnar import render_columnar
-                    encoded, columnar = render_columnar(journal, txs, docs, binary)
-                    outputs.update(encoded)
-                    extra.update(columnar)
-                    renderer = "native-columnar-v1" if "html" not in requested else "native-mixed-v1"
-                    scope = "full-logical-history-and-current-views"
+                    return result
+                docs, outputs, views, extensions, renderer, scope = result
+                extra.update(extensions)
             else:
                 docs, views = selection.documents, selection.views
-                outputs = profiles.outputs(selection, requested)
+                outputs = profiles.outputs(selection, requested, presentation=presentation)
                 if stdout:
                     return next(iter(outputs.values()))
-                if "html" in requested:
-                    assets["scoped-context.html"] = sha(files("luria_substrate").joinpath(
-                        "publication_templates", "scoped-context.html").read_bytes())
                 renderer = "native-view-publication-v1" if scope_kind == "views" else "native-scoped-context-v1"
                 scope = "native-view-selection" if scope_kind == "views" else "native-profile-selection"
                 extra["profile"] = selection.metadata
@@ -255,6 +203,9 @@ def publish(directory, code, *, formats=None, destination=None, stdout=False, so
                     outputs.update(encoded)
                     extra.update(metadata)
                     renderer = "native-scoped-mixed-v1"
+            if presentation is not None:
+                extra["presentation"] = presentation.metadata()
+                assets = presentation.hashes
             m = manifest(journal, source_ref=source_ref, renderer=renderer, outputs=outputs,
                          documents=docs, views=views, assets=assets,
                          spec=PublicationSpec(renderer, scope), extra=extra)
@@ -262,6 +213,3 @@ def publish(directory, code, *, formats=None, destination=None, stdout=False, so
         publish_files(directory, txs, destination, outputs)
         return {"entry_count": len(extra.get("entries", {})), "manifest": m}
 
-
-def publish_text(directory, destination, *, source_ref="main"):
-    return publish(directory, RECORD_CODE, formats=["text"], destination=destination, source_ref=source_ref)
