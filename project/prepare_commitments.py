@@ -4,7 +4,6 @@ import sys
 from pathlib import Path
 
 from luria_substrate import Placement
-from luria_substrate.commitments import install, inventory
 from luria_substrate.journal import Journal
 from luria_substrate.project_record import check, resolve
 
@@ -12,7 +11,20 @@ with Journal(Path(sys.argv[1]), validate=check) as j:
     r = j.record
     assert r.head == 83
     t = r.transaction(actor="ChatGPT", reason="Owner requests general commitment scheme; preserve existing specialized commitment identities")
-    scheme = install(t, r)
+    # Native project ontology, authored through the existing generic API.
+    desc = resolve(r, "description")
+    typ = t.define_type(code="COMMITMENT", closed=True,
+                        fields=[resolve(r, "promotion-condition")],
+                        standing_vocabulary=resolve(r, "record-standing"),
+                        require_standing=True,
+                        properties={desc: "An independently addressable undertaking not better represented by a specialized commitment type. Standing is not fulfillment."})
+    origin = t.define_predicate(code="commitment-origin", source_types=[typ],
+                                target_types=[resolve(r, "SOURCE")],
+                                properties={desc: "Attributed source of a general undertaking."})
+    reference = t.define_predicate(code="commitment-reference",
+        target_types=[resolve(r, code) for code in ("PRINCIPLE", "GUIDELINE", "DECISION", "GOAL", "REQUIREMENT")] + [typ],
+        properties={desc: "Reference to a commitment motivating or contextualizing the source; not evidence of fulfillment or automatic adoption."})
+    scheme = {"type": typ, "origin": origin, "reference": reference}
     body = ("\n## Preserve verification coverage during CI optimization\n\n"
             "For the #97 optimization, maintain accessible accounting of the existing verification "
             "obligations and test identities. Distinguish runner changes from changes in coverage, "
@@ -31,8 +43,6 @@ with Journal(Path(sys.argv[1]), validate=check) as j:
         t.relate(c, scheme["reference"], resolve(r, code))
     t.relate(resolve(r, "PROTOCOL-CI-LATENCY"), scheme["reference"], c)
     j.append(t)
-    members = inventory(r)
-    assert any(m["id"] == c for m in members)
-    assert len({m["id"] for m in members}) == len(members)
-    print("COMMITMENT_INVENTORY", json.dumps(members))
+    assert r.get(c).data["type_id"] == typ
+    assert r.lookup("outgoing", (c, origin))
     print("NATIVE_COMMITMENT_84="+json.dumps((Path(sys.argv[1])/"000084.json").read_text()))
