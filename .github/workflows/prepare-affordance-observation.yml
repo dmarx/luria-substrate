@@ -1,0 +1,49 @@
+name: Record material realization discovery
+on:
+  push:
+    branches: [prepare-material-affordance-observation]
+permissions:
+  contents: read
+jobs:
+  prepare:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - run: |
+          python - <<'PY'
+          from pathlib import Path
+          import base64
+          from luria_substrate import Placement
+          from luria_substrate.journal import Journal
+          from luria_substrate.project_record import check, resolve
+          from luria_substrate.documentation import inspect_all, review_document
+          with Journal("record/transactions",validate=check) as j:
+              r=j.record
+              assert r.head==51
+              tx=r.transaction(actor="ChatGPT",reason="Preserve how query oracle friction exposed a possible material read affordance (#63)")
+              def source(code,url,title):
+                  return tx.create("entity",code=code,type_id=resolve(r,"SOURCE"),properties={resolve(r,"source-locator"):url,resolve(r,"source-title"):title})
+              src=source("SRC-MATERIAL-AFFORDANCE-FAILURE","https://github.com/dmarx/luria-substrate/actions/runs/48742149237","First #55 focused run: expected composition from valid fragment result")
+              src2=source("SRC-MATERIAL-AFFORDANCE-FIXTURE","https://github.com/dmarx/luria-substrate/blob/5ef8260d2b2bdbd20858b5bda1f9c5847c550f23/tests/test_query_expression.py","Original independent query oracle")
+              src3=source("SRC-MATERIAL-AFFORDANCE-INQUIRY","https://github.com/dmarx/luria-substrate/issues/63","Owner-requested investigation and proposed material read pilot")
+              body="\n## A natural consumer operation exposed a narrower realization interface\n\nDiscovery: while implementing #55, the independent query oracle naturally attempted to concatenate text using join(r.realize(x).text for x in expected). The query selected legitimate fragments as well as compositions. The first focused run 48742149237 raised InvalidMutation: expected composition. The immediate correction reconstructed both material kinds directly from native revision data (as an independent oracle should); subsequent mutation fixtures used mutable compositions instead of attempting to revise immutable fragments. The owner identified this as possible design pressure, not merely a test mistake, and asked to preserve the discovery.\n\nInvestigation: maintained queries, view inclusion, search, annotation targeting and read_selection already share a fragment/composition text domain. TextRecord.realize and Realization.composition expose only compositions; SourceSlice.placement assumes a placed occurrence. A direct fragment has self-source correspondence without a placement. Editing and placement-continuity reanchoring do need the composition distinction; a common read must not erase it. Captured compositions have their own placements and a separate frozen view manifest. A live view revision alone does not pin the realized text or occurrence paths. Fragment metadata immutability is a separate question: independent annotations and graph assertions can revise knowledge about immutable source material without revising it.\n\nCandidate affordance: a revision-specific read of text material exposing target, revision, kind, text and exact source correspondence, independent of its construction; direct fragment sources need no fabricated placement. #63 scopes this pilot, and #64 implements it for review. Keep the independent oracle independent, and defer live-view and non-text result contracts to #57/#59. This observation motivates the investigation, not adoption of a particular API or evidence that all representations should be unified.\n\nReusable discovery practice: when a plausible consumer operation fails at a representation boundary, or a consumer repeatedly dispatches on kinds or reconstructs data, record the intended operation, actual failure, immediate repair, and the distinction the restriction was protecting. Test competing explanations: missing affordance, legitimate semantic boundary, or consumer error. Preserve concrete traces and link a scoped experiment; do not count all errors as design defects or treat a workaround as proof of the preferred abstraction. This is a recorded design-pressure signal under DP-005, DP-011, DP-013 and ADR-005, not a newly adopted mandatory process rule.\n"
+              f=tx.fragment(body,authors=["ChatGPT"])
+              obs=tx.composition([Placement.slice(f,0,len(body))],code="OBS-030",type_id=resolve(r,"OBSERVATION"),standing=resolve(r,"Active"))
+              for s in (src,src2,src3):
+                  tx.relate(obs,resolve(r,"origin"),s)
+              j.append(tx)
+              handoff=resolve(r,"DOC-HANDOFF")
+              assert inspect_all(r)[handoff].status=="stale"
+              review_document(j,handoff,actor="ChatGPT",reason="Review handoff following material realization affordance observation, no policy adoption",expected_head=r.head)
+              assert all(d.status=="fresh" for d in inspect_all(r).values())
+              print("OBSERVATION_ID",obs)
+          for i in (52,53):
+              p=Path("record/transactions")/f"{i:06}.json"
+              print("NATIVE_ENTRY_"+str(i)+"="+base64.b64encode(p.read_bytes()).decode())
+          PY
+          python -m luria_substrate.project_record check
+      - run: python -m luria_substrate.project_record publish PUB-RECORD --format html --output /tmp/site --source-ref "$GITHUB_SHA"
+      - run: python -m luria_substrate.project_record verify-publication /tmp/site
