@@ -1,0 +1,13 @@
+{
+  "format": 1,
+  "parent": "a2984616ae6223a35d8596caaf71d952ed93dbb5a149c9b0bc178ad8d952e064",
+  "expected_head": 26,
+  "actor": "Claude (Claude Code session, at dmarx's request)",
+  "reason": "Record the owner's statement that substrate replaces dmarx/luria; standing unchanged",
+  "commands": [
+    {"data":{"code":"SRC-REPLACEMENT-INTENT","properties":{"dca5e000-0000-4000-8000-000000000008":"https://claude.ai/code/session_01Hcmtbshoe2V7M6R4oqfY9w","dca5e000-0000-4000-8000-00000000000a":"Owner statement: substrate replaces dmarx/luria, which stays only as import reader and parity oracle"},"relation":null,"standing":null,"successors":[],"type_id":"dca5e000-0000-4000-8000-000000000010","withdrawn":false},"id":"7b23c268-2ba8-402d-a569-1aebd93772d1","kind":"entity","operation":"create"},
+    {"data":{"code":null,"properties":{},"relation":null,"standing":null,"successors":[],"text":{"authors":["Claude (Claude Code session, at dmarx's request)"],"content":"\n\nThe intended outcome is replacement, not integration: Luria Substrate is meant to replace dmarx/luria rather than be embedded in it. After cutover dmarx/luria remains only as a reader for importing legacy Markdown records and as an independent parity oracle; it is never a runtime dependency of the library. This gate decides when replacement may be declared, not whether it is the goal.","source":null},"type_id":null,"withdrawn":false},"id":"f489dca2-5da2-447b-9cc8-3bf910c00f55","kind":"fragment","operation":"create"},
+    {"data":{"text":{"pieces":[["f3ab4a29-996e-40c9-99fb-371404f84efc","dca5e000-0000-4000-8000-0000000000f0",0,465],["7b7bdbeb-634e-48be-90fd-95b01c5c3910","f489dca2-5da2-447b-9cc8-3bf910c00f55",0,389],["8c057713-e315-4381-9c77-c6c21bae7738","dca5e000-0000-4000-8000-0000000000f0",465,466]]}},"id":"dca5e000-0000-4000-8000-0000000000f2","kind":null,"operation":"revise"},
+    {"data":{"code":null,"properties":{},"relation":["dca5e000-0000-4000-8000-0000000000f2","dca5e000-0000-4000-8000-000000000011","7b23c268-2ba8-402d-a569-1aebd93772d1"],"standing":null,"successors":[],"type_id":null,"withdrawn":false},"id":"795363eb-796f-4a49-9e11-cc74616b00f6","kind":"relation","operation":"create"}
+  ]
+}

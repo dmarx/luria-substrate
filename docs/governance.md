@@ -2,7 +2,7 @@
 
 # Native governance
 
-Journal head 26.
+Journal head 27.
 
 ## Standing
 
@@ -210,6 +210,8 @@ Revisit when a second project uses the documentation tooling.
 ### Make native governance parity a measured acceptance gate
 
 Before declaring substrate a replacement for Luria, define the subset of source semantics, lint obligations, views and failure behavior required for a pilot and compare complete outputs or explicitly enumerate differences. A narrow comparison must not be marketed as full lint equivalence. Benchmark native storage, mutation and search under representative workloads, and retain measured resource costs.
+
+The intended outcome is replacement, not integration: Luria Substrate is meant to replace dmarx/luria rather than be embedded in it. After cutover dmarx/luria remains only as a reader for importing legacy Markdown records and as an independent parity oracle; it is never a runtime dependency of the library. This gate decides when replacement may be declared, not whether it is the goal.
 
 ### Decouple compact physical tuple handles from logical knowledge identity
 
