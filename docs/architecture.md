@@ -22,11 +22,11 @@ flowchart TB
     compatibility["Legacy compatibility adapter<br/>separate normalized-fact plan"]
     subgraph local["This project's checkout"]
         journal["Authoritative semantic journal<br/>record/transactions/"]
-        wrapper["Journal wrapper<br/>replay and append"]
         policy["Project validator and collaboration policy"]
         config["publication.toml + templates/"]
     end
     subgraph embedded["Embedded substrate"]
+        wrapper["Journal wrapper<br/>replay and append"]
         tx["Native semantic transaction / replay"]
         plans["Native record + text + ontology + realization"]
         store["SQLite base facts + maintained projections"]
