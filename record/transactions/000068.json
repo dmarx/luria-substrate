@@ -1,0 +1,18 @@
+{
+  "format": 1,
+  "parent": "f0ef7e7a10ca695b67662dd7710a916d1e76cd928f98f8d9a6122e80134139db",
+  "expected_head": 67,
+  "actor": "ChatGPT",
+  "reason": "Repair dictionary completeness caught by unchanged ontology publication test; describe all nine protocol pilot concepts",
+  "commands": [
+    {"data":{"properties":{"2c58eb5f-d90c-4206-814e-d5aac828f399":"Versioned experimental design, including comparison conditions, measurement procedure and limitations."}},"id":"47fb8adb-85e8-40bb-b18b-23b5c4c5d8c4","kind":null,"operation":"revise"},
+    {"data":{"properties":{"2c58eb5f-d90c-4206-814e-d5aac828f399":"An attributed execution with exact protocol revision and recorded execution provenance; distinct from interpretation."}},"id":"bddc52c7-d731-4082-bca9-fcf9ddd9c727","kind":null,"operation":"revise"},
+    {"data":{"properties":{"2c58eb5f-d90c-4206-814e-d5aac828f399":"An identified design pathology scoped to a historical protocol revision; triggers review, not automatic withdrawal."}},"id":"e21bd344-7b47-4529-959d-ae646029a004","kind":null,"operation":"revise"},
+    {"data":{"properties":{"2c58eb5f-d90c-4206-814e-d5aac828f399":"Exact pair of protocol identity and historical revision number."}},"id":"c6df71e6-f1d8-4581-acb0-d01bd41a740f","kind":null,"operation":"revise"},
+    {"data":{"properties":{"2c58eb5f-d90c-4206-814e-d5aac828f399":"Execution provenance including source, code reference, parameters, registration timing and departures."}},"id":"b101a6de-bd6e-4f63-8a4c-f07925d6e02a","kind":null,"operation":"revise"},
+    {"data":{"properties":{"2c58eb5f-d90c-4206-814e-d5aac828f399":"Authored explanation of the scoped defect and why review is warranted."}},"id":"f95cb94f-3f81-4a65-b61a-fcc07e025704","kind":null,"operation":"revise"},
+    {"data":{"properties":{"2c58eb5f-d90c-4206-814e-d5aac828f399":"Identity-level discovery edge from an experiment to its protocol; historical reliance is separately pinned."}},"id":"668a54aa-296d-4364-8380-86a87efcaccf","kind":null,"operation":"revise"},
+    {"data":{"properties":{"2c58eb5f-d90c-4206-814e-d5aac828f399":"Links an observation to an execution whose evidence it interprets."}},"id":"6a90ad7d-16f1-4475-8af1-069b02f8d8a5","kind":null,"operation":"revise"},
+    {"data":{"properties":{"2c58eb5f-d90c-4206-814e-d5aac828f399":"Identity-level discovery edge from a defect to its protocol; exact affected revision is separately pinned."}},"id":"0e94b786-ba0d-4a07-8841-e277be681917","kind":null,"operation":"revise"}
+  ]
+}
