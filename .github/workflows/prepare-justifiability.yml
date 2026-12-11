@@ -1,0 +1,69 @@
+name: Author explicit justifiability objective
+on:
+  push:
+    branches: [prepare-justifiability-objective]
+permissions:
+  contents: read
+jobs:
+  prepare:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - run: python -m luria_substrate.project_record publish PUB-CONTRIBUTOR --stdout
+      - run: |
+          python - <<'PY'
+          import base64
+          from pathlib import Path
+          from luria_substrate import Segment, Selection
+          from luria_substrate.journal import Journal
+          from luria_substrate.project_record import check, resolve
+          from luria_substrate.documentation import inspect_all, review_document, RELIANCE
+          from luria_substrate.justification import inspect
+          with Journal("record/transactions",validate=check) as j:
+              r=j.record
+              assert r.head==47
+              doc=resolve(r,"DOC-REQUIREMENTS")
+              assert all(d.status=="fresh" for d in inspect_all(r).values())
+              old=r.realize(doc).text
+              version=r.get(doc).number
+              sentence="Make it progressively harder to find a project decision for which a fresh collaborator cannot reconstruct a defensible answer to why it was made, why it remains in force, and what would warrant reconsideration."
+              addition="\n## Operational objective: justifiability\n\n"+sentence+"\n\nThis is the operational interpretation of DP-001 and ADR-001, grounded in DP-005, DP-007, DP-009 and GL-004. A useful answer identifies the intended objective, the rationale or tradeoff, the supporting evidence or explicitly acknowledged judgment/uncertainty, and the premises whose changes would warrant review. Where relevant, cite the rejected alternatives and exact reviewed revisions. Provenance of a choice is not evidence that it is correct; a justified preference need not have experimental evidence. The historical reason for adoption and the current reason for retaining a choice can differ.\n\nDogfood this objective in the project record. Begin with active decisions, then extend to claims and individual reused occurrences as the model permits. Maintain queryable review candidates for missing or ambiguous rationale/support, changed or unavailable premises, and stale/unmapped anchors. Report these separately, with explicit scope, unknowns and a reproducible baseline; compare like-for-like coverage as the record evolves. Sample actual answers for usefulness and correctness, rather than optimizing the number of links or treating every absence of empirical evidence as a defect. No arbitrary percentage target, automatic semantic approval or prohibition on recording an uncertain decision is established.\n\nThe native-query and configured-review-inbox work (#55–#58) enables discovery and review of such gaps; occurrence anchors and scoped historical search (#59–#60) extend the granularity and recoverability of answers. These issues track delivery, not the authority for this objective. Owner direction: https://github.com/dmarx/luria-substrate/issues/23#issuecomment-7613752316 .\n"
+              codes=("DP-001","ADR-001","DP-005","DP-007","DP-009","GL-004")
+              premises=[resolve(r,c) for c in codes]
+              review=r.get(doc).data["properties"][resolve(r,RELIANCE)]
+              segments=[Segment(*s) for s in r.get(review).data["realization"]["segments"]]
+              tx=r.transaction(actor="ChatGPT",reason="Document justifiability as an operational requirement grounded in existing governing principles; link owner direction and #55–#60")
+              tx.replace_range(doc,len(old),len(old),addition,authors=["ChatGPT"],source="https://github.com/dmarx/luria-substrate/issues/23#issuecomment-7613752316")
+              tx.revise_view(review,[*segments,*[Segment.follow(p) for p in premises if p not in {s.target for s in segments}]])
+              j.append(tx)
+              body=r.realize(doc).text
+              start=body.index(sentence)
+              assert body.count(sentence)==1
+              # The anchor pins an already committed body; no implicit candidate approval.
+              tx=r.transaction(actor="ChatGPT",reason="Attribute exact justifiability objective to its native governing premises")
+              rationale="DP-001 explicitly requires discovery of the choice, rationale, standing and open questions; ADR-001 requires exercising that capability in our own native record. DP-005 calls for independent claims and rationales, DP-007 separates origin/evidence/implementation, DP-009 makes absence observable and GL-004 distinguishes reliance from attribution and identifies promotion conditions. Together these warrant tracking gaps in answers to why, without claiming that a link, a test or a recorded rationale proves correctness."
+              a=tx.annotate(Selection(doc,r.get(doc).number,((start,start+len(sentence)),)),resolve(r,"justification"),{"rationale":rationale,"premises":[[p,r.get(p).number] for p in premises]},code="JUST-REQUIREMENTS-JUSTIFIABILITY",type_id=resolve(r,"JUSTIFICATION-ANNOTATION"))
+              for p in premises:
+                  tx.relate(a,resolve(r,"justified-by"),p)
+              j.append(tx)
+              assert inspect(r,a)["quote"]==[sentence]
+              assert inspect(r,a)["status"]=="current"
+              assert inspect_all(r)[doc].status=="stale"
+              review_document(j,doc,actor="ChatGPT",reason="Review operational interpretation and exact justification; no new governing policy",expected_head=r.head)
+              assert all(d.status=="fresh" for d in inspect_all(r).values())
+              decisions=[oid for _,oid in r.lookup("type_members",(resolve(r,"DECISION"),)) if r.get(oid).data["standing"]==resolve(r,"Active")]
+              counts={p:sum(bool(r.lookup("outgoing",(oid,resolve(r,p)))) for oid in decisions) for p in ("origin","evidence","depends-on")}
+              print("BASELINE_STRUCTURAL_ONLY",len(decisions),counts)
+          for i in (48,49,50):
+              p=Path("record/transactions")/f"{i:06}.json"
+              print(f"NATIVE_ENTRY_{i}="+base64.b64encode(p.read_bytes()).decode())
+          PY
+      - run: python -m luria_substrate.project_record check
+      - run: python -m luria_substrate.project_record document DOC-REQUIREMENTS
+      - run: python -m unittest discover -s tests -p test_composable_record.py -v
+      - run: python -m unittest discover -s tests -p test_span_justification.py -v
+      - run: python -m luria_substrate.project_record publish PUB-RECORD --format html --output /tmp/site --source-ref "$GITHUB_SHA"
+      - run: python -m luria_substrate.project_record verify-publication /tmp/site
