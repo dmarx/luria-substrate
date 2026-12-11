@@ -1,0 +1,44 @@
+name: Prepare native publication profiles
+on:
+  push:
+    branches: [native-publication-specifications]
+permissions:
+  contents: read
+jobs:
+  prepare:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - run: python -m luria_substrate.project_record context
+      - run: python -m luria_substrate.project_record list
+      - run: |
+          python - <<'PY'
+          import base64
+          from pathlib import Path
+          from luria_substrate import Segment
+          from luria_substrate.journal import Journal
+          from luria_substrate.project_record import check, resolve
+          from luria_substrate.publication_profiles import install, select
+          from luria_substrate.publication import context_text
+          with Journal("record/transactions", validate=check) as j:
+              r=j.record
+              assert r.head == 32
+              tx=r.transaction(actor="ChatGPT", reason="Author bounded native publication specifications (#47), no governing policy adoption")
+              typ,field=install(tx)
+              def profile(code,purpose,evidence,docs):
+                  view=tx.view([Segment.follow(resolve(r,x)) for x in evidence],code=code+"-EVIDENCE")
+                  return tx.create("entity",code=code,type_id=typ,properties={field:{"version":1,"purpose":purpose,"evidence_view":view,"documents":[resolve(r,x) for x in docs],"renderers":["context-text-v1","context-html-v1"],"max_bytes":65536}})
+              contributor=profile("PUB-CONTRIBUTOR","Orientation for a new contributor: current governing context, roadmap and requirements.",[],["DOC-ROADMAP","DOC-REQUIREMENTS"])
+              interchange=profile("PUB-INTERCHANGE","Investigate interchange and structured publication using selected evidence and authority guidance.",["OBS-024"],["PASS-AUTHORITY"])
+              j.append(tx)
+              print("SCOPE_SIZES",len(context_text(r).encode()),len(select(r,contributor).text.encode()),len(select(r,interchange).text.encode()))
+          p=Path("record/transactions/000033.json")
+          print("NATIVE_ENTRY_33="+base64.b64encode(p.read_bytes()).decode())
+          PY
+      - run: python -m luria_substrate.project_record check
+      - run: python -m unittest discover -s tests -p test_publication_profiles.py -v
+      - run: python -m luria_substrate.project_record publish PUB-INTERCHANGE /tmp/scoped --source-ref "$GITHUB_SHA"
+      - run: python -m luria_substrate.project_record verify-publication /tmp/scoped

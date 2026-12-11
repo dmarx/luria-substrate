@@ -142,3 +142,24 @@ Inspect or review a passage with the same document/review-document commands.
 Passages have independently reviewable bodies and source dependencies. Review
 included passages before their parents; parent review is a separate explicit
 capture. See the documentation index for direct and reverse dependencies.
+
+## Purpose-specific publication
+
+Native publication specifications identify purpose, evidence view, explicit
+reviewable documents, trusted renderer versions and a UTF-8 byte budget.
+The governing view is always included, separately from selected evidence and
+non-governing documentation. No arbitrary executable templates or silent
+truncation. The full context remains available without a profile.
+
+    python -m luria_substrate.project_record publications
+    python -m luria_substrate.project_record context --publication PUB-CONTRIBUTOR
+    python -m luria_substrate.project_record context --publication PUB-INTERCHANGE
+    python -m luria_substrate.project_record publish PUB-INTERCHANGE /tmp/interchange-context
+    python -m luria_substrate.project_record verify-publication /tmp/interchange-context
+
+The bundle pins the specification revision, view/source manifests, evidence
+revisions and selected document review states, logical selection digest,
+renderer and exact output digests. A byte budget is a size bound, not a token
+limit. Blocked selection fails; stale readable documentation is explicitly
+marked. Specs are ordinary native typed entities revised via semantic
+transactions. See [documentation and publication](documentation-publication.md).

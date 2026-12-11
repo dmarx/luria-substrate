@@ -60,3 +60,23 @@ nested occurrence. No new kernel plan, persistent piece tree or implicit
 annotation reanchor. Reverse dependency navigation is derived from the same
 explicit graph. Requirements and handoff are now composed native documents;
 the original files are historical Git revisions, not a second authority.
+
+## Native scoped publication specifications
+
+The publication-definition JSON field of a PUBLICATION-SPECIFICATION entity
+records a version, purpose, evidence view, ordered document identities,
+allowlisted renderer versions and max_bytes. The mandatory working context
+is not configurable away; evidence/questions and documentation are visibly
+non-governing. Evidence follows or pins ordinary observation/question
+compositions, or selects them using a native query binding. No nested
+arbitrary evidence views or bare document bodies. The selected documents
+retain their review warnings. Renderer versions select trusted code, not
+record-authored Python or templates. The shared bundle writer verifies
+exact text/HTML bytes. The logical selection digest excludes unrelated head
+movement but includes exact dependencies and specification revision.
+
+The first profiles target new contributors and interchange research. Full
+record context and whole-record exports are retained as distinct outputs.
+Pinned evidence is supported; full historical-head publication, arbitrary
+structured selection, streaming, token budgeting and access control remain
+separate work. See the commands in [project-record.md](project-record.md).
