@@ -8,7 +8,7 @@ import json
 
 from .documentation import inspect_all, markdown
 from .journal import JournalError
-from .publication import PublicationSpec, manifest, publish_files, sha, source, view_manifest
+from .publication import sha, view_manifest
 from .realization import Segment
 
 TYPE = "PUBLICATION-SPECIFICATION"
@@ -140,23 +140,17 @@ def render_html(selection):
 _REGISTRY = {"context-text-v1": render_text, "context-html-v1": render_html}
 
 
-def outputs(selection):
-    return dict(_REGISTRY[key](selection) for key in selection.renderers)
+FORMATS = {"context-text-v1": "text", "context-html-v1": "html"}
+
+
+def available_formats(selection):
+    return tuple(FORMATS[key] for key in selection.renderers)
+
+
+def outputs(selection, requested):
+    return dict(_REGISTRY[key](selection) for key in selection.renderers if FORMATS[key] in requested)
 
 
 def publish_profile(directory, destination, code, *, source_ref="main"):
-    from .project_record import check, resolve
-    from importlib.resources import files
-    with source(directory, validate=check) as (journal, txs):
-        selection = select(journal.record, resolve(journal.record, code))
-        rendered = outputs(selection)
-        assets = {}
-        if "context-html-v1" in selection.renderers:
-            assets["scoped-context.html"] = sha(files("luria_substrate").joinpath("publication_templates", "scoped-context.html").read_bytes())
-        renderer = "native-scoped-context-v1"
-        m = manifest(journal, source_ref=source_ref, renderer=renderer, outputs=rendered,
-                     documents=selection.documents, views=selection.views, assets=assets,
-                     spec=PublicationSpec(renderer, "native-profile-selection"),
-                     extra={"profile": selection.metadata})
-        rendered["manifest.json"] = json.dumps(m, sort_keys=True, indent=2) + "\n"
-        publish_files(directory, txs, destination, rendered)
+    from .publication import publish
+    return publish(directory, code, destination=destination, source_ref=source_ref)

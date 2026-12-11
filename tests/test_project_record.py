@@ -184,7 +184,7 @@ class DogfoodTests(unittest.TestCase):
 
     def test_cli_context_and_show(self):
         for args, expected in (
-            (["context"], "PROPOSED / DEFERRED"),
+            (["publish", "PUB-RECORD", "--stdout"], "PROPOSED / DEFERRED"),
             (["show", "DP-004"], "NU-DP-004"),
             (["search", "counterfeit"], "DP-004"),
             (["check"], "journal_digest"),

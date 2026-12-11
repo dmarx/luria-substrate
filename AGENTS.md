@@ -3,11 +3,11 @@
 The project keeps its own governing record using the native substrate.
 Before changing code or policy, run from the repository root:
 
-    python -m luria_substrate.project_record context --publication PUB-CONTRIBUTOR
+    python -m luria_substrate.project_record publish PUB-CONTRIBUTOR --stdout
     python -m luria_substrate.project_record list
 
 Use `python -m luria_substrate.project_record publications` to discover other
-scoped contexts, or `context` without a publication for the full record context.
+scoped publications, or `publish PUB-RECORD --stdout` for the full record context.
 Use `python -m luria_substrate.project_record show CODE` and `search QUERY`
 to inspect the relevant choices, provenance and unresolved questions.
 [Working with the native record](docs/project-record.md) explains how to

@@ -1,7 +1,6 @@
 """Publish a disposable, human-readable projection of the native project journal."""
 from __future__ import annotations
 
-import argparse
 from collections import defaultdict
 from html import escape
 import json
@@ -10,10 +9,10 @@ import re
 from urllib.parse import urlencode, urlsplit
 
 from .journal import JournalError
-from .publication import source, text_outputs, manifest, view_manifest, publish_files, sha
+from .publication import sha
 from importlib.resources import files
 from .publication_templates import EMPTY, HTML, asset, join_html, render
-from .project_record import ENTRY_TYPES, GOVERNING, check, resolve
+from .project_record import ENTRY_TYPES, GOVERNING, resolve
 
 REPO = "https://github.com/dmarx/luria-substrate"
 LABELS = {"PRINCIPLE": "Principles", "GUIDELINE": "Guidelines", "DECISION": "Decisions",
@@ -119,215 +118,197 @@ def page(name, body, journal, source_ref):
                   source_url=REPO + "/tree/" + source_ref, digest=journal.digest)
 
 
-def publish(directory, destination, *, source_ref="main"):
-    """Build to a fresh directory; never modify the source journal."""
-    if source_ref != "main" and not re.fullmatch(r"[0-9a-f]{40}", source_ref):
-        raise ValueError("source ref must be a full Git SHA or main")
-    with source(directory, validate=check) as (journal, txs):
-        r = journal.record
-        documents, text_files = text_outputs(r)
-        working = member_ids(r, "WORKING-CONTEXT")
-        review = member_ids(r, "OPEN-PROPOSALS")
-        types = {resolve(r, name): name for name in ENTRY_TYPES}
-        condition = resolve(r, "promotion-condition")
-        locator = resolve(r, "source-locator")
-        predicates = {resolve(r, name): name for name in ("origin", "evidence", "depends-on")}
-        histories = {}
-        current = {}
-        for oid, kind in sorted(r.facts("identity")):
-            if kind != "composition":
-                continue
-            history = r.history(oid)
-            if any(v.data["type_id"] in types for v in history):
-                histories[oid] = history
-                current[oid] = history[-1]
-        if not working | review <= current.keys():
-            raise JournalError("publication omitted a view member")
-        def filename(oid):
-            # Native UUIDs, not mutable codes, are the permalink.
-            return "entry-" + oid + ".html"
-        def code(oid):
-            obj = r.get(oid)
-            return (obj.data["code"] or oid) if obj else oid
-        def text_of(v):
-            return r.realize(v.id, v.number).text
-        def title_of(v):
-            body = text_of(v).lstrip()
-            return body.splitlines()[0].removeprefix("## ") if body else "(empty)"
-        def entry_link(oid):
-            return link(filename(oid), code(oid) + " · " + title_of(current[oid]))
-        def target_link(oid):
-            if oid in current:
-                return entry_link(oid)
-            obj = r.get(oid)
-            url = safe_url(obj.data["properties"].get(locator)) if obj else None
-            return link(url, code(oid)) if url else code(oid)
-        def tx_link(n):
-            return link(REPO + "/blob/" + source_ref + "/record/transactions/" + f"{n:06}.json",
-                        f"Transaction {n}")
-        outgoing, incoming = defaultdict(list), defaultdict(list)
-        for oid, kind in sorted(r.facts("identity")):
-            if kind != "relation":
-                continue
-            v = r.get(oid)
-            if v.data["withdrawn"] or not v.data["relation"]:
-                continue
-            src, pred, target = v.data["relation"]
-            if pred in predicates:
-                outgoing[src].append((predicates[pred], target))
-                incoming[target].append((predicates[pred], src))
-        order = sorted(current, key=lambda oid: (code(oid), oid))
-        def cards(ids, *, search=False):
-            result = []
-            for oid in order:
-                if oid not in ids:
-                    continue
-                v = current[oid]
-                s = status(r, v)
-                kind = types.get(v.data["type_id"], "Other")
-                cond = v.data["properties"].get(condition)
-                result.append(render("card.html", kind=kind, code=code(oid), standing=s,
-                    entry_link=entry_link(oid),
-                    search_attr=render("search-attribute.html", search=" ".join(
-                        (code(oid), kind, s, text_of(v), str(cond or "")))) if search else EMPTY,
-                    condition=render("card-condition.html", condition=cond) if cond else EMPTY))
-            return join_html(result) if result else render("empty.html", message="No entries.")
-
-        def items_list(items, *, empty=EMPTY):
-            items = list(items)
-            return render("list.html", items=join_html(items)) if items else empty
-
-        def changes(items):
-            blocks = []
-            for n, tx in reversed(items):
-                d = tx.data
-                changed = sorted({c["id"] for c in d["commands"] if c["id"] in current})
-                blocks.append(render("change.html", transaction=tx_link(n), actor=d["actor"],
-                    reason=d["reason"], command_count=len(d["commands"]),
-                    entries=items_list(render("list-item.html", item=entry_link(oid)) for oid in changed)))
-            return join_html(blocks)
-
-        def section(heading, ids, *, search=False):
-            return render("section.html", heading=heading, entries=cards(ids, search=search))
-
-        pages = {}
-        def add(name, heading, template_name, **data):
-            pages[name] = page(heading, render(template_name, **data), journal, source_ref)
-
-        add("index.html", "Overview", "overview.html", review_count=len(review),
-            working_count=len(working), head=r.head, review=cards(review),
-            changes=changes(list(enumerate(txs, 1))[-5:]),
-            documentation=render("documentation-summary.html", count=sum(d.status != "fresh" for d in documents)))
-        doc_review = [render("documentation-card.html", code=d.code, status=d.status,
-                              href=f"document-{d.id}.html", markdown_href=f"document-{d.id}.md")
-                      for d in documents if d.status != "fresh"]
-        add("review.html", "Review", "review.html", entries=cards(review),
-            document_review=join_html(doc_review) if doc_review else render("empty.html", message="No documentation requires review."))
-        add("governing.html", "Governing record", "governing.html", sections=join_html(
-            section(LABELS[k], {oid for oid in working if current[oid].data["type_id"] == resolve(r, k)})
-            for k in GOVERNING))
-        sections = [section(LABELS[k], {oid for oid in current if current[oid].data["type_id"] == resolve(r, k)}, search=True)
-                    for k in ENTRY_TYPES]
-        former = {oid for oid in current if current[oid].data["type_id"] not in types}
-        if former:
-            sections.append(section("Former entries", former, search=True))
-        add("browse.html", "Browse", "browse.html", sections=join_html(sections))
-        add("history.html", "Changes", "history.html", head=r.head, changes=changes(list(enumerate(txs, 1))))
+def render_site(journal, txs, documents, text_files, *, source_ref):
+    """Render a complete site from an already selected coherent source."""
+    r = journal.record
+    working = member_ids(r, "WORKING-CONTEXT")
+    review = member_ids(r, "OPEN-PROPOSALS")
+    types = {resolve(r, name): name for name in ENTRY_TYPES}
+    condition = resolve(r, "promotion-condition")
+    locator = resolve(r, "source-locator")
+    predicates = {resolve(r, name): name for name in ("origin", "evidence", "depends-on")}
+    histories = {}
+    current = {}
+    for oid, kind in sorted(r.facts("identity")):
+        if kind != "composition":
+            continue
+        history = r.history(oid)
+        if any(v.data["type_id"] in types for v in history):
+            histories[oid] = history
+            current[oid] = history[-1]
+    if not working | review <= current.keys():
+        raise JournalError("publication omitted a view member")
+    def filename(oid):
+        # Native UUIDs, not mutable codes, are the permalink.
+        return "entry-" + oid + ".html"
+    def code(oid):
+        obj = r.get(oid)
+        return (obj.data["code"] or oid) if obj else oid
+    def text_of(v):
+        return r.realize(v.id, v.number).text
+    def title_of(v):
+        body = text_of(v).lstrip()
+        return body.splitlines()[0].removeprefix("## ") if body else "(empty)"
+    def entry_link(oid):
+        return link(filename(oid), code(oid) + " · " + title_of(current[oid]))
+    def target_link(oid):
+        if oid in current:
+            return entry_link(oid)
+        obj = r.get(oid)
+        url = safe_url(obj.data["properties"].get(locator)) if obj else None
+        return link(url, code(oid)) if url else code(oid)
+    def tx_link(n):
+        return link(REPO + "/blob/" + source_ref + "/record/transactions/" + f"{n:06}.json",
+                    f"Transaction {n}")
+    outgoing, incoming = defaultdict(list), defaultdict(list)
+    for oid, kind in sorted(r.facts("identity")):
+        if kind != "relation":
+            continue
+        v = r.get(oid)
+        if v.data["withdrawn"] or not v.data["relation"]:
+            continue
+        src, pred, target = v.data["relation"]
+        if pred in predicates:
+            outgoing[src].append((predicates[pred], target))
+            incoming[target].append((predicates[pred], src))
+    order = sorted(current, key=lambda oid: (code(oid), oid))
+    def cards(ids, *, search=False):
+        result = []
         for oid in order:
+            if oid not in ids:
+                continue
             v = current[oid]
-            d = v.data
-            cond = d["properties"].get(condition)
-            relation_sections = []
-            for heading, relations in [("Evidence, origins and dependencies", outgoing[oid]), ("Backlinks", incoming[oid])]:
-                relation_sections.append(render("relation-section.html", heading=heading,
-                    items=items_list((render("relation-item.html", predicate=pred, target=target_link(target))
-                        for pred, target in sorted(set(relations))),
-                        empty=render("empty.html", message="None recorded."))))
-            successors = (render("successors.html", items=items_list(
-                render("list-item.html", item=target_link(x)) for x in d["successors"]))
-                if d["successors"] else EMPTY)
-            revisions = []
-            for old in reversed(histories[oid]):
-                material = r.realize(oid, old.number)
-                authors = sorted({a for src in material.sources for a in r.revision(src.fragment, 1).data["text"].get("authors", [])})
-                revisions.append(render("revision.html", number=old.number, standing=status(r, old),
-                    commit=old.commit, transaction=tx_link(old.commit), actor=txs[old.commit-1].data["actor"],
-                    authors=", ".join(authors) or "Not specified", code=old.data["code"] or "None", text=material.text))
-            feedback = REPO + "/issues/new?" + urlencode({"title": f"Record feedback: {code(oid)}", "body": f"Record identity: {oid}\nRevision: {v.number}\nJournal head: {r.head}\nJournal digest: {journal.digest}\n\nFeedback:\n"})
-            add(filename(oid), title_of(v), "detail.html", kind=types.get(d["type_id"], "Former entry"),
-                code=code(oid), title=title_of(v), standing=status(r, v), number=v.number,
-                condition=render("detail-condition.html", condition=cond) if cond else EMPTY,
-                prose=prose(text_of(v).lstrip().partition("\n")[2]), relations=join_html(relation_sections),
-                successors=successors, history=join_html(revisions),
-                documentation=items_list(render("list-item.html", item=link(f"document-{doc.id}.html", f"{doc.code} · {doc.status}"))
-                    for doc in documents if oid in {p["id"] for p in doc.dependencies[1:]}),
-                included=items_list(render("list-item.html", item=link(f"document-{doc.id}.html", f"{doc.code} · {doc.status}"))
-                    for doc in documents if oid in {s["material"] for s in doc.publication_manifest["manifest"].get("sources", [])}),
-                feedback=link(feedback, "Discuss or request a change on GitHub"), identity=oid)
-        doc_cards = []
-        passage_cards = []
-        artifacts = {d.id: d for d in documents}
-        for d in documents:
-            filename_doc = f"document-{d.id}.html"
-            (passage_cards if d.kind == "passage" else doc_cards).append(render("documentation-card.html", code=d.code, status=d.status,
-                                    href=filename_doc, markdown_href=f"document-{d.id}.md"))
-            def revision_link(ident, number):
-                if number is None:
-                    return "absent"
-                if isinstance(number, list):
-                    return join_html(revision_link(ident, n) if ident in current or ident in artifacts
-                                     else render("plain.html", value=f"{code(ident)}@{n} ")
-                                     for n in number)
-                if ident in current:
-                    return link(f"{filename(ident)}#revision-{number}", f"{code(ident)}@{number}")
-                if ident in artifacts:
-                    return link(f"document-{ident}.html#revision-{number}", f"{code(ident)}@{number}")
-                return f"{code(ident)}@{number}"
-            premises = items_list(render("list-item.html", item=revision_link(p["id"], p["revision"]))
-                                  for p in d.dependencies[1:] if p["role"] == "premise")
-            changed = items_list(render("documentation-change.html",
-                                 before=revision_link(c["id"], c["before"]),
-                                 after=revision_link(c["id"], c["after"])) for c in d.changes)
-            add(filename_doc, d.code, "documentation-detail.html", code=d.code, status=d.status,
-                text=prose(text_files[f"document-{d.id}.md"]), markdown_href=f"document-{d.id}.md",
-                premises=premises or render("empty.html", message="No direct premises."),
-                changed=changed or render("empty.html", message="No changed inputs recorded."),
-                baseline=tx_link(d.baseline_commit) if d.baseline_commit else "Not reviewed",
-                children=items_list(render("list-item.html", item=link(f"document-{c['id']}.html", f"{c['code']} · {c['status']}")) for c in d.children),
-                consumers=items_list(render("list-item.html", item=link(f"document-{parent.id}.html", f"{parent.code} · {parent.status}"))
-                                     for parent in documents if d.id != parent.id and d.id in {p["id"] for p in parent.dependencies[1:]}),
-                sources=items_list(render("list-item.html", item=link(f"document-{x['id']}.html", f"{x['code']}@{x['revision']}"))
-                                   for x in d.dependencies[1:] if x["role"] == "transitive" and x["id"] in artifacts),
-                history=join_html(render("documentation-revision.html", number=v.number, transaction=tx_link(v.commit),
-                    text=r.realize(d.id, v.number).text) for v in reversed(r.history(d.id))))
-        add("documentation.html", "Documentation", "documentation.html",
-            entries=join_html(doc_cards) if doc_cards else render("empty.html", message="No documents."),
-            passages=join_html(passage_cards) if passage_cards else render("empty.html", message="No reusable passages."))
-        pages.update(text_files)
-        pages["style.css"] = asset("style.css")
-        pages["search.js"] = asset("search.js")
-        assets = {p.name: sha(p.read_bytes()) for p in files("luria_substrate").joinpath("publication_templates").iterdir()
-                  if p.is_file() and p.name.endswith((".html", ".js", ".css"))}
-        m = manifest(journal, source_ref=source_ref, renderer="project-html-v3", outputs=pages,
-                     documents=documents, assets=assets,
-                     views={c: view_manifest(r, c) for c in ("WORKING-CONTEXT", "OPEN-PROPOSALS")})
-        m.update(working=sorted(working), review=sorted(review),
-                 entries={oid: filename(oid) for oid in order})
-        pages["manifest.json"] = json.dumps(m, sort_keys=True, indent=2) + "\n"
-        publish_files(directory, txs, destination, pages)
-        return len(current)
+            s = status(r, v)
+            kind = types.get(v.data["type_id"], "Other")
+            cond = v.data["properties"].get(condition)
+            result.append(render("card.html", kind=kind, code=code(oid), standing=s,
+                entry_link=entry_link(oid),
+                search_attr=render("search-attribute.html", search=" ".join(
+                    (code(oid), kind, s, text_of(v), str(cond or "")))) if search else EMPTY,
+                condition=render("card-condition.html", condition=cond) if cond else EMPTY))
+        return join_html(result) if result else render("empty.html", message="No entries.")
+
+    def items_list(items, *, empty=EMPTY):
+        items = list(items)
+        return render("list.html", items=join_html(items)) if items else empty
+
+    def changes(items):
+        blocks = []
+        for n, tx in reversed(items):
+            d = tx.data
+            changed = sorted({c["id"] for c in d["commands"] if c["id"] in current})
+            blocks.append(render("change.html", transaction=tx_link(n), actor=d["actor"],
+                reason=d["reason"], command_count=len(d["commands"]),
+                entries=items_list(render("list-item.html", item=entry_link(oid)) for oid in changed)))
+        return join_html(blocks)
+
+    def section(heading, ids, *, search=False):
+        return render("section.html", heading=heading, entries=cards(ids, search=search))
+
+    pages = {}
+    def add(name, heading, template_name, **data):
+        pages[name] = page(heading, render(template_name, **data), journal, source_ref)
+
+    add("index.html", "Overview", "overview.html", review_count=len(review),
+        working_count=len(working), head=r.head, review=cards(review),
+        changes=changes(list(enumerate(txs, 1))[-5:]),
+        documentation=render("documentation-summary.html", count=sum(d.status != "fresh" for d in documents)))
+    doc_review = [render("documentation-card.html", code=d.code, status=d.status,
+                          href=f"document-{d.id}.html", markdown_href=f"document-{d.id}.md")
+                  for d in documents if d.status != "fresh"]
+    add("review.html", "Review", "review.html", entries=cards(review),
+        document_review=join_html(doc_review) if doc_review else render("empty.html", message="No documentation requires review."))
+    add("governing.html", "Governing record", "governing.html", sections=join_html(
+        section(LABELS[k], {oid for oid in working if current[oid].data["type_id"] == resolve(r, k)})
+        for k in GOVERNING))
+    sections = [section(LABELS[k], {oid for oid in current if current[oid].data["type_id"] == resolve(r, k)}, search=True)
+                for k in ENTRY_TYPES]
+    former = {oid for oid in current if current[oid].data["type_id"] not in types}
+    if former:
+        sections.append(section("Former entries", former, search=True))
+    add("browse.html", "Browse", "browse.html", sections=join_html(sections))
+    add("history.html", "Changes", "history.html", head=r.head, changes=changes(list(enumerate(txs, 1))))
+    for oid in order:
+        v = current[oid]
+        d = v.data
+        cond = d["properties"].get(condition)
+        relation_sections = []
+        for heading, relations in [("Evidence, origins and dependencies", outgoing[oid]), ("Backlinks", incoming[oid])]:
+            relation_sections.append(render("relation-section.html", heading=heading,
+                items=items_list((render("relation-item.html", predicate=pred, target=target_link(target))
+                    for pred, target in sorted(set(relations))),
+                    empty=render("empty.html", message="None recorded."))))
+        successors = (render("successors.html", items=items_list(
+            render("list-item.html", item=target_link(x)) for x in d["successors"]))
+            if d["successors"] else EMPTY)
+        revisions = []
+        for old in reversed(histories[oid]):
+            material = r.realize(oid, old.number)
+            authors = sorted({a for src in material.sources for a in r.revision(src.fragment, 1).data["text"].get("authors", [])})
+            revisions.append(render("revision.html", number=old.number, standing=status(r, old),
+                commit=old.commit, transaction=tx_link(old.commit), actor=txs[old.commit-1].data["actor"],
+                authors=", ".join(authors) or "Not specified", code=old.data["code"] or "None", text=material.text))
+        feedback = REPO + "/issues/new?" + urlencode({"title": f"Record feedback: {code(oid)}", "body": f"Record identity: {oid}\nRevision: {v.number}\nJournal head: {r.head}\nJournal digest: {journal.digest}\n\nFeedback:\n"})
+        add(filename(oid), title_of(v), "detail.html", kind=types.get(d["type_id"], "Former entry"),
+            code=code(oid), title=title_of(v), standing=status(r, v), number=v.number,
+            condition=render("detail-condition.html", condition=cond) if cond else EMPTY,
+            prose=prose(text_of(v).lstrip().partition("\n")[2]), relations=join_html(relation_sections),
+            successors=successors, history=join_html(revisions),
+            documentation=items_list(render("list-item.html", item=link(f"document-{doc.id}.html", f"{doc.code} · {doc.status}"))
+                for doc in documents if oid in {p["id"] for p in doc.dependencies[1:]}),
+            included=items_list(render("list-item.html", item=link(f"document-{doc.id}.html", f"{doc.code} · {doc.status}"))
+                for doc in documents if oid in {s["material"] for s in doc.publication_manifest["manifest"].get("sources", [])}),
+            feedback=link(feedback, "Discuss or request a change on GitHub"), identity=oid)
+    doc_cards = []
+    passage_cards = []
+    artifacts = {d.id: d for d in documents}
+    for d in documents:
+        filename_doc = f"document-{d.id}.html"
+        (passage_cards if d.kind == "passage" else doc_cards).append(render("documentation-card.html", code=d.code, status=d.status,
+                                href=filename_doc, markdown_href=f"document-{d.id}.md"))
+        def revision_link(ident, number):
+            if number is None:
+                return "absent"
+            if isinstance(number, list):
+                return join_html(revision_link(ident, n) if ident in current or ident in artifacts
+                                 else render("plain.html", value=f"{code(ident)}@{n} ")
+                                 for n in number)
+            if ident in current:
+                return link(f"{filename(ident)}#revision-{number}", f"{code(ident)}@{number}")
+            if ident in artifacts:
+                return link(f"document-{ident}.html#revision-{number}", f"{code(ident)}@{number}")
+            return f"{code(ident)}@{number}"
+        premises = items_list(render("list-item.html", item=revision_link(p["id"], p["revision"]))
+                              for p in d.dependencies[1:] if p["role"] == "premise")
+        changed = items_list(render("documentation-change.html",
+                             before=revision_link(c["id"], c["before"]),
+                             after=revision_link(c["id"], c["after"])) for c in d.changes)
+        add(filename_doc, d.code, "documentation-detail.html", code=d.code, status=d.status,
+            text=prose(text_files[f"document-{d.id}.md"]), markdown_href=f"document-{d.id}.md",
+            premises=premises or render("empty.html", message="No direct premises."),
+            changed=changed or render("empty.html", message="No changed inputs recorded."),
+            baseline=tx_link(d.baseline_commit) if d.baseline_commit else "Not reviewed",
+            children=items_list(render("list-item.html", item=link(f"document-{c['id']}.html", f"{c['code']} · {c['status']}")) for c in d.children),
+            consumers=items_list(render("list-item.html", item=link(f"document-{parent.id}.html", f"{parent.code} · {parent.status}"))
+                                 for parent in documents if d.id != parent.id and d.id in {p["id"] for p in parent.dependencies[1:]}),
+            sources=items_list(render("list-item.html", item=link(f"document-{x['id']}.html", f"{x['code']}@{x['revision']}"))
+                               for x in d.dependencies[1:] if x["role"] == "transitive" and x["id"] in artifacts),
+            history=join_html(render("documentation-revision.html", number=v.number, transaction=tx_link(v.commit),
+                text=r.realize(d.id, v.number).text) for v in reversed(r.history(d.id))))
+    add("documentation.html", "Documentation", "documentation.html",
+        entries=join_html(doc_cards) if doc_cards else render("empty.html", message="No documents."),
+        passages=join_html(passage_cards) if passage_cards else render("empty.html", message="No reusable passages."))
+    pages.update(text_files)
+    pages["style.css"] = asset("style.css")
+    pages["search.js"] = asset("search.js")
+    assets = {p.name: sha(p.read_bytes()) for p in files("luria_substrate").joinpath("publication_templates").iterdir()
+              if p.is_file() and p.name.endswith((".html", ".js", ".css"))}
+    return pages, assets, {"working": sorted(working), "review": sorted(review),
+                           "entries": {oid: filename(oid) for oid in order}}
 
 
-
-def main(argv=None):
-    parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("destination", type=Path)
-    parser.add_argument("--journal", type=Path, default=Path("record/transactions"))
-    parser.add_argument("--source-ref", default="main")
-    args = parser.parse_args(argv)
-    count = publish(args.journal, args.destination, source_ref=args.source_ref)
-    print(f"Published {count} record entries to {args.destination}")
-
-
-if __name__ == "__main__":
-    main()
+def publish(directory, destination, *, source_ref="main"):
+    """Library convenience for the project website; CLI lives in project_record."""
+    from .publication import publish as deliver
+    return deliver(directory, "PUB-RECORD", formats=["html"], destination=destination,
+                   source_ref=source_ref)["entry_count"]
