@@ -164,7 +164,7 @@ limit. Blocked selection fails; stale readable documentation is explicitly
 marked. Specs are ordinary native typed entities revised via semantic
 transactions. See [documentation and publication](documentation-publication.md).
 
-The same publish command serves every read-only output. PUB-RECORD selects the whole project (built-in, defaults to text); native profiles specify their allowed/default renderers. Repeat --format to combine formats in one verified directory. For example:
+The same publish command serves every read-only output. All publication codes, including PUB-RECORD, resolve to native specifications. PUB-RECORD selects the whole project and defaults to text; each native specification declares allowed and default renderers. Repeat --format to combine formats in one verified directory. For example:
 
     python -m luria_substrate.project_record publish PUB-RECORD --format html --format parquet --output /tmp/mixed
 

@@ -164,15 +164,13 @@ def verify_bundle(directory):
 
 
 RECORD_CODE = "PUB-RECORD"
-RECORD_FORMATS = ("text", "html", "arrow", "parquet")
 
 
 def publication_catalog(record):
-    from .publication_profiles import ids, specification, FORMATS
-    yield RECORD_CODE, "Whole project record (read-only logical publication)", RECORD_FORMATS
+    from .publication_profiles import ids, specification, available_formats
     for oid in ids(record):
         rev, spec = specification(record, oid)
-        yield rev.data["code"], spec["purpose"], tuple(FORMATS[key] for key in spec["renderers"])
+        yield rev.data["code"], spec["purpose"], available_formats(spec)
 
 
 def publish(directory, code, *, formats=None, destination=None, stdout=False, source_ref="main"):
@@ -192,13 +190,11 @@ def publish(directory, code, *, formats=None, destination=None, stdout=False, so
     with source(directory, validate=check) as (journal, txs):
         r = journal.record
         with r.snapshot():
-            if code == RECORD_CODE:
-                allowed = RECORD_FORMATS
-                default = ("text",)
-                selection = None
-            else:
-                selection = profiles.select(r, resolve(r, code))
-                allowed = default = profiles.available_formats(selection)
+            rev, definition = profiles.specification(r, resolve(r, code))
+            scope_kind = definition.get("scope", "context")
+            allowed = profiles.available_formats(definition)
+            default = profiles.default_formats(definition)
+            selection = profiles.select(r, rev.id) if scope_kind == "context" else None
             requested = tuple(formats) if formats is not None else (("text",) if stdout else default)
             if not requested or len(set(requested)) != len(requested) or not set(requested) <= set(allowed):
                 raise ValueError(f"unsupported or repeated format for {code}; allowed: {', '.join(allowed)}")
@@ -207,12 +203,17 @@ def publish(directory, code, *, formats=None, destination=None, stdout=False, so
             if stdout and (len(requested) != 1 or requested[0] not in ("text", "html")
                            or (selection is None and requested[0] == "html")):
                 raise ValueError("stdout needs one text or scoped standalone HTML format")
-            extra = {"publication": {"code": code, "formats": list(requested)}}
+            extra = {"publication": {"code": code, "formats": list(requested),
+                                     "renderers": [key for key in definition["renderers"] if profiles.FORMATS[key] in requested]}}
             assets = {}
             if selection is None:
                 if stdout:
                     return context_text(r)
                 docs, outputs = text_outputs(r)
+                extra["profile"] = {"id": rev.id, "code": code, "revision": rev.number,
+                                    "commit": rev.commit, "definition": definition,
+                                    "selection_digest": sha(json.dumps({"id": rev.id, "revision": rev.number,
+                                        "journal_digest": journal.digest}, sort_keys=True).encode("ascii"))}
                 views = {c: view_manifest(r, c) for c in ("WORKING-CONTEXT", "OPEN-PROPOSALS")}
                 renderer = "native-text-v1"
                 scope = "project-text-views"
@@ -241,6 +242,13 @@ def publish(directory, code, *, formats=None, destination=None, stdout=False, so
                 renderer = "native-scoped-context-v1"
                 scope = "native-profile-selection"
                 extra["profile"] = selection.metadata
+                binary = [f for f in requested if f in ("arrow", "parquet")]
+                if binary:
+                    from .columnar import render_scoped_columnar
+                    encoded, metadata = render_scoped_columnar(journal, selection, binary)
+                    outputs.update(encoded)
+                    extra.update(metadata)
+                    renderer = "native-scoped-mixed-v1"
             m = manifest(journal, source_ref=source_ref, renderer=renderer, outputs=outputs,
                          documents=docs, views=views, assets=assets,
                          spec=PublicationSpec(renderer, scope), extra=extra)

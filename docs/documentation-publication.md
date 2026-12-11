@@ -80,3 +80,15 @@ record context and whole-record exports are retained as distinct outputs.
 Pinned evidence is supported; full historical-head publication, arbitrary
 structured selection, streaming, token budgeting and access control remain
 separate work. See the commands in [project-record.md](project-record.md).
+
+Version 2 publication definitions explicitly declare scope (record or context),
+allowed renderer versions, and defaults. Version 1 scoped definitions retain
+historical interpretation on replay. PUB-RECORD is a native version 2 entity;
+no special-case public code selects the whole record. PUB-INTERCHANGE now
+also permits optional scoped Arrow and Parquet outputs, defaulting to text
+and HTML as before. The scoped binary schema includes exact selected revisions,
+section-specific source occurrences, selected document metadata, reliance
+and evidence membership, and the exact context text. It does not include
+all history or imply referential closure. Its size budget applies to the
+realized context text, not the binary bundle. This is not an access-control
+or redaction boundary. See [columnar publication](columnar-publication.md).
