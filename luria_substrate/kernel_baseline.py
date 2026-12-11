@@ -2,7 +2,7 @@
 
 Run in separate processes per storage/workload, e.g.
 python -m luria_substrate.kernel_baseline --storage interned --size 256 --reads 32
-No timing assertions or runtime scheduler changes.
+No timing assertions. The optional dependency difference strategy is experimental.
 """
 import argparse
 from collections import Counter
@@ -61,6 +61,8 @@ def main(argv=None):
     parser.add_argument("--size", type=int, default=128)
     parser.add_argument("--reads", type=int, default=16)
     parser.add_argument("--rounds", type=int, default=6)
+    parser.add_argument("--dependency-difference", action="store_true")
+    parser.add_argument("--no-sql-trace", action="store_true")
     args = parser.parse_args(argv)
     if not (2 <= args.size <= 4096 and 1 <= args.reads <= 256
             and 1 <= args.rounds <= 30 and args.size * args.reads <= 100000):
@@ -74,7 +76,8 @@ def main(argv=None):
         path = Path(tmp) / "baseline.db"
 
         def open_store():
-            return Store(path, COLLECTIONS, PATHS, ops, storage=args.storage)
+            return Store(path, COLLECTIONS, PATHS, ops, storage=args.storage,
+                         dependency_difference=args.dependency_difference)
 
         def measure(store, case, added, removed=(), veto=False):
             added, removed = set(added), set(removed)
@@ -94,7 +97,8 @@ def main(argv=None):
             store.db.execute("PRAGMA wal_checkpoint(TRUNCATE)")
             before = store.db.total_changes
             head = store.head
-            store.db.set_trace_callback(trace)
+            if not args.no_sql_trace:
+                store.db.set_trace_callback(trace)
             start = time.perf_counter_ns()
             try:
                 try:
@@ -113,8 +117,9 @@ def main(argv=None):
                 store.db.set_trace_callback(None)
             wal = Path(str(path) + "-wal")
             measurements.append({
-                "case": case, "ms_instrumented": elapsed,
-                "sql_statements": dict(counts), "sqlite_total_changes_delta": store.db.total_changes - before,
+                "case": case, "ms": elapsed,
+                "ms_instrumented": elapsed if not args.no_sql_trace else None,
+                "sql_statements": dict(counts) if not args.no_sql_trace else None, "sqlite_total_changes_delta": store.db.total_changes - before,
                 "wal_bytes": wal.stat().st_size if wal.exists() else 0,
                 "operators": {n: vars(s) for n, s in result.operators.items()} if result else None,
             })
@@ -170,13 +175,15 @@ def main(argv=None):
             assert fresh.facts("out") == expected
     groups = {}
     for m in measurements:
-        groups.setdefault(m["case"], []).append(m["ms_instrumented"])
+        groups.setdefault(m["case"], []).append(m["ms"])
     print(json.dumps({
         "parameters": vars(args), "python": platform.python_version(),
         "sqlite": sqlite3.sqlite_version, "platform": platform.platform(),
         "peak_rss_native_units": resource.getrusage(resource.RUSAGE_SELF).ru_maxrss,
         "rss_note": "KiB on Linux, bytes on macOS; includes verification",
-        "verified": True, "timing_note": "SQL trace callback enabled; not uninstrumented latency",
+        "verified": True, "timing_note": ("SQL trace callback disabled; per-case checkpoint excluded"
+                                           if args.no_sql_trace else
+                                           "SQL trace callback enabled; not uninstrumented latency"),
         "summary": {k: {"median_ms": statistics.median(v), "max_ms": max(v), "n": len(v)}
                     for k, v in groups.items()},
         "measurements": measurements,
