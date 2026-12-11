@@ -28,8 +28,17 @@ jobs:
               members={m["id"] for section in s.metadata["sections"] for m in section["members"]}
               for code in ("concept-reference","commitment-reference","commitment-origin","grounded-in-requirement"):
                   assert r.get(r.resolve(code)).data["withdrawn"]
-                  assert r.resolve(code) not in members
+                  assert r.resolve(code) in members  # project dictionary includes withdrawn definitions
               assert r.get(r.resolve("CONCEPT-ADDRESSABILITY")).data["properties"][r.resolve("preferred-term")]=="Addressability"
               assert r.revision(r.resolve("CONCEPT-ADDRESSABILITY"),1).data["properties"]=={}
               assert (r.resolve("GL-017"),r.resolve("depends-on"),r.resolve("REQ-002")) in r.lookup("outgoing",(r.resolve("GL-017"),r.resolve("depends-on")))
+          PY
+      - run: |
+          python -m luria_substrate.project_record --journal /tmp/native-prep publish PUB-RECORD --format html --output /tmp/native-site
+          python -m luria_substrate.project_record verify-publication /tmp/native-site
+          python - <<'PY'
+          from pathlib import Path
+          s=Path("/tmp/native-site/ontology-evolution.html").read_text()
+          assert "commitment-origin" in s and "grounded-in-requirement" in s and "<svg" in s and "<details" in s
+          assert "type and term assignments only" in s
           PY
