@@ -344,7 +344,7 @@ class RealizationTransaction(OntologyTransaction):
                                        parameters=parameters, where=where, order=order), **kwargs)
 
     def revise_expression_query(self, oid, *, types, parameters, where, kind=None, order="id", version=2):
-        self._stage(oid, "revise", None, {"realization": dict(version=2, kind=kind, types=types,
+        self._stage(oid, "revise", None, {"realization": dict(version=version, kind=kind, types=types,
                     parameters=parameters, where=where, order=order)})
 
     def bind(self, query, params, **kwargs):
