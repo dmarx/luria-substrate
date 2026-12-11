@@ -92,3 +92,7 @@ and evidence membership, and the exact context text. It does not include
 all history or imply referential closure. Its size budget applies to the
 realized context text, not the binary bundle. This is not an access-control
 or redaction boundary. See [columnar publication](columnar-publication.md).
+
+A context specification's `max_bytes` is an author-chosen positive integer.
+There is no project-wide hardcoded upper bound. It is a bound on realized
+UTF-8 text, not a memory quota, token budget or security control.
