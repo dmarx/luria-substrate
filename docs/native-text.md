@@ -84,8 +84,8 @@ material through retained placement IDs in the same composition. Insertions
 between selected placements can yield discontinuous intervals; removing,
 splitting or reordering covered placements raises UnmappedSelection.
 This is an explicit review boundary, not proof that meaning is preserved.
-Call revise_annotation to accept a new anchor. No fuzzy quote matching,
-tokenization, semantic equivalence, or automatic stale-finding generation.
+Use the explicit annotation review workflow below to accept a new anchor.
+No fuzzy quote matching, tokenization or semantic equivalence inference.
 The first implementation checks historical placement descriptors on edits
 with new IDs; it is not yet an optimized persistent placement registry.
 
@@ -124,3 +124,46 @@ migration, NLP token layer, persistent tree, schema contracts, automated
 annotation migration or Nucleation-scale native text benchmark is claimed.
 The JSON tuple representation duplicates some text in derived indexes.
 Profile real workloads before optimizing physical storage.
+
+
+## Explicit annotation review
+
+`record.annotation_review(annotation_id)` returns an immutable assessment
+of the current anchor against one committed head. It distinguishes:
+
+- current: anchor pins the current target revision (not a semantic approval);
+- stale-mappable: exact retained placement continuity supplies a candidate;
+- stale-unmapped: no conservative mapping; a reviewer must select new bounds;
+- blocked: target or layer is withdrawn or superseded;
+- retired: annotation is withdrawn or superseded.
+
+`record.annotation_reviews(target_id, layer=...)` enumerates indexed
+annotations across the target's revision history, not merely annotations
+already anchored on its current revision. Withdrawn annotations remain
+available via identity/history and are not in the live index. Superseded
+but still indexed annotations are marked retired. No stored duplicate
+review status or global maintained inbox is introduced. The read cost
+depends on the number of historical target revisions and annotations.
+
+A reviewer may accept exact continuity or supply a manual current selection:
+
+    assessment = record.annotation_review(annotation_id)
+    tx = record.transaction(actor="reviewer", reason="Checked meaning in context",
+                            expected_head=assessment.head)
+    tx.review_annotation(assessment)  # explicit acceptance of candidate
+    tx.commit()
+
+For an unmapped anchor, pass selection=Selection(target, current_revision,
+intervals) explicitly. The helper refuses a stale or altered assessment,
+a retired/blocked/current anchor, out-of-range selection, or a different
+target or revision. Existing annotation identity, layer, value and graph
+relations are retained; historical annotation revisions remain readable.
+The accepted selection is an ordinary native revision, with actor/reason
+in its commit. This is an opt-in trusted API, not authorization enforcement
+or a prohibition on the existing low-level revise_annotation method.
+
+Like capture, the review is against the committed base, not staged edits.
+If a batch also revises the target, the accepted anchor may immediately
+be stale against the new head. No implicit reanchor or semantic approval
+is performed. To move to a different target, create/review a distinct
+annotation or explicitly use a separate semantic mutation.
