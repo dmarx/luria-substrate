@@ -9,8 +9,7 @@ from luria_substrate import Placement, Segment, StaleHead
 from luria_substrate.documentation import document_ids, inspect, review_document
 from luria_substrate.journal import Journal
 from luria_substrate.project_record import check, resolve
-from luria_substrate.publication import publish_text
-from luria_substrate.publish_record import publish
+from project.publication import publish_text, publish_site as publish
 
 ROOT = Path(__file__).resolve().parents[1] / "record" / "transactions"
 

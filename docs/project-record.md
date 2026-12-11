@@ -173,3 +173,10 @@ Whole-record directory output includes companion Markdown/context even when sele
 The context byte budget is an authored positive integer, not a hardcoded
 project-wide ceiling. Choose it for the intended consumer; runtime resource
 limits and model token budgets are separate concerns.
+
+Presentation configuration lives at the repository root. The local
+project_record CLI supplies project-specific validation and record/site
+adapters from project/; it is a checkout collaboration entrypoint, not a
+portable project policy installed with the kernel. Other projects use the
+library publication API with their own validation and presentation inputs.
+See [publication configuration](publication-configuration.md).

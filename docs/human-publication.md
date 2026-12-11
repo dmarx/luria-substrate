@@ -33,15 +33,33 @@ in the native public project journal.
 
 ## Change the layout
 
-The publisher uses Python's standard-library `string.Template` with strict
-substitution and automatic HTML escaping in `luria_substrate/publication_templates.py`.
-Edit the standalone HTML templates and CSS/JS under
-`luria_substrate/publication_templates/`; no changes to journal semantics are
-needed for presentation changes. `base.html` is the common shell; the view
-and component templates compose explicit, already-escaped HTML fragments.
-Only renderer-generated markup is trusted; all record values are escaped.
-Template and asset files are included in the installed package. There is no
-new runtime dependency or executable template content in the record.
+This checkout supplies its own [publication configuration](../publication.toml)
+and [templates](../templates/), independent of the installed library.
+The reusable renderer accepts a presentation snapshot of logical roles mapped
+to trusted UTF-8 template files. The project adapter under project/ supplies
+site data, navigation and repository links. The native record supplies
+semantic selections and review states.
+
+    python -m luria_substrate.project_record publish PUB-RECORD --format html --output /tmp/site --config publication.toml
+    python -m luria_substrate.project_record publish PUB-CONTRIBUTOR --format html --stdout --template standalone=templates/scoped-context.html
+
+Paths are relative to the configuration file. An explicit --template
+ROLE=PATH overrides an existing mapping for this invocation only; repeat
+for distinct roles. Missing roles, invalid resource paths, duplicate
+outputs and missing substitutions fail rather than falling back silently.
+Each render uses one snapshot of the effective configuration and mapped
+bytes; manifest presentation.digest and resources identify presentation
+separately from semantic selection and document review. Templates use
+standard-library string.Template with strict substitution and escaped
+values; only explicitly composed HTML fragments bypass escaping. Trusted
+local templates may contain HTML/JS; never load executable or trusted
+markup from native record values.
+
+The style guide is an ordinary configured view page: its native selection
+and explanatory document are referenced in [[site.pages]], together with
+output names and navigation label. Remove the binding to omit that page
+and its navigation without altering the underlying record. Add another
+view page without adding a Python branch. See [publication configuration](publication-configuration.md).
 
 ## Boundaries
 
