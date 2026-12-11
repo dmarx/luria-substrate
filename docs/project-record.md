@@ -119,3 +119,19 @@ manually reviewed semantic adoption, no automated source drift fetching,
 no general operator-plan version migration in the journal transport,
 and no authenticated actor identity. The collaboration record is meant
 to expose these limits and steer what changes next.
+
+## Native documentation
+
+The roadmap is now a native document (DOC-ROADMAP). Its publication view
+follows the authored composition; a distinct reliance view follows the
+composition and its direct premises. An immutable review capture pins the
+review view. Changing a premise or its standing changes native freshness
+even if the document text is identical. Review is explicit, not automatic:
+
+    python -m luria_substrate.project_record document DOC-ROADMAP
+    python -m luria_substrate.project_record review-document DOC-ROADMAP --actor REVIEWER --reason "Reviewed current premises" --expected-head HEAD
+    python -m luria_substrate.project_record export-text /tmp/record-text
+
+Substitute the inspected head for HEAD. The reviewer must actually check the
+prose and premises; this operation is not policy adoption. See
+[documentation and publication](documentation-publication.md).

@@ -5,13 +5,13 @@ import argparse
 from collections import defaultdict
 from html import escape
 import json
-import os
 from pathlib import Path
 import re
-import tempfile
 from urllib.parse import urlencode, urlsplit
 
-from .journal import Journal, JournalError, entries
+from .journal import JournalError
+from .publication import source, text_outputs, manifest, view_manifest, publish_files, sha
+from importlib.resources import files
 from .publication_templates import EMPTY, HTML, asset, join_html, render
 from .project_record import ENTRY_TYPES, GOVERNING, check, resolve
 
@@ -123,17 +123,9 @@ def publish(directory, destination, *, source_ref="main"):
     """Build to a fresh directory; never modify the source journal."""
     if source_ref != "main" and not re.fullmatch(r"[0-9a-f]{40}", source_ref):
         raise ValueError("source ref must be a full Git SHA or main")
-    dest = Path(destination)
-    if dest.exists() or dest.is_symlink():
-        raise FileExistsError(dest)
-    directory = Path(directory)
-    if dest.resolve().is_relative_to(directory.resolve()):
-        raise ValueError("publication must be outside the journal")
-    txs = entries(directory)
-    with Journal(directory, validate=check) as journal:
+    with source(directory, validate=check) as (journal, txs):
         r = journal.record
-        if not r.head or r.head != len(txs) or journal.digest != txs[-1].digest:
-            raise JournalError("empty or changing journal")
+        documents, text_files = text_outputs(r)
         working = member_ids(r, "WORKING-CONTEXT")
         review = member_ids(r, "OPEN-PROPOSALS")
         types = {resolve(r, name): name for name in ENTRY_TYPES}
@@ -224,7 +216,8 @@ def publish(directory, destination, *, source_ref="main"):
 
         add("index.html", "Overview", "overview.html", review_count=len(review),
             working_count=len(working), head=r.head, review=cards(review),
-            changes=changes(list(enumerate(txs, 1))[-5:]))
+            changes=changes(list(enumerate(txs, 1))[-5:]),
+            documentation=render("documentation-summary.html", count=sum(d.status != "fresh" for d in documents)))
         add("review.html", "Review", "review.html", entries=cards(review))
         add("governing.html", "Governing record", "governing.html", sections=join_html(
             section(LABELS[k], {oid for oid in working if current[oid].data["type_id"] == resolve(r, k)})
@@ -263,21 +256,27 @@ def publish(directory, destination, *, source_ref="main"):
                 prose=prose(text_of(v).lstrip().partition("\n")[2]), relations=join_html(relation_sections),
                 successors=successors, history=join_html(revisions),
                 feedback=link(feedback, "Discuss or request a change on GitHub"), identity=oid)
+        doc_cards = []
+        for d in documents:
+            filename_doc = f"document-{d.id}.html"
+            doc_cards.append(render("documentation-card.html", code=d.code, status=d.status,
+                                    href=filename_doc, markdown_href=f"document-{d.id}.md"))
+            add(filename_doc, d.code, "documentation-detail.html", code=d.code, status=d.status,
+                text=prose(text_files[f"document-{d.id}.md"]), markdown_href=f"document-{d.id}.md")
+        add("documentation.html", "Documentation", "documentation.html",
+            entries=join_html(doc_cards) if doc_cards else render("empty.html", message="No documents."))
+        pages.update(text_files)
         pages["style.css"] = asset("style.css")
         pages["search.js"] = asset("search.js")
-        pages["manifest.json"] = json.dumps({"head": r.head, "journal_digest": journal.digest, "source_ref": source_ref,
-            "working": sorted(working), "review": sorted(review), "entries": {oid: filename(oid) for oid in order}}, sort_keys=True, indent=2) + "\n"
-        if [x.digest for x in entries(directory)] != [x.digest for x in txs]:
-            raise JournalError("journal changed during publication")
-        dest.parent.mkdir(parents=True, exist_ok=True)
-        with tempfile.TemporaryDirectory(prefix=".publication-", dir=dest.parent) as tmp:
-            candidate = Path(tmp) / "site"
-            candidate.mkdir()
-            for name, content in sorted(pages.items()):
-                (candidate / name).write_text(content, encoding="utf-8", newline="\n")
-            if dest.exists() or dest.is_symlink():
-                raise FileExistsError(dest)
-            os.rename(candidate, dest)
+        assets = {p.name: sha(p.read_bytes()) for p in files("luria_substrate").joinpath("publication_templates").iterdir()
+                  if p.is_file() and p.name.endswith((".html", ".js", ".css"))}
+        m = manifest(journal, source_ref=source_ref, renderer="project-html-v2", outputs=pages,
+                     documents=documents, assets=assets,
+                     views={c: view_manifest(r, c) for c in ("WORKING-CONTEXT", "OPEN-PROPOSALS")})
+        m.update(working=sorted(working), review=sorted(review),
+                 entries={oid: filename(oid) for oid in order})
+        pages["manifest.json"] = json.dumps(m, sort_keys=True, indent=2) + "\n"
+        publish_files(directory, txs, destination, pages)
         return len(current)
 
 

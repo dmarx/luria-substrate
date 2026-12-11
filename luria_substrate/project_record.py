@@ -8,6 +8,8 @@ import sys
 
 from .journal import Journal, JournalError
 from .text import Placement
+from .documentation import document_ids, inspect as inspect_document, markdown, review_document, validate_documents
+from .publication import context_text, publish_text
 
 GOVERNING = ("PRINCIPLE", "GUIDELINE", "DECISION")
 ENTRY_TYPES = GOVERNING + ("OBSERVATION", "QUESTION")
@@ -73,6 +75,7 @@ def check(record):
                    for oid in query["members"]]
         if set(members) != expected or len(members) != len(expected):
             failures.append(f"{code}: query membership differs from governing standing/type")
+    validate_documents(record)
     if failures:
         raise JournalError("\n".join(failures))
 
@@ -133,6 +136,16 @@ def main(argv=None):
     sub.add_parser("check")
     sub.add_parser("context")
     sub.add_parser("list")
+    document = sub.add_parser("document")
+    document.add_argument("code")
+    review_doc = sub.add_parser("review-document")
+    review_doc.add_argument("code")
+    review_doc.add_argument("--actor", required=True)
+    review_doc.add_argument("--reason", required=True)
+    review_doc.add_argument("--expected-head", type=int, required=True)
+    export = sub.add_parser("export-text")
+    export.add_argument("destination", type=Path)
+    export.add_argument("--source-ref", default="main")
     show = sub.add_parser("show")
     show.add_argument("code")
     search = sub.add_parser("search")
@@ -151,6 +164,9 @@ def main(argv=None):
     p.add_argument("--evidence", action="append", default=[])
     p.add_argument("--depends-on", action="append", default=[])
     args = parser.parse_args(argv)
+    if args.command == "export-text":
+        publish_text(args.journal, args.destination, source_ref=args.source_ref)
+        return
     with Journal(args.journal, validate=check) as journal:
         r = journal.record
         if args.command == "check":
@@ -164,14 +180,13 @@ def main(argv=None):
                               "contract_findings": len(r.findings()),
                               "migration_obligations": len(r.obligations())}))
         elif args.command == "context":
-            working = r.preview(resolve(r, "WORKING-CONTEXT"))
-            print(working.text.strip())
-            print("\n--- Governing entry codes ---")
-            for query in working.manifest["queries"].values():
-                for oid in query["members"]:
-                    print(f"{r.get(oid).data['code']}: {title(r, oid)}")
-            print("\n--- PROPOSED / DEFERRED (not governing) ---")
-            print(r.preview(resolve(r, "OPEN-PROPOSALS")).text.strip())
+            print(context_text(r), end="")
+        elif args.command == "document":
+            print(markdown(inspect_document(r, resolve(r, args.code))), end="")
+        elif args.command == "review-document":
+            result = review_document(journal, resolve(r, args.code), actor=args.actor,
+                                     reason=args.reason, expected_head=args.expected_head)
+            print(f"Reviewed documentation at native commit {result.revision}")
         elif args.command == "list":
             for kind in ENTRY_TYPES:
                 print(kind)
