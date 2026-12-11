@@ -50,15 +50,17 @@ jobs:
                   text = "\n## " + heading + "\n\n" + body + "\n"
                   fragment = t.fragment(text, authors=["ChatGPT"])
                   entry = t.composition([Placement.slice(fragment, 0, len(text))], code=code, type_id=resolve(r, "OBSERVATION"), standing=resolve(r, "Active"))
-                  for premise in ("DP-004", "DP-010"):
-                      t.relate(entry, resolve(r, "depends-on"), resolve(r, premise))
+                  locator = body.split("https://", 1)[1].split()[0]
+                  source = t.create(code="SRC-" + code, type_id=resolve(r, "SOURCE"), properties={resolve(r, "source-locator"): "https://" + locator, resolve(r, "source-title"): heading})
+                  t.relate(entry, resolve(r, "evidence"), source)
               assert r.resolve("DP-014") is None
               heading = "\n## If it's important, it gets an address.\n\n"
               body = "Owner proposal in issue #80. Candidate interpretation (ChatGPT, not yet owner-approved): give consequential claims, decisions, evidence, passages, obligations and computational artifacts stable resolvable addresses at the granularity needed for independent reference, revision, review and justification. An address may be an identity, revision or occurrence/span, not necessarily a new object or public code. Avoid atomization without demonstrated use. Distinguish enduring identity from revision and display label.\n"
               a = t.fragment(heading, authors=["dmarx (owner proposal)"])
               b = t.fragment(body, authors=["ChatGPT (interpretation)"])
               entry = t.composition([Placement.slice(a,0,len(heading)), Placement.slice(b,0,len(body))], code="DP-014", type_id=resolve(r,"PRINCIPLE"), standing=resolve(r,"Proposed"), properties={resolve(r,"promotion-condition"): "Owner reviews the interpretation, overlap with existing principles, and a worked example of revision-pinned or occurrence-level addressability."})
-              t.relate(entry, resolve(r,"origin"), resolve(r,"DP-013"))
+              source = t.create(code="SRC-DP-014", type_id=resolve(r,"SOURCE"), properties={resolve(r,"source-locator"): "https://github.com/dmarx/luria-substrate/issues/80", resolve(r,"source-title"): "Owner-proposed addressability principle"})
+              t.relate(entry, resolve(r,"origin"), source)
               j.append(t)
           print("NATIVE_CANDIDATE=" + json.dumps((root / "000056.json").read_text(encoding="utf-8")))
           PY
