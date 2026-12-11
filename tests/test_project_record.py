@@ -105,15 +105,31 @@ class DogfoodTests(unittest.TestCase):
             proposals = r.preview(resolve(r, "OPEN-PROPOSALS"))
             self.assertEqual(working.status, "ok")
             self.assertEqual(proposals.status, "ok")
+            # The live journal evolves: a specific ADR need not stay Proposed.
+            # Compute expected membership independently of the view definitions.
             active = resolve(r, "Active")
-            proposed = resolve(r, "Proposed")
-            for result in working.manifest["queries"].values():
-                for member in result["members"]:
-                    self.assertEqual(r.get(member).data["standing"], active)
-            self.assertNotIn(resolve(r, "ADR-008"),
-                             {m for q in working.manifest["queries"].values() for m in q["members"]})
-            self.assertIn(resolve(r, "ADR-008"),
-                          {m for q in proposals.manifest["queries"].values() for m in q["members"]})
+            provisional = {resolve(r, "Proposed"), resolve(r, "Deferred")}
+            governing_types = {resolve(r, code) for code in ("PRINCIPLE", "GUIDELINE", "DECISION")}
+            entry_types = governing_types | {resolve(r, code) for code in ("OBSERVATION", "QUESTION")}
+            expected_working, expected_proposals = set(), set()
+            for oid, kind in r.facts("identity"):
+                if kind != "composition":
+                    continue
+                data = r.get(oid).data
+                if data["withdrawn"]:
+                    continue
+                if data["type_id"] in governing_types and data["standing"] == active:
+                    expected_working.add(oid)
+                if data["type_id"] in entry_types and data["standing"] in provisional:
+                    expected_proposals.add(oid)
+            for preview, expected in ((working, expected_working), (proposals, expected_proposals)):
+                members = [m for q in preview.manifest["queries"].values() for m in q["members"]]
+                self.assertEqual(set(members), expected)
+                self.assertEqual(len(members), len(expected))
+            # ADR-008's original proposal is historical evidence, not a
+            # constraint on its present standing.
+            history = r.history(resolve(r, "ADR-008"))
+            self.assertEqual(history[0].data["standing"], resolve(r, "Proposed"))
             sources = {oid for _, oid in r.lookup("type_members", (resolve(r, "SOURCE"),))}
             source_locator = resolve(r, "source-locator")
             locators = [r.get(oid).data["properties"][source_locator] for oid in sources]
