@@ -21,6 +21,11 @@ def tx(r, reason="fixture"):
     return r.transaction(actor="test", reason=reason)
 
 
+def composition(t, text, **kwargs):
+    f = t.fragment(text)
+    return t.composition([Placement.slice(f, 0, len(text))], **kwargs)
+
+
 def oracle(r, binding):
     """Read only native identity/current revisions; no query/index helpers."""
     b = r.revision(binding)
@@ -97,7 +102,7 @@ class ExpressionTests(unittest.TestCase):
                         where=["and",["standing","active"],["or",
                             ["and",["type","a"],["absent",field]],
                             ["and",["type","b"],["present",field],["not",["eq",field,"wanted"]]]]],
-                        kind="fragment",order="code")
+                        kind="composition",order="code")
                     q=t.define_expression_query(**shape)
                     args={"a":a,"b":b,"active":active,"wanted":None}
                     bind=t.bind(q,args)
@@ -108,14 +113,14 @@ class ExpressionTests(unittest.TestCase):
                     self.assertEqual(self.assert_oracle(r,bind,view),[])
                     self.assertEqual(self.assert_oracle(r,isolated,other),[])
                     t=tx(r)
-                    missing=t.fragment("missing",type_id=a,standing=active,code="M")
-                    null=t.fragment("null",type_id=b,standing=active,properties={field:None},code="N")
-                    false=t.fragment("false",type_id=b,standing=active,properties={field:False},code="F")
-                    zero=t.fragment("zero",type_id=b,standing=active,properties={field:0},code="Z")
-                    empty=t.fragment("empty",type_id=b,standing=active,properties={field:[]})
-                    empty2=t.fragment("empty object",type_id=b,standing=active,properties={field:{}})
-                    outside=t.fragment("outside",type_id=c,standing=inactive)
-                    untyped=t.fragment("untyped")
+                    missing=composition(t, "missing",type_id=a,standing=active,code="M")
+                    null=composition(t, "null",type_id=b,standing=active,properties={field:None},code="N")
+                    false=composition(t, "false",type_id=b,standing=active,properties={field:False},code="F")
+                    zero=composition(t, "zero",type_id=b,standing=active,properties={field:0},code="Z")
+                    empty=composition(t, "empty",type_id=b,standing=active,properties={field:[]})
+                    empty2=composition(t, "empty object",type_id=b,standing=active,properties={field:{}})
+                    outside=composition(t, "outside",type_id=c,standing=inactive)
+                    untyped=composition(t, "untyped")
                     stats=t.commit().operators
                     self.assertEqual(set(self.assert_oracle(r,bind,view)),{missing,false,zero,empty,empty2})
                     self.assertEqual(self.assert_oracle(r,isolated,other),[])
@@ -171,10 +176,10 @@ class ExpressionTests(unittest.TestCase):
             v=t.view([Segment.query(b)])
             t.commit()
             t=tx(r)
-            missing=t.fragment("M",type_id=typ)
-            null=t.fragment("N",type_id=typ,properties={field:None})
-            false=t.fragment("F",type_id=typ,properties={field:False})
-            zero=t.fragment("Z",type_id=typ,properties={field:0})
+            missing=composition(t, "M",type_id=typ)
+            null=composition(t, "N",type_id=typ,properties={field:None})
+            false=composition(t, "F",type_id=typ,properties={field:False})
+            zero=composition(t, "Z",type_id=typ,properties={field:0})
             t.commit()
             self.assertEqual(set(self.assert_oracle(r,b,v)),{missing,false,zero})
             t=tx(r)
