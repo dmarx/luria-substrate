@@ -33,10 +33,16 @@ class StyleGuideTests(unittest.TestCase):
                 "GL-011": ("DP-002", "DP-003", "DP-005", "DP-012"),
                 "GL-012": ("DP-007", "DP-011", "DP-013", "ADR-005", "ADR-006"),
             }
-            guidelines = {f"GL-{i:03}" for i in range(1, 16)}
+            # The incoming audit classified its twelve guidelines, not the
+            # three independently adopted local guidelines from #84. Active
+            # standing and style-guide classification are distinct.
+            guidelines = {f"GL-{i:03}" for i in (*range(1, 7), *range(10, 16))}
+            for code in guidelines | {"GL-007", "GL-008", "GL-009"}:
+                self.assertEqual(r.get(resolve(r, code)).data["standing"],
+                                 resolve(r, "Active"), code)
             active_codes = {m["code"] for m in active["members"]}
             proposed_codes = {m["code"] for m in proposed["members"]}
-            self.assertTrue(guidelines <= active_codes)
+            self.assertFalse(guidelines - active_codes, guidelines - active_codes)
             self.assertFalse(guidelines & proposed_codes)
             self.assertIn("DP-013", active_codes)
             # Actual graph relations are required: a mention of a DP in
