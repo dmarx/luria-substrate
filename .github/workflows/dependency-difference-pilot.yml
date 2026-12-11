@@ -8,7 +8,7 @@ permissions:
 jobs:
   context:
     runs-on: ubuntu-latest
-    timeout-minutes: 5
+    timeout-minutes: 25
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-python@v5
@@ -20,3 +20,28 @@ jobs:
           python -m luria_substrate.project_record publish PUB-STYLE-GUIDE --stdout
           python -m luria_substrate.project_record show OBS-035
           python -m luria_substrate.project_record show DP-014
+      - name: Targeted exact-state and negative-read tests
+        run: |
+          python -m unittest discover -s tests -p test_dependency_difference.py -v
+          python -m unittest discover -s tests -p test_kernel_baseline.py -v
+      - name: Paired synthetic measurements
+        run: |
+          python - <<'PY'
+          import json, subprocess, sys, resource
+          def limit():
+              # Per-process bounds for hosted runner pilot, not Store policy.
+              resource.setrlimit(resource.RLIMIT_AS, (2**31, 2**31))
+              resource.setrlimit(resource.RLIMIT_FSIZE, (2**28, 2**28))
+          for storage in ("json","compact","interned"):
+              for size, reads in ((64, 8), (128, 32)):
+                  for traced, repeats in ((True,1),(False,3)):
+                      for rep in range(repeats):
+                          for diff in ((False,True) if rep % 2 == 0 else (True,False)):
+                              args = [sys.executable,"-m","luria_substrate.kernel_baseline","--storage",storage,"--size",str(size),"--reads",str(reads),"--rounds","4"]
+                              if diff: args.append("--dependency-difference")
+                              if not traced: args.append("--no-sql-trace")
+                              p = subprocess.run(args, check=True, capture_output=True,text=True,timeout=90,preexec_fn=limit)
+                              report = json.loads(p.stdout)
+                              assert report["verified"]
+                              print("PILOT_MEASUREMENT="+json.dumps({"rep":rep,"report":report},sort_keys=True),flush=True)
+          PY
