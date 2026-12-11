@@ -1,0 +1,47 @@
+issue_url: https://github.com/dmarx/luria-substrate/issues/{n}
+site:
+  publish: false
+paths:
+  docs: docs
+vocabularies:
+  guide-status:
+    Current: {label: Current}
+    Archived: {label: Archived}
+  guide-section:
+    start: {label: Start here}
+    native: {label: Native record and APIs}
+    integration: {label: "Import, governance and interoperability"}
+    storage: {label: Storage and performance}
+schemes:
+  GUIDE:
+    title: Substrate documentation
+    blurb: Contributor guides and technical reference for the Substrate library.
+    dir: record/guides.d
+    output: docs/catalog
+    active: Current
+    uniform_ok: The initial migration covers the guides readers use today. Archive guides when retired.
+    axis: slug
+    fields:
+      slug: {required: true, unique: true}
+      status: {vocabulary: guide-status}
+      section: {vocabulary: guide-section, required: true}
+views:
+  documentation-workflow:
+    template: record/views.d/documentation.md.j2
+    output: docs/documentation.md
+  documentation:
+    template: record/views.d/docs-index.md.j2
+    output: docs/README.md
+  guide:
+    template: record/views.d/guide.md.j2
+    each: GUIDE.slug
+    output: docs/{term}.md
+  overview:
+    template: record/views.d/README.md.j2
+    output: README.md
+  agents:
+    template: record/views.d/AGENTS.md.j2
+    output: AGENTS.md
+  governance:
+    template: record/views.d/governance.md.j2
+    output: docs/governance.md

@@ -1,0 +1,7 @@
+{% if entries | length != 1 %}{{ doc("A guide slug must select exactly one entry") }}{% endif -%}
+{% set guide = doc(entries[0].code) -%}
+<!-- Guide source: record/guides.d/{{ guide.code }}.md -->
+
+# {{ guide.title }}
+
+{{ guide.body }}

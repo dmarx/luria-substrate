@@ -1,0 +1,137 @@
+---
+number: 3
+title: Incremental realization
+status: Current
+slug: incremental-realization
+section: native
+---
+
+# GUIDE-003: Incremental realization
+
+Phase 8 adds RealizationRecord, an opt-in computation plan layered on
+OntologyRecord. Live views are maintained derived results, not frozen
+documents. Captures are immutable native compositions with an exact
+realization manifest and original text-fragment provenance.
+
+## Compose a reusable prompt or manuscript
+
+    from luria_substrate import RealizationRecord, Segment, Placement
+
+    with RealizationRecord("knowledge.db") as record:
+        tx = record.transaction(actor="editor", reason="Define prompt")
+        instruction = tx.create("type", code="INSTRUCTION")
+        active = tx.create("term", code="Active")
+        heading = tx.fragment("Instructions:\n")
+        rule = tx.fragment("Preserve attribution.\n", type_id=instruction,
+                           standing=active, code="RULE-001")
+        query = tx.define_query(kind="fragment", standing=True, order="code")
+        selected = tx.bind(query, {"type": instruction, "standing": active})
+        section = tx.view([Segment.query(selected)])
+        prompt = tx.view([Segment.follow(heading), Segment.follow(section)])
+        tx.commit()
+
+        print(record.preview(prompt).text)
+        tx = record.transaction(actor="editor", reason="Freeze prompt for use")
+        captured = tx.capture(prompt, code="PROMPT-001")
+        tx.commit()
+        print(record.realize(captured).text)
+        print(record.capture_manifest(captured))
+        print(record.freshness(captured))
+
+Queries, query bindings and views are native versioned identities. The
+query language in this phase is deliberately small: a required type
+parameter, optional standing parameter, optional exact JSON property value
+parameter (field fixed in the definition), optional fragment/composition
+kind filter, and deterministic ID or public-code ordering. Code ordering
+uses empty string for uncoded members, then identity as tie breaker.
+Only live text objects are eligible. The type, standing and filter-field
+identities must be live. Exact property equality uses canonical JSON;
+absence differs from JSON null. Query results are shared by every view
+referencing the same binding. Separate bindings with equal parameters
+are separate objects; there is no automatic interning. Empty matches are
+maintained and are valid, not blocked.
+
+A query definition change can make previously valid bindings incompatible;
+these become explicitly blocked until revised. revise_query and revise_binding
+replace the complete definition. This is not a general query compiler,
+graph traversal language, or arbitrary Jinja execution environment.
+
+## Nested segments and pinning
+
+- Segment.follow(id): follow the current revision of a fragment,
+  composition or another view.
+- Segment.pin(id, revision): use a specific fragment or composition
+  revision. Historical live revisions remain usable after withdrawal.
+  A pinned withdrawn revision is blocked.
+- Segment.query(binding): expand the binding's ordered current material.
+  The query cannot select views, so recursion is explicit via follow.
+
+Each segment has a view-scoped occurrence ID. Duplicate IDs within one
+definition are forbidden; their descriptors are revision-scoped (not
+persistent anchor identities across edits). No automatic separators
+are inserted. Supply newline/heading fragments explicitly. Empty views
+are allowed. Transitive indexed reads are tracked per root view partition;
+nested views are traversed rather than read recursively from the derived
+view collection. A cycle among reachable live views rejects the candidate,
+as does nesting beyond 64 active ancestors. Blocked inputs cause the entire
+view to be blocked, not partial output; traversal of other siblings
+continues. A cycle hidden by a withdrawn intermediate is checked if it
+is restored. Pinning a live view definition is forbidden: that would not
+freeze the floating dependencies. Capture it first, then pin the capture.
+
+The maintained preview contains exact text plus a manifest: root identity,
+all visited revision pairs, resolved query bindings and ordered member
+lists, and output-to-fragment intervals. A source occurrence path includes
+nested segment IDs, query member IDs and original composition placement
+IDs; leaf material identity/revision and placement are retained separately.
+Offsets are Unicode code points. For a nested captured composition, the
+capture's own manifest supplies further lineage. Manifest digests include
+revision identity, so even identical text from a new revision can be stale.
+
+## Capture, search and freshness
+
+Capture explicitly freezes the **committed base** of a transaction.
+It can be batched with other mutations, but never implicitly captures
+those staged changes. The expected-head lease prevents a stale capture
+from publishing. A capture is an immutable composition with fresh
+placement IDs and an additional manifest recording base commit, view,
+digest and source correspondence. Its text can be searched with existing
+FTS5, selected, annotated and used as a pinned input to another view.
+Live preview text is available via preview and view_text; it is NOT added
+to FTS5 until captured. Captures do not duplicate original fragments.
+They cannot be revised or withdrawn through this prototype; create a
+new capture instead. They remain graph-addressable native objects.
+
+freshness(capture) is maintained as fresh (exact preview digest matches),
+stale (successful preview differs) or blocked (source view unavailable).
+It is a comparison against the current view, not a policy about whether
+the historical artifact remains usable. A capture never changes when
+its view changes. Captures of the same view at different commits remain
+independently attributable. A source change in the same transaction as a
+capture can make it immediately stale, correctly reflecting base semantics.
+
+Four maintained collections integrate with the kernel: query_result,
+view_result, view_text, capture_freshness. Membership changes including
+previously empty results invalidate consumers. View text is separated
+from full provenance; identical text with different sources changes
+view_result but does not change view_text. Unrelated revisions need not
+reevaluate queries or views. A changed nested input may reevaluate all
+root partitions that depend on it. This is tracked recomputation, not
+a fully differential recursive evaluator. Each capture freshness partition
+is keyed by composition, and ignores ordinary compositions. The
+existing transaction-local FTS updates include newly created captures,
+and rollback covers them and all derived results.
+
+## Limits and follow-up
+
+New definition kinds are not classifiable in this first plan; they may
+have public codes and participate in graph relations. They use native
+revision history and lifecycle operations. Query selectors use exact
+structural types, not inheritance. Live view plans cannot be searched or
+annotated as text revisions directly; use captures. A preview is not
+an authoritative artifact or a guarantee of semantic correctness.
+No template interpolation, generated prose, source ranking, general
+graph queries, historical live-view recomputation, cross-database
+transclusion, plan migration, or Nucleation native-scale measurements
+are provided yet. Existing Record, TextRecord and OntologyRecord
+databases retain their separate plans. No new runtime dependencies.

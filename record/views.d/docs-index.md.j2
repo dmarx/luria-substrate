@@ -1,0 +1,18 @@
+# Substrate documentation
+
+- [Current native governance](governance.md)
+- [Documentation workflow](documentation.md)
+- [Luria record configuration](record.md)
+- [Guide metadata catalog](catalog/README.md)
+
+{% for area in vocabulary("guide-section") -%}
+{% set guides = docs("GUIDE", in_force=true, section=area.value) -%}
+{% if guides -%}
+## {{ area.label }}
+
+{% for guide in guides -%}
+- [{{ guide.title }}]({{ guide.slug }}.md)
+{% endfor %}
+{% if not loop.last %}{{ '\n' }}{% endif -%}
+{% endif -%}
+{% endfor %}
