@@ -85,7 +85,7 @@ rebase the semantic contribution on the new head rather than resolving
 JSON conflicts mechanically. The hash chain detects accidental changes
 to prior entries when replaying a later one, not malicious rewrites or
 authentication. Git review and the owner's approval supply authority.
-No automatic semantic merge yet.
+For reviewed changeset application and portable checkpoints, see [the interchange pilot](semantic-interchange.md).
 
 To correct an existing rationale use revise_composition with new attributed
 material and an explanatory transaction reason; keep the identity if the

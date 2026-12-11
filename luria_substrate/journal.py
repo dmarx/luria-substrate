@@ -51,6 +51,19 @@ class Entry:
     data: dict
 
 
+def _decode_entry(raw, expected_head, parent):
+    data = json.loads(raw, object_pairs_hook=_unique)
+    if (type(data) is not dict or set(data) != {"format", "parent", "expected_head",
+            "actor", "reason", "commands"} or type(data["format"]) is not int
+            or data["format"] != 1 or type(data["expected_head"]) is not int
+            or data["expected_head"] != expected_head or data["parent"] != parent):
+        raise JournalError("invalid transaction header or parent")
+    if type(data["commands"]) is not list or not data["commands"]:
+        raise JournalError("empty or invalid transaction")
+    canonical(data)
+    return data
+
+
 def entries(directory):
     directory = Path(directory)
     if not directory.is_dir():
@@ -60,16 +73,10 @@ def entries(directory):
         if path.name != f"{number:06}.json" or not path.is_file() or path.is_symlink():
             raise JournalError(f"invalid transaction sequence: {path}")
         raw = path.read_bytes()
-        data = json.loads(raw, object_pairs_hook=_unique)
-        if (type(data) is not dict or set(data) != {"format", "parent", "expected_head",
-                "actor", "reason", "commands"} or type(data["format"]) is not int
-                or data["format"] != 1 or type(data["expected_head"]) is not int
-                or data["expected_head"] != number - 1
-                or data["parent"] != (result[-1].digest if result else None)):
-            raise JournalError(f"invalid transaction header or parent: {path}")
-        if type(data["commands"]) is not list or not data["commands"]:
-            raise JournalError(f"empty or invalid transaction: {path}")
-        canonical(data)  # reject nonfinite numbers and unsupported values
+        try:
+            data = _decode_entry(raw, number - 1, result[-1].digest if result else None)
+        except JournalError as exc:
+            raise JournalError(f"{exc}: {path}") from exc
         result.append(Entry(path, _hash(raw), data))
     return result
 
@@ -101,8 +108,9 @@ def _stage(tx, command):
         return tx._stage(oid, op, None, data)
     if op == "supersede" and set(data) == {"successors"} and type(data["successors"]) is list:
         return tx.supersede(oid, data["successors"])
-    if op == "withdraw" and not data:
-        return tx.withdraw(oid)
+    if op == "withdraw" and (not data or
+                             (set(data) == {"release_code"} and data["release_code"] is True)):
+        return tx.withdraw(oid, release_code=data.get("release_code", False))
     if op == "restore" and not data:
         return tx.restore(oid)
     raise JournalError(f"unknown or malformed operation: {op}")
