@@ -4,12 +4,10 @@ A profile is an entity, not executable configuration. Native views select
 evidence; current governing context is mandatory and clearly separate.
 """
 from dataclasses import dataclass
-from html import escape
 import json
 
 from .documentation import inspect_all, markdown
 from .journal import JournalError
-from .native import canonical
 from .publication import PublicationSpec, manifest, publish_files, sha, source, view_manifest
 from .realization import Segment
 
@@ -122,8 +120,9 @@ def select(record, oid):
         metadata = {"id": oid, "code": rev.data["code"], "revision": rev.number, "commit": rev.commit,
                     "definition": spec, "evidence_members": list(members.values()),
                     "utf8_bytes": length, "text_sha256": sha(text.encode("utf-8"))}
-        metadata["selection_digest"] = sha(canonical({"specification": metadata,
-            "views": views, "documents": [d.metadata() for d in selected]}).encode("ascii"))
+        metadata["selection_digest"] = sha(json.dumps({"specification": metadata,
+            "views": views, "documents": [d.metadata() for d in selected]},
+            sort_keys=True, ensure_ascii=True, separators=(",", ":"), allow_nan=False).encode("ascii"))
         return Selection(rev.data["code"], text, selected, views, metadata, tuple(spec["renderers"]))
 
 
