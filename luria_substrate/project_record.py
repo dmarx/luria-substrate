@@ -9,7 +9,7 @@ import sys
 from .journal import Journal, JournalError
 from .text import Placement
 from .documentation import document_ids, inspect as inspect_document, markdown, review_document, validate_documents
-from .publication import context_text, publish_text
+from .publication import publish, publication_catalog
 
 GOVERNING = ("PRINCIPLE", "GUIDELINE", "DECISION")
 ENTRY_TYPES = GOVERNING + ("OBSERVATION", "QUESTION")
@@ -136,13 +136,15 @@ def main(argv=None):
     parser.add_argument("--journal", type=Path, default=Path("record/transactions"))
     sub = parser.add_subparsers(dest="command", required=True)
     sub.add_parser("check")
-    context = sub.add_parser("context")
-    context.add_argument("--publication", help="native scoped publication code")
     sub.add_parser("publications")
-    scoped = sub.add_parser("publish")
-    scoped.add_argument("code")
-    scoped.add_argument("destination", type=Path)
-    scoped.add_argument("--source-ref", default="main")
+    command = sub.add_parser("publish", help="realize and deliver a publication")
+    command.add_argument("code", help="publication code (see publications)")
+    command.add_argument("--format", action="append", choices=("text", "html", "arrow", "parquet"),
+                         help="repeat to select multiple formats; default: configured formats")
+    destination = command.add_mutually_exclusive_group(required=True)
+    destination.add_argument("--stdout", action="store_true", help="emit one text or standalone HTML artifact")
+    destination.add_argument("--output", type=Path, help="fresh directory with verified manifest")
+    command.add_argument("--source-ref", default="main")
     sub.add_parser("list")
     document = sub.add_parser("document")
     document.add_argument("code")
@@ -151,13 +153,6 @@ def main(argv=None):
     review_doc.add_argument("--actor", required=True)
     review_doc.add_argument("--reason", required=True)
     review_doc.add_argument("--expected-head", type=int, required=True)
-    export = sub.add_parser("export-text")
-    export.add_argument("destination", type=Path)
-    export.add_argument("--source-ref", default="main")
-    columnar = sub.add_parser("export-columnar")
-    columnar.add_argument("destination", type=Path)
-    columnar.add_argument("--format", choices=("arrow", "parquet", "both"), default="both")
-    columnar.add_argument("--source-ref", default="main")
     verify = sub.add_parser("verify-publication")
     verify.add_argument("destination", type=Path)
     show = sub.add_parser("show")
@@ -179,20 +174,18 @@ def main(argv=None):
     p.add_argument("--depends-on", action="append", default=[])
     args = parser.parse_args(argv)
     if args.command == "publish":
-        from .publication_profiles import publish_profile
-        publish_profile(args.journal, args.destination, args.code, source_ref=args.source_ref)
+        try:
+            result = publish(args.journal, args.code, formats=args.format,
+                             destination=args.output, stdout=args.stdout, source_ref=args.source_ref)
+        except (JournalError, ValueError, FileExistsError) as exc:
+            parser.error(str(exc))
+        if args.stdout:
+            sys.stdout.write(result)
         return
     if args.command == "verify-publication":
         from .publication import verify_bundle
         m = verify_bundle(args.destination)
         print(json.dumps({"head": m["head"], "outputs": len(m["outputs"]), "verified": True}))
-        return
-    if args.command == "export-columnar":
-        from .columnar import publish_columnar
-        publish_columnar(args.journal, args.destination, format=args.format, source_ref=args.source_ref)
-        return
-    if args.command == "export-text":
-        publish_text(args.journal, args.destination, source_ref=args.source_ref)
         return
     with Journal(args.journal, validate=check) as journal:
         r = journal.record
@@ -206,17 +199,9 @@ def main(argv=None):
                               "identities": len(r.facts("identity")),
                               "contract_findings": len(r.findings()),
                               "migration_obligations": len(r.obligations())}))
-        elif args.command == "context":
-            if args.publication:
-                from .publication_profiles import select
-                print(select(r, resolve(r, args.publication)).text, end="")
-            else:
-                print(context_text(r), end="")
         elif args.command == "publications":
-            from .publication_profiles import ids, specification
-            for oid in ids(r):
-                rev, spec = specification(r, oid)
-                print(f"{rev.data['code']}@{rev.number}: {spec['purpose']} ({spec['max_bytes']} bytes maximum)")
+            for code, purpose, formats in publication_catalog(r):
+                print(f"{code}: {purpose} [{', '.join(formats)}]")
         elif args.command == "document":
             print(markdown(inspect_document(r, resolve(r, args.code))), end="")
         elif args.command == "review-document":

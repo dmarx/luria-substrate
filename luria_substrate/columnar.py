@@ -9,8 +9,7 @@ import json
 
 from .native import canonical
 from .documentation import inspect_all
-from .publication import (PublicationSpec, manifest, publish_files, sha, source,
-                          text_outputs, view_manifest)
+from .publication import sha
 
 SCHEMA_VERSION = 1
 SCHEMAS = {
@@ -186,25 +185,22 @@ def encoded_tables(ts, format):
     return out
 
 
-def publish_columnar(directory, destination, *, format="both", source_ref="main"):
-    from .project_record import check
+def render_columnar(journal, txs, documents, requested):
+    """Render selected analytical formats from the caller's coherent source."""
     pa = pyarrow()
-    fmts = formats(format)
-    with source(directory, validate=check) as (journal, txs):
-        r = journal.record
-        with r.snapshot() as head:
-            docs, outputs = text_outputs(r)
-            data = rows(r, transactions=txs, documents=docs)
-            ts = tables(data, head=head, journal_digest=journal.digest)
-            outputs.update(encoded_tables(ts, format))
-            renderer = "native-columnar-v1"
-            spec = PublicationSpec(renderer, "full-logical-history-and-current-views")
-            m = manifest(journal, source_ref=source_ref, renderer=renderer, outputs=outputs,
-                documents=docs, views={c: view_manifest(r, c) for c in ("WORKING-CONTEXT", "OPEN-PROPOSALS")},
-                spec=spec, extra={"columnar": {"schema_version": SCHEMA_VERSION,
-                    "formats": list(fmts), "pyarrow": pa.__version__, "logical_digest": logical_digest(data),
-                    "tables": {n: {"columns": fields(n), "rows": len(v)} for n, v in data.items()},
-                    "recovery": False, "offsets": "Unicode code points, half-open",
-                    "property_scope": "current live properties; historical values in revision payload"}})
-        outputs["manifest.json"] = json.dumps(m, sort_keys=True, indent=2) + "\n"
-        publish_files(directory, txs, destination, outputs)
+    r = journal.record
+    data = rows(r, transactions=txs, documents=documents)
+    ts = tables(data, head=r.head, journal_digest=journal.digest)
+    fmt = "both" if set(requested) == {"arrow", "parquet"} else requested[0]
+    return encoded_tables(ts, fmt), {"columnar": {
+        "schema_version": SCHEMA_VERSION, "formats": list(formats(fmt)),
+        "pyarrow": pa.__version__, "logical_digest": logical_digest(data),
+        "tables": {n: {"columns": fields(n), "rows": len(v)} for n, v in data.items()},
+        "recovery": False, "offsets": "Unicode code points, half-open",
+        "property_scope": "current live properties; historical values in revision payload"}}
+
+
+def publish_columnar(directory, destination, *, format="both", source_ref="main"):
+    from .publication import publish
+    return publish(directory, "PUB-RECORD", formats=list(formats(format)),
+                   destination=destination, source_ref=source_ref)

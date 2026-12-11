@@ -163,12 +163,91 @@ def verify_bundle(directory):
     return m
 
 
-def publish_text(directory, destination, *, source_ref="main"):
-    from .project_record import check
+RECORD_CODE = "PUB-RECORD"
+RECORD_FORMATS = ("text", "html", "arrow", "parquet")
+
+
+def publication_catalog(record):
+    from .publication_profiles import ids, specification, FORMATS
+    yield RECORD_CODE, "Whole project record (read-only logical publication)", RECORD_FORMATS
+    for oid in ids(record):
+        rev, spec = specification(record, oid)
+        yield rev.data["code"], spec["purpose"], tuple(FORMATS[key] for key in spec["renderers"])
+
+
+def publish(directory, code, *, formats=None, destination=None, stdout=False, source_ref="main"):
+    """One selection, renderer dispatch, and delivery contract.
+
+    Whole-record directory publications include companion Markdown/context
+    artifacts for navigation and provenance. stdout emits only one primary
+    text artifact, or a scoped standalone HTML artifact, without a manifest.
+    """
+    from .project_record import check, resolve
+    from . import publication_profiles as profiles
+    from importlib.resources import files
+    if bool(stdout) == (destination is not None):
+        raise ValueError("choose exactly one of stdout or output directory")
+    if source_ref != "main" and not re.fullmatch(r"[0-9a-f]{40}", source_ref):
+        raise ValueError("source ref must be a full Git SHA or main")
     with source(directory, validate=check) as (journal, txs):
-        docs, outputs = text_outputs(journal.record)
-        views = {code: view_manifest(journal.record, code) for code in ("WORKING-CONTEXT", "OPEN-PROPOSALS")}
-        m = manifest(journal, source_ref=source_ref, renderer="native-text-v1",
-                     outputs=outputs, documents=docs, views=views)
+        r = journal.record
+        with r.snapshot():
+            if code == RECORD_CODE:
+                allowed = RECORD_FORMATS
+                default = ("text",)
+                selection = None
+            else:
+                selection = profiles.select(r, resolve(r, code))
+                allowed = default = profiles.available_formats(selection)
+            requested = tuple(formats) if formats is not None else (("text",) if stdout else default)
+            if not requested or len(set(requested)) != len(requested) or not set(requested) <= set(allowed):
+                raise ValueError(f"unsupported or repeated format for {code}; allowed: {', '.join(allowed)}")
+            # Normalize renderer order independent of invocation order.
+            requested = tuple(fmt for fmt in allowed if fmt in requested)
+            if stdout and (len(requested) != 1 or requested[0] not in ("text", "html")
+                           or (selection is None and requested[0] == "html")):
+                raise ValueError("stdout needs one text or scoped standalone HTML format")
+            extra = {"publication": {"code": code, "formats": list(requested)}}
+            assets = {}
+            if selection is None:
+                if stdout:
+                    return context_text(r)
+                docs, outputs = text_outputs(r)
+                views = {c: view_manifest(r, c) for c in ("WORKING-CONTEXT", "OPEN-PROPOSALS")}
+                renderer = "native-text-v1"
+                scope = "project-text-views"
+                if "html" in requested:
+                    from .publish_record import render_site
+                    pages, assets, site = render_site(journal, txs, docs, outputs, source_ref=source_ref)
+                    outputs.update(pages)
+                    extra.update(site)
+                    renderer = "project-html-v3"
+                binary = [f for f in requested if f in ("arrow", "parquet")]
+                if binary:
+                    from .columnar import render_columnar
+                    encoded, columnar = render_columnar(journal, txs, docs, binary)
+                    outputs.update(encoded)
+                    extra.update(columnar)
+                    renderer = "native-columnar-v1" if "html" not in requested else "native-mixed-v1"
+                    scope = "full-logical-history-and-current-views"
+            else:
+                docs, views = selection.documents, selection.views
+                outputs = profiles.outputs(selection, requested)
+                if stdout:
+                    return next(iter(outputs.values()))
+                if "html" in requested:
+                    assets["scoped-context.html"] = sha(files("luria_substrate").joinpath(
+                        "publication_templates", "scoped-context.html").read_bytes())
+                renderer = "native-scoped-context-v1"
+                scope = "native-profile-selection"
+                extra["profile"] = selection.metadata
+            m = manifest(journal, source_ref=source_ref, renderer=renderer, outputs=outputs,
+                         documents=docs, views=views, assets=assets,
+                         spec=PublicationSpec(renderer, scope), extra=extra)
         outputs["manifest.json"] = json.dumps(m, sort_keys=True, indent=2) + "\n"
         publish_files(directory, txs, destination, outputs)
+        return {"entry_count": len(extra.get("entries", {})), "manifest": m}
+
+
+def publish_text(directory, destination, *, source_ref="main"):
+    return publish(directory, RECORD_CODE, formats=["text"], destination=destination, source_ref=source_ref)
