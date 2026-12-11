@@ -8,7 +8,8 @@ from luria_substrate import Placement, Segment
 from luria_substrate.journal import Journal, JournalError
 from luria_substrate.project_record import check, resolve
 from luria_substrate.publication import verify_bundle
-from luria_substrate.publication_profiles import select, publish_profile, FIELD
+from luria_substrate.publication_profiles import select, FIELD
+from project.publication import publish
 
 ROOT = Path(__file__).resolve().parents[1] / "record" / "transactions"
 
@@ -26,10 +27,10 @@ class ProfileTests(unittest.TestCase):
                 self.assertNotIn("OBS-024", c.text)
                 self.assertIn("OBS-024", s.text)
                 self.assertNotEqual(c.metadata["selection_digest"], s.metadata["selection_digest"])
-                from luria_substrate.publication import context_text
+                from project.publication import context_text
                 self.assertLess(len(c.text.encode()), len(context_text(r).encode()))
-            publish_profile(ROOT, p/"a", "PUB-INTERCHANGE")
-            publish_profile(ROOT, p/"b", "PUB-INTERCHANGE")
+            publish(ROOT, "PUB-INTERCHANGE", destination=p/"a")
+            publish(ROOT, "PUB-INTERCHANGE", destination=p/"b")
             self.assertEqual({x.name:x.read_bytes() for x in (p/"a").iterdir()},
                              {x.name:x.read_bytes() for x in (p/"b").iterdir()})
             m = verify_bundle(p/"a")
@@ -70,7 +71,7 @@ class ProfileTests(unittest.TestCase):
                 with self.assertRaisesRegex(JournalError,"byte budget"):
                     select(r,oid)
             with self.assertRaisesRegex(JournalError,"byte budget"):
-                publish_profile(d,Path(tmp)/"failed","PUB-INTERCHANGE")
+                publish(d,"PUB-INTERCHANGE",destination=Path(tmp)/"failed")
             self.assertFalse((Path(tmp)/"failed").exists())
 
     def test_blocked_evidence_and_pinned_history(self):

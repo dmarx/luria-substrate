@@ -222,7 +222,9 @@ def render_html(selection, presentation):
     # user-supplied templates. Preserve exact context text, escaped.
     if presentation is None:
         raise ValueError("HTML publication needs an explicit presentation configuration")
-    return "index.html", presentation.render("standalone", title=selection.code, text=selection.text)
+    binding = presentation.config["publications"].get(selection.code, {})
+    return binding.get("html", "index.html"), presentation.render(binding.get("role", "standalone"),
+                         title=selection.code, text=selection.text)
 
 
 _REGISTRY = {"context-text-v1": render_text, "context-html-v1": render_html,
@@ -238,6 +240,17 @@ def default_formats(spec):
 
 
 def outputs(selection, requested, *, presentation=None):
-    return dict(_REGISTRY[key](selection, presentation) if FORMATS[key] == "html" else _REGISTRY[key](selection)
-                for key in selection.renderers if key in _REGISTRY and FORMATS[key] in requested)
+    from .publication_templates import output_name
+    binding = presentation.config["publications"].get(selection.code, {}) if presentation else {}
+    out = {}
+    for key in selection.renderers:
+        if key not in _REGISTRY or FORMATS[key] not in requested:
+            continue
+        fmt = FORMATS[key]
+        name, data = _REGISTRY[key](selection, presentation) if fmt == "html" else _REGISTRY[key](selection)
+        name = output_name(binding.get(fmt, name))
+        if name in out:
+            raise ValueError("conflicting publication output")
+        out[name] = data
+    return out
 

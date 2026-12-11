@@ -6,7 +6,8 @@ import tempfile
 import unittest
 
 from luria_substrate.project_record import main
-from luria_substrate.publication import publish, verify_bundle
+from luria_substrate.publication import verify_bundle
+from project.publication import publish
 
 ROOT = Path(__file__).resolve().parents[1] / "record" / "transactions"
 
