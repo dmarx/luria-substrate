@@ -1,0 +1,73 @@
+name: Author justifiability principle
+on:
+  push:
+    branches: [prepare-justifiability-principle]
+permissions:
+  contents: read
+jobs:
+  prepare:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - run: python -m luria_substrate.project_record publish PUB-CONTRIBUTOR --stdout
+      - run: |
+          python - <<'PY'
+          from pathlib import Path
+          import base64
+          from luria_substrate import Placement, Segment
+          from luria_substrate.journal import Journal
+          from luria_substrate.project_record import check, resolve
+          from luria_substrate.documentation import inspect_all, review_document, specification
+          with Journal("record/transactions", validate=check) as j:
+              r=j.record
+              assert r.head==47
+              assert r.resolve("DP-013") is None
+              tx=r.transaction(actor="ChatGPT",reason="Record owner-approved justifiability objective with pinned Nucleation inquiry provenance")
+              def source(code,url,title):
+                  return tx.create("entity",code=code,type_id=resolve(r,"SOURCE"),properties={resolve(r,"source-locator"):url,resolve(r,"source-title"):title})
+              owner=source("SRC-JUSTIFIABILITY-OWNER","https://github.com/dmarx/luria-substrate/issues/23#issuecomment-7613904447","Owner approval in collaboration chat, recorded in issue #23")
+              root="https://github.com/dmarx/Nucleation/blob/44ca87077b4f7766f425fb6334bf59cd4f77aa4b/record/"
+              sources=[]
+              for code,path,title in [
+                  ("TERM-217","terms.d/TERM-217.md","Justificatory stewardship (Active, v2)"),
+                  ("TERM-218","terms.d/TERM-218.md","Justificatory debt (Active, v2)"),
+                  ("CLAIM-1670","claims.d/CLAIM-1670.md","A successful intervention can conceal the evidence of its own necessity (Active, v2)"),
+                  ("CLAIM-1672","claims.d/CLAIM-1672.md","Service responsibility includes keeping the grounds others will need (Proposed, v3)"),
+                  ("CLAIM-299","claims.d/CLAIM-299.md","Sufficiency, accountability, correctness split (Active, v8)"),
+                  ("CLAIM-182","claims.d/CLAIM-182.md","Addressability, not storage, anchors (Active, v5; uncontrolled comparison)"),
+                  ("CLAIM-664","claims.d/CLAIM-664.md","The record computes no withdrawals (Active, v4; support edges not sufficient justifications)")]:
+                  sources.append(source("SRC-NUC-"+code,root+path,"Nucleation "+code+" — "+title))
+              body="\n## Make knowledge increasingly justifiable\n\nA central objective of the substrate is to make it progressively easier to answer why a claim is believed, a decision was made, a requirement exists, or an implementation behaves as it does.\n\nRepresent justifications as independently attributable and revisable knowledge. Connect conclusions to their premises, evidence, alternatives and rationale at the appropriate granularity. Preserve the historical basis of a choice while making changes to its current justification discoverable.\n\nMissing, incomplete, stale and contested justifications should be observable. Do not manufacture explanations merely to satisfy a structural requirement. An explicit unknown is preferable to a counterfeit justification.\n\nDogfood this capability: as the project develops, it should become increasingly difficult to identify a consequential project decision for which its recorded justification cannot be retrieved, examined or challenged. Preserve the successor's capacity for informed revision, not an obligation to retain the decision. The burden of recording and maintaining reasons should be proportionate to foreseeable reliance, consequences and reconstruction cost; do not require a decision entry for every trivial implementation detail.\n\nThe philosophical motivation is Nucleation's inquiry into justificatory stewardship and debt (TERM-217/218), intervention-generated dependence (CLAIM-1670), and the proposed service-responsibility thesis (CLAIM-1672). Its distinctions between accountability, correctness and sufficiency (CLAIM-299), addressability and storage (CLAIM-182), and review versus automatic withdrawal (CLAIM-664) bound this objective. The owner adopts this local design principle, not every upstream philosophical proposition or a proof of correctness. Source relations pin the inquiry at its recorded standing.\n\nEvaluate progress by whether an unfamiliar collaborator can retrieve and examine the grounds of consequential choices and discover where they are missing or need review. Native queries and review publications (#23, #55–#60) are enabling work, not the objective itself. Coverage findings prompt judgment rather than automatic invalidation; a link count alone is not evidence of adequate reasons.\n"
+              f=tx.fragment(body,authors=["ChatGPT"],source="Owner-approved collaboration proposal, adapted with pinned Nucleation inquiry")
+              dp=tx.composition([Placement.slice(f,0,len(body))],code="DP-013",type_id=resolve(r,"PRINCIPLE"),standing=resolve(r,"Active"))
+              for s in [owner,*sources]:
+                  tx.relate(dp,resolve(r,"origin"),s)
+              for c in ("DP-001","DP-005","DP-007","DP-009","DP-011","ADR-001"):
+                  tx.relate(dp,resolve(r,"depends-on"),resolve(r,c))
+              req=resolve(r,"DOC-REQUIREMENTS")
+              _,_,review,_=specification(r,req)
+              t=r.realize(req).text
+              point=t.index("\n\nBefore a replacement claim:")
+              insertion="\n\nJustificatory continuity is an explicit design objective (DP-013). The substrate should preserve and make retrievable the grounds of consequential choices, including revision-specific premises, alternatives, evidence and unresolved gaps, and support informed revision by newcomers. Dogfooding acceptance includes the ability to find the reasons for a consequential decision and discover missing or stale justification without inferring correctness from coverage. Richer native queries, derived review facts and occurrence-aware anchors are enabling requirements; see #23 and #55–#60. No blanket link-count threshold or automatic withdrawal is implied."
+              tx.replace_range(req,point,point,insertion)
+              tx.revise_view(review.id,[Segment(*row) for row in review.data["realization"]["segments"]]+[Segment.follow(dp)])
+              j.append(tx)
+              states={d.code:d.status for d in inspect_all(r).values()}
+              print("AFTER",states)
+              assert states["DOC-REQUIREMENTS"]=="stale"
+              for code in ("DOC-REQUIREMENTS","DOC-HANDOFF"):
+                  oid=resolve(r,code)
+                  if inspect_all(r)[oid].status=="stale":
+                      review_document(j,oid,actor="ChatGPT",reason="Review explicit justifiability objective and its reliance; owner approved DP-013",expected_head=r.head)
+              assert all(d.status=="fresh" for d in inspect_all(r).values())
+              print("DP_ID",dp,"HEAD",r.head)
+          for p in sorted(Path("record/transactions").glob("*.json")):
+              if int(p.stem)>47:
+                  print("NATIVE_ENTRY_"+str(int(p.stem))+"="+base64.b64encode(p.read_bytes()).decode())
+          PY
+          python -m luria_substrate.project_record check
+          python -m luria_substrate.project_record publish PUB-RECORD --format html --output /tmp/site
+          python -m luria_substrate.project_record verify-publication /tmp/site
