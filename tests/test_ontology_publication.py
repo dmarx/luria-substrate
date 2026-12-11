@@ -1,0 +1,103 @@
+import tempfile
+from pathlib import Path
+import shutil
+import unittest
+
+from luria_substrate.journal import Journal, JournalError
+from luria_substrate.publication_profiles import install, select, validate_profiles, ONTOLOGY_RENDERERS
+from luria_substrate.publication import publish as deliver, verify_bundle
+from luria_substrate.publication_templates import Presentation
+from luria_substrate.ontology import CONCEPTS
+from luria_substrate.project_record import check, resolve
+from project.publication import publish, DEFAULT_CONFIG
+from project.style_guide import selection as guide
+
+ROOT = DEFAULT_CONFIG.parent / "record" / "transactions"
+
+
+class OntologyPublicationTests(unittest.TestCase):
+    def test_native_dictionary_and_owner_adoption(self):
+        with tempfile.TemporaryDirectory() as tmp, Journal(ROOT, validate=check) as j:
+            r = j.record
+            code = "PUB-DATA-DICTIONARY"
+            s = select(r, resolve(r, code))
+            members = {m["id"]: m for section in s.metadata["sections"] for m in section["members"]}
+            expected = {oid for oid, kind in r.facts("identity") if kind in CONCEPTS}
+            self.assertEqual(set(members), expected)
+            for oid, m in members.items():
+                self.assertEqual(m["description_status"], "authored", m["code"])
+                self.assertEqual(m["revision"], r.get(oid).number)
+                self.assertEqual(m["description"], r.get(oid).data["properties"][resolve(r,"description")])
+                self.assertEqual(m["contract"], r.get(oid).data.get("ontology"))
+            self.assertEqual(r.get(resolve(r,"GL-006")).data["standing"],resolve(r,"Active"))
+            self.assertIn("GL-006",{m["code"] for m in guide(r).metadata["sections"][0]["members"]})
+            self.assertIn("JUSTIFICATION-ANNOTATION",s.text)
+            self.assertIn("description",s.text)
+            self.assertEqual(publish(ROOT,code,stdout=True),s.text)
+            dest=Path(tmp)/"site"
+            publish(ROOT,"PUB-RECORD",formats=["html"],destination=dest)
+            manifest=verify_bundle(dest)
+            self.assertEqual((dest/"data-dictionary.md").read_text(),s.text)
+            self.assertIn('href="data-dictionary.html"',(dest/"index.html").read_text())
+            self.assertIn("Declared fields:",(dest/"data-dictionary.html").read_text())
+            self.assertEqual(manifest["configured_views"]["data-dictionary.html"],s.metadata)
+            standalone=Path(tmp)/"standalone"
+            publish(ROOT,code,destination=standalone)
+            self.assertEqual(verify_bundle(standalone)["profile"],s.metadata)
+            self.assertEqual((standalone/"data-dictionary.md").read_text(),s.text)
+
+    def test_independent_record_description_field_and_revision_provenance(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            root=Path(tmp)
+            directory=root/"record"
+            directory.mkdir()
+            (root/"template.html").write_text("<pre>$text</pre>")
+            p=Presentation({"version":1,"templates":{"standalone":"template.html"}},root=root)
+            with Journal(directory,validate=validate_profiles) as j:
+                r=j.record
+                t=r.transaction(actor="gardener",reason="local concept dictionary")
+                typ, f=install(t)
+                desc=t.define_field("string",code="blurb")
+                color=t.define_field("string",code="color",properties={desc:"Petal <script>color</script>"})
+                plant=t.define_type(code="PLANT",fields=[color],required=[color],properties={desc:"One plant."})
+                unknown=t.define_type(code="UNKNOWN")
+                pub=t.create("entity",code="PUB-GARDEN-TERMS",type_id=typ,properties={f:{
+                    "version":2,"scope":"ontology","purpose":"Garden vocabulary",
+                    "kinds":["type"],"description_field":desc,"include_withdrawn":False,
+                    "renderers":list(ONTOLOGY_RENDERERS),"defaults":list(ONTOLOGY_RENDERERS)}})
+                j.append(t)
+                first=select(r,pub)
+                self.assertIn("Description: [missing]",first.text)
+                self.assertIn("color@1",first.text)
+                self.assertIn(color,{i["id"] for i in first.metadata["ontology_inputs"]})
+                t=r.transaction(actor="gardener",reason="unrelated material")
+                t.fragment("no schema change")
+                j.append(t)
+                self.assertEqual(first.metadata,select(r,pub).metadata)
+                t=r.transaction(actor="gardener",reason="rename field and describe type")
+                t.revise(color,code="petal-color")
+                t.revise(plant,properties={desc:"Living plant <script>not executable</script>."})
+                t.withdraw(unknown)
+                j.append(t)
+                after=select(r,pub)
+                self.assertNotEqual(first.metadata["selection_digest"],after.metadata["selection_digest"])
+                self.assertIn("petal-color@2",after.text)
+                self.assertNotIn("### UNKNOWN",after.text)
+                self.assertEqual(r.revision(plant,1).data["properties"][desc],"One plant.")
+                t=r.transaction(actor="gardener",reason="include history and field definitions")
+                definition=r.get(pub).data["properties"][f]
+                t.revise(pub,properties={f:{**definition,"include_withdrawn":True,"kinds":["type","field"]}})
+                j.append(t)
+                latest=select(r,pub)
+                self.assertIn("### UNKNOWN",latest.text)
+                self.assertIn("withdrawn",latest.text)
+                t=r.transaction(actor="gardener",reason="invalid description field")
+                t.revise(pub,properties={f:{**definition,"description_field":plant}})
+                with self.assertRaisesRegex(JournalError,"description field"):
+                    j.append(t)
+            dest=root/"out"
+            deliver(directory,"PUB-GARDEN-TERMS",destination=dest,presentation=p,validate=validate_profiles)
+            html=(dest/"index.html").read_text()
+            self.assertIn("&lt;script&gt;",html)
+            self.assertNotIn("<script>",html)
+            self.assertEqual(verify_bundle(dest)["profile"],latest.metadata)
