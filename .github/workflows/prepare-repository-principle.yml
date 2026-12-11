@@ -1,0 +1,46 @@
+name: Prepare repository organization principle
+on:
+  push:
+    branches: [prepare-repository-principle]
+permissions:
+  contents: read
+jobs:
+  prepare:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - run: python -m luria_substrate.project_record context
+      - run: python -m luria_substrate.project_record list
+      - run: |
+          python - <<'PY'
+          from pathlib import Path
+          import base64
+          from luria_substrate import Placement
+          from luria_substrate.journal import Journal
+          from luria_substrate.project_record import check, resolve
+          from luria_substrate.documentation import inspect_all
+          with Journal("record/transactions", validate=check) as j:
+              r = j.record
+              assert r.head == 31
+              assert r.resolve("DP-012") is None
+              before = {oid: d.status for oid, d in inspect_all(r).items()}
+              tx = r.transaction(actor="ChatGPT", reason="Owner explicitly authorized recording repository organization and tidiness as an Active project design principle")
+              src = tx.create("entity", code="SRC-REPOSITORY-ORGANIZATION", type_id=resolve(r, "SOURCE"),
+                  properties={resolve(r, "source-locator"): "https://github.com/dmarx/luria-substrate/pull/48#issuecomment-7611301441",
+                              resolve(r, "source-title"): "Owner direction on repository organization, recorded in PR #48"})
+              text = "\n## Keep the repository organized, tidy and easy to change\n\nA coherent, navigable working tree is a project priority, not optional polish. Contributors should feel empowered to move, rename, consolidate or delete files and obsolete implementation artifacts when doing so improves organization, clarity or maintainability. Treat repository cleanup as normal development, and leave the working tree better organized than before.\n\nSeparate maintained documentation and guides (docs/) from empirical investigations, reports and supporting measurements (reports/), and keep authoritative knowledge and history in the native record. Avoid stale copies, redundant indexes, temporary scaffolding and compatibility artifacts without a real requirement. Update current references and consumers as part of a move or deletion. Do not retain forwarding pages or obsolete paths solely to preserve old links. Git history preserves prior repository states; use commit-pinned references for historical evidence rather than making the current tree an archive of past layouts.\n\nPreserve actual supported interfaces, reproducibility and evidence; handle migrations or compatibility deliberately where a genuine consumer or contract warrants it. This principle does not authorize rewriting immutable native history, erasing evidence, or bypassing review. Prefer a clean current structure over speculative backward compatibility.\n"
+              f = tx.fragment(text, authors=["ChatGPT"], source="Owner-authorized repository convention; PR #48 discussion")
+              entry = tx.composition([Placement.slice(f, 0, len(text))], code="DP-012",
+                  type_id=resolve(r, "PRINCIPLE"), standing=resolve(r, "Active"))
+              tx.relate(entry, resolve(r, "origin"), src)
+              j.append(tx)
+              assert entry in {oid for q in r.preview(resolve(r, "WORKING-CONTEXT")).manifest["queries"].values() for oid in q["members"]}
+              assert before == {oid: d.status for oid, d in inspect_all(r).items()}
+          p = Path("record/transactions/000032.json")
+          print("NATIVE_ENTRY_32=" + base64.b64encode(p.read_bytes()).decode("ascii"))
+          PY
+          python -m luria_substrate.project_record show DP-012
+          python -m luria_substrate.project_record check
