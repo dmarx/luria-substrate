@@ -68,7 +68,13 @@ class ExpressionTests(unittest.TestCase):
         self.assertEqual(result["members"],expected)
         preview=r.preview(view)
         self.assertEqual(preview.manifest["queries"][binding],result)
-        self.assertEqual(preview.text,"".join(r.realize(x).text for x in expected))
+        def material(oid):
+            rev = r.revision(oid)
+            if rev.kind == "fragment":
+                return rev.data["text"]["content"]
+            return "".join(r.revision(f, 1).data["text"]["content"][a:b]
+                           for _, f, a, b in rev.data["text"]["pieces"])
+        self.assertEqual(preview.text,"".join(material(x) for x in expected))
         for s in preview.manifest["sources"]:
             self.assertEqual(preview.text[s["output_start"]:s["output_end"]],
                              r.revision(s["fragment"],1).data["text"]["content"][s["start"]:s["end"]])
