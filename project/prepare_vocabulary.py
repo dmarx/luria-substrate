@@ -104,6 +104,13 @@ with Journal(root, validate=check) as j:
     t.relate(gl, origin, source)
     t.relate(gl, dep, oid("GL-011"))
     t.relate(gl, dep, oid("GL-017"))
+    evidence = t.create(code="SRC-PREDICATE-MIGRATION-COVERAGE", type_id=oid("SOURCE"), properties={
+        oid("source-locator"): "https://github.com/dmarx/luria-substrate/blob/58a4a18aa5ece481933e830a6321ef9f263eaaca/luria_substrate/ontology.py",
+        oid("source-title"): "Source inspection: _migration_sources and _assignment_rows"})
+    obs = body("OBS-040","Predicate transformations do not generate assignment migration obligations",
+        "The vocabulary consolidation exposed a coverage boundary: native fusion events accept predicate participants and pin their revisions, but _migration_sources filters participants to types and terms, and _assignment_rows collects type, standing and term-valued field assignments rather than relation predicate usage. Consequently zero outstanding migration obligations does not establish that predicate migration is complete. This is a source-inspection observation; independent counterexample testing is still needed. The current two fusions explicitly migrate live relation assertions and retire the old predicates. The human lineage projection discloses the coverage boundary.",
+        oid("OBSERVATION"), standing=oid("Active"))
+    t.relate(obs, oid("evidence"), evidence)
     j.append(t)
     assert not r.findings()
     assert not r.obligations()
