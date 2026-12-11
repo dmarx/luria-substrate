@@ -197,8 +197,8 @@ def select_views(record, rev, spec):
         lines.extend(["## " + section["title"], "",
                       "Entries: " + ", ".join(f"{m['code'] or m['id']}@{m['revision']} [{m['standing'] or 'unspecified'}]" for m in members) if members else "No matching entries.", ""])
         if preview.text.strip():
-            # The underlying text remains exact; heading demotion is a
-            # rendering concern, not a revision to the selected rule.
+            # Retain the selected rule wording, without copying it into
+            # a second authoritative document.
             lines.extend([preview.text.strip(), ""])
     text = "\n".join(lines).rstrip() + "\n"
     metadata = {"id": rev.id, "code": rev.data["code"], "revision": rev.number, "commit": rev.commit,
