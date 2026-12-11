@@ -1,5 +1,7 @@
 # Incremental realization
 
+See the [system architecture](architecture.md) for the surrounding layers.
+
 Phase 8 adds RealizationRecord, an opt-in computation plan layered on
 OntologyRecord. Live views are maintained derived results, not frozen
 documents. Captures are immutable native compositions with an exact
@@ -119,7 +121,8 @@ and rollback covers them and all derived results.
 New definition kinds are not classifiable in this first plan; they may
 have public codes and participate in graph relations. They use native
 revision history and lifecycle operations. Query selectors use exact
-structural types, not inheritance. Live view plans cannot be searched or
+structural types, not inheritance; the version 2 expressions below extend
+selection over explicitly declared type partitions. Live view plans cannot be searched or
 annotated as text revisions directly; use captures. A preview is not
 an authoritative artifact or a guarantee of semantic correctness.
 No template interpolation, generated prose, source ranking, general
@@ -177,11 +180,52 @@ type universe, not the currently matched subset; widening a universe
 cannot evade local scope rules by adding a predicate excluding forbidden
 types today. This is scope validation, not access control.
 
-The query_result operator is version 2. Existing SQLite realization
-plan v1 files require explicit verified copy migration (or journal
-materialization), not in-place open; the preceding exact plan signature
-is recognized by migrate. Legacy query results/capture digests remain
+The version 2 expression increment changed the query_result operator
+from version 1 to version 2. Existing SQLite plan files require explicit
+verified copy migration (or journal materialization), not in-place open. Legacy query results/capture digests remain
 unchanged on rebuild. No new physical index or runtime dependency.
 Evaluation is per binding over its candidate types, not a general query
 optimizer; relational/derived facts and non-text result identities are
 separate increments (#56/#57).
+
+## Version 3 one-hop relationship predicates (#56)
+
+Use version=3 explicitly on define_expression_query/revise_expression_query.
+The candidate universe and version 2 semantics are unchanged. Additional
+parameter kinds are predicate (a live predicate definition) and identity
+(an existing identity, which may be withdrawn). Additional expressions:
+
+    ["outgoing", "predicate_parameter", endpoint_expression]
+    ["incoming", "predicate_parameter", endpoint_expression]
+    ["identity", "identity_parameter"]
+    ["lifecycle", "live" | "withdrawn" | "superseded"]
+
+Endpoint expressions use the same Boolean, type, standing and property
+operators, but cannot contain another relationship traversal. A relationship
+matches if at least one distinct asserted edge has a matching endpoint.
+Endpoints can be any native kind. The endpoint's current revision is read,
+including withdrawn/superseded revisions, so an assertion to a retired
+premise can still be discovered. To select only live evidence use a live
+endpoint condition. A withdrawn predicate blocks even a negative query;
+there is no automatic withdrawal of independent assertions. A superseded
+endpoint has successor identities, while a withdrawn endpoint without
+successors is classified withdrawn. Lifecycle is not standing.
+
+For example, absence of any explicit evidence assertion to a live endpoint:
+
+    where=["not", ["outgoing", "evidence", ["lifecycle", "live"]]]
+
+All outgoing/incoming equality keys, including empty sets, and each
+visited endpoint's current revision are tracked. No short circuit across
+witnesses. Duplicate relation assertions collapse to one edge; changes
+that leave the edge set and ordered membership unchanged do not change
+the query result manifest. It records the selection, not witness proof or
+semantic reliance. Endpoint revision edits conservatively reevaluate the
+binding even if irrelevant to the predicate; no corpus-wide performance
+claim. No recursion, witness output, path search or general joins. A
+predicate with no matching live evidence does not prove an unjustified
+choice. Review the missing evidence candidate.
+
+The query_result operator is version 3 with two extra declared reads.
+Exact v1 and v2 built-in realization manifests are recognized for verified
+copy migration; no in-place plan change or new physical index.

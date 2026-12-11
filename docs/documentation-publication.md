@@ -18,16 +18,18 @@ premises or blocked views produce blocked status. An unrelated edit does
 not invalidate it. A blocked publication view does not emit partial text;
 a readable but stale document remains visible with review warnings.
 Reviewing unchanged prose creates a new capture, not a new document revision.
-Review statuses are not policy standings. This first direct-dependency
-model is conservative; no transitive semantic inference, passage-level
-review, automatic rewrite, or general external-source drift detection.
+Review statuses are not policy standings. The initial direct-dependency
+model was extended to composed, independently reviewed passages and
+span-level justification (below). It remains conservative: no transitive
+semantic inference, automatic rewrite or general external-source drift
+detection. See the [system diagrams](architecture.md#4-realization-review-and-publication).
 
 The site and text bundle use the same coherent journal source, text
 selection and deterministic output manifest/writer. Text is generated once
 from the selected document and shared with HTML and agent context.
-Native views serve as versioned selection specifications. Templates remain
-trusted packaged code. Context includes a separate non-governing
-documentation section, not an automatic promotion of authored guidance.
+Native views serve as versioned selection specifications. Templates are
+trusted presentation inputs mapped by project configuration (see below).
+Context includes a separate non-governing documentation section, not an automatic promotion of authored guidance.
 
 The manifest binds the source head, journal digest, source ref, renderer
 identifier, native view manifests, documentation review state and output
@@ -36,8 +38,9 @@ hash itself. A template edit changes presentation identity without
 acknowledging semantic review. The source ref defaults to main for local
 runs; CI pins it to a Git commit. This is not a cryptographic signature,
 nor a recovery checkpoint. Native semantic changesets, checkpoints and
-SQLite materialization remain distinct interfaces; Arrow/Parquet (#42)
-and general publication specifications are follow-up adapters.
+SQLite materialization remain distinct interfaces. Arrow/Parquet and
+native publication specifications are implemented derived adapters (see
+below).
 
 The original roadmap remains available in the pre-migration Git revision.
 The current roadmap is native DOC-ROADMAP; docs/roadmap.md is a pointer.
@@ -81,7 +84,8 @@ Pinned evidence is supported; full historical-head publication, arbitrary
 structured selection, streaming, token budgeting and access control remain
 separate work. See the commands in [project-record.md](project-record.md).
 
-Version 2 publication definitions explicitly declare scope (record or context),
+Version 2 publication definitions explicitly declare scope (record, context,
+views or ontology),
 allowed renderer versions, and defaults. Version 1 scoped definitions retain
 historical interpretation on replay. PUB-RECORD is a native version 2 entity;
 no special-case public code selects the whole record. PUB-INTERCHANGE now
@@ -155,7 +159,7 @@ Native publication specifications describe semantic scope; presentation
 bindings are external trusted inputs. A project may select templates and
 output names independently of the native spec. The checkout's project
 adapter supplies its own governing-context convention and site layout;
-standalone view-only publications can be delivered by the reusable
+standalone view-only and ontology publications can be delivered by the reusable
 library without that project adapter or validator. Template and asset
 hashes plus effective configuration have a separate presentation digest.
 Changing them is not a semantic review or a new native revision. See

@@ -98,3 +98,17 @@ page. No generated guide is committed. The native DOC-STYLE-GUIDE explains
 the design and exposes its span-level justification. Read it with:
 
     python -m luria_substrate.project_record document DOC-STYLE-GUIDE
+
+## System orientation and data dictionary
+
+The [system architecture](architecture.md) diagrams explain the boundaries
+between native history, realization, review and presentation. The configured
+`PUB-DATA-DICTIONARY` publishes authored ontology descriptions and actual
+structural contracts as `data-dictionary.html` and `data-dictionary.md`.
+Read the same native selection with:
+
+    python -m luria_substrate.project_record publish PUB-DATA-DICTIONARY --stdout
+
+See the [publication configuration](publication-configuration.md#reflective-ontology-publications).
+The site does not render Mermaid; the architecture diagrams are rendered
+in the GitHub guide, not embedded as a new site feature.
