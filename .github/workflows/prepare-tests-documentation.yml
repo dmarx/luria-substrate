@@ -1,0 +1,67 @@
+name: Author tests-as-documentation guideline
+on:
+  push:
+    branches: [prepare-tests-documentation-guideline]
+permissions:
+  contents: read
+jobs:
+  prepare:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - run: python -m luria_substrate.project_record publish PUB-CONTRIBUTOR --stdout
+      - run: |
+          python - <<'PY'
+          from pathlib import Path
+          import base64
+          from luria_substrate import Placement
+          from luria_substrate.journal import Journal
+          from luria_substrate.project_record import check, resolve
+          from luria_substrate.documentation import inspect_all, review_document
+          from project.style_guide import selection
+          url="https://github.com/dmarx/luria-substrate/pull/68#issuecomment-7615997591"
+          with Journal("record/transactions",validate=check) as j:
+              r=j.record
+              assert r.head==59
+              dp=resolve(r,"DP-013")
+              tag=resolve(r,"style-guide")
+              pred=resolve(r,"depends-on")
+              old=r.get(dp)
+              before=r.realize(dp).text
+              before_edges=r.lookup("incoming",(pred,dp))
+              t=r.transaction(actor="ChatGPT",reason="Owner requests tests-as-documentation guideline and explicit DP-013 influence in style guide")
+              src=t.create("entity",code="SRC-TESTS-AS-DOCUMENTATION",type_id=resolve(r,"SOURCE"),properties={resolve(r,"source-locator"):url,resolve(r,"source-title"):"Owner requests tests as documentation guideline and traceable DP-013 influence"})
+              example=t.create("entity",code="SRC-EXPLANATORY-QUERY-TESTS",type_id=resolve(r,"SOURCE"),properties={resolve(r,"source-locator"):"https://github.com/dmarx/luria-substrate/commit/6a6daf9c2f68fb2b60c61fc4ad0d9cfea584d458",resolve(r,"source-title"):"Commentary on independent query and ontology test contracts"})
+              t.revise(dp,properties={**old.data["properties"],tag:True})
+              body="\n## Tests are also documentation\n\nTreat tests as executable explanations of intended behavior, not merely pass/fail machinery. Make significant fixtures intelligible to a human collaborator: explain the contract under test, why the scenario matters, what counterexample the assertions should catch, and any important limits on the evidence. Use clear names, docstrings and proportionate comments at meaningful transitions rather than narrating obvious code.\n\nConnect non-obvious expectations and regression fixtures to their motivating decisions, observations, defects or requirements where this improves justifiability. Preserve the distinction between the intended contract, the implementation and the evidence actually exercised. Do not let explanatory comments substitute for discriminating assertions or make an independent oracle depend on the implementation it verifies. Maintain explanations with the tests when the contract changes; attribute consequential corrections (GL-007).\n\nThis operationalizes DP-013: routine test authoring and maintenance should accumulate accessible justification. DP-004 and GL-002 govern the quality of the checks themselves. The commented query and ontology tests in #68 illustrate the practice, including why missing evidence is not an unavailable predicate, why duplicate assertions need not change edge membership, and how OBS-030 preserves discovery of a missing read affordance. The examples are not evidence of complete verification or a requirement to comment every line.\n"
+              f=t.fragment(body,authors=["ChatGPT"],source=url)
+              gl=t.composition([Placement.slice(f,0,len(body))],code="GL-008",type_id=resolve(r,"GUIDELINE"),standing=resolve(r,"Proposed"),properties={tag:True,resolve(r,"promotion-condition"):"Explicit owner adoption after review of the guideline and its proportional documentation expectation."})
+              for s in (src,example): t.relate(gl,resolve(r,"origin"),s)
+              for c in ("DP-013","DP-004","GL-002","GL-007"): t.relate(gl,pred,resolve(r,c))
+              j.append(t)
+              assert r.realize(dp).text==before
+              assert r.get(dp).data["standing"]==old.data["standing"]
+              assert r.lookup("incoming",(pred,dp))-before_edges=={(gl,pred,dp)}
+              active,proposed=selection(r).metadata["sections"]
+              assert {"DP-013","GL-007"} <= {m["code"] for m in active["members"]}
+              assert "GL-008" in {m["code"] for m in proposed["members"]}
+              print("GUIDELINE_ID",gl,"DP013_DIRECT_RELIANCE_BEFORE",len(before_edges),"AFTER",len(r.lookup("incoming",(pred,dp))))
+              while True:
+                  infos=inspect_all(r)
+                  stale=[d for d in infos.values() if d.status=="stale"]
+                  if not stale: break
+                  ready=[d for d in stale if all(c["status"]=="fresh" for c in d.children)]
+                  assert ready
+                  review_document(j,ready[0].id,actor="ChatGPT",reason="Review native docs after DP-013 classification and proposed GL-008; no adoption of proposal",expected_head=r.head)
+              assert all(d.status=="fresh" for d in inspect_all(r).values())
+          for p in sorted(Path("record/transactions").glob("*.json")):
+              if int(p.stem)>59: print("NATIVE_ENTRY_"+str(int(p.stem))+"="+base64.b64encode(p.read_bytes()).decode())
+          PY
+          python -m luria_substrate.project_record check
+      - run: python -m luria_substrate.project_record publish PUB-STYLE-GUIDE --stdout
+      - run: python -m unittest discover -s tests -p test_style_guide.py -v
+      - run: python -m luria_substrate.project_record publish PUB-RECORD --format html --output /tmp/site --source-ref "$GITHUB_SHA"
+      - run: python -m luria_substrate.project_record verify-publication /tmp/site
