@@ -35,7 +35,8 @@ class DocumentationTests(unittest.TestCase):
                 # Metadata-only decision revision must invalidate unchanged prose.
                 dep = original.dependencies[1]["id"]
                 tx = r.transaction(actor="test", reason="revise premise without changing text")
-                tx.revise(dep, properties=r.get(dep).data["properties"])
+                tx.revise(dep, properties={**r.get(dep).data["properties"],
+                    resolve(r, "promotion-condition"): "Test-only revised review condition"})
                 j.append(tx)
                 stale = inspect(r, oid)
                 self.assertEqual(stale.status, "stale")
@@ -79,3 +80,37 @@ class DocumentationTests(unittest.TestCase):
                 tx.replace_range(oid, 0, 0, "Editorial note.\n")
                 j.append(tx)
                 self.assertEqual(inspect(r, oid).status, "stale")
+
+    def test_retired_premise_blocks_review_and_preserves_publication(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            directory = Path(tmp) / "transactions"
+            shutil.copytree(ROOT, directory)
+            with Journal(directory, validate=check) as j:
+                r = j.record
+                oid = resolve(r, "DOC-ROADMAP")
+                d = inspect(r, oid)
+                tx = r.transaction(actor="test", reason="add fixture premise")
+                f = tx.fragment("fixture premise")
+                premise = tx.composition([Placement.slice(f, 0, 15)])
+                replacement = tx.composition([Placement.slice(f, 0, 15)])
+                segments = [Segment(*row) for row in r.get(d.review_view).data["realization"]["segments"]]
+                tx.revise_view(d.review_view, segments + [Segment.follow(premise)])
+                j.append(tx)
+                review_document(j, oid, actor="test", reason="review added premise", expected_head=r.head)
+                tx = r.transaction(actor="test", reason="withdraw fixture premise")
+                tx.withdraw(premise)
+                j.append(tx)
+                self.assertEqual(inspect(r, oid).status, "blocked")
+                self.assertEqual(inspect(r, oid).text, d.text)
+                from luria_substrate.journal import JournalError
+                with self.assertRaises(JournalError):
+                    review_document(j, oid, actor="test", reason="blocked", expected_head=r.head)
+                tx = r.transaction(actor="test", reason="restore fixture premise")
+                tx.restore(premise)
+                j.append(tx)
+                self.assertEqual(inspect(r, oid).status, "stale")
+                review_document(j, oid, actor="test", reason="review restored premise", expected_head=r.head)
+                tx = r.transaction(actor="test", reason="supersede fixture premise")
+                tx.supersede(premise, [replacement])
+                j.append(tx)
+                self.assertEqual(inspect(r, oid).status, "blocked")

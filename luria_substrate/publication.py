@@ -7,6 +7,7 @@ from contextlib import contextmanager
 import hashlib
 import json
 import os
+import re
 from pathlib import Path
 import tempfile
 
@@ -28,7 +29,7 @@ def source(directory, *, validate):
         yield journal, txs
 
 
-def context_text(record):
+def context_text(record, documents=None):
     working = record.preview(record.resolve("WORKING-CONTEXT"))
     proposals = record.preview(record.resolve("OPEN-PROPOSALS"))
     lines = [working.text.strip(), "\n--- Governing entry codes ---"]
@@ -38,20 +39,24 @@ def context_text(record):
             title = record.realize(oid).text.lstrip().splitlines()[0].removeprefix("## ")
             lines.append(f"{v.data['code']}: {title}")
     lines += ["\n--- PROPOSED / DEFERRED (not governing) ---", proposals.text.strip()]
-    if document_ids(record):
+    if documents is None:
+        documents = [inspect(record, oid) for oid in document_ids(record)]
+    if documents:
         lines += ["\n--- DOCUMENTATION (not governing; review status applies) ---"]
-        lines += [markdown(inspect(record, oid)) for oid in document_ids(record)]
+        lines += [markdown(d) for d in documents]
     return "\n".join(lines).rstrip() + "\n"
 
 
 def text_outputs(record):
     docs = [inspect(record, oid) for oid in document_ids(record)]
-    outputs = {"context.txt": context_text(record)}
+    outputs = {"context.txt": context_text(record, docs)}
     outputs.update({f"document-{d.id}.md": markdown(d) for d in docs})
     return docs, outputs
 
 
 def manifest(journal, *, source_ref, renderer, outputs, documents, views, assets=None):
+    if source_ref != "main" and not re.fullmatch(r"[0-9a-f]{40}", source_ref):
+        raise ValueError("source ref must be a full Git SHA or main")
     return {"format": 1, "head": journal.record.head, "journal_digest": journal.digest,
             "source_ref": source_ref, "renderer": renderer, "fidelity": "derived-read-only",
             "views": views, "documents": [d.metadata() for d in documents],

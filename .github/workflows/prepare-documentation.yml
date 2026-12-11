@@ -15,8 +15,6 @@ jobs:
       - run: python -m luria_substrate.project_record context
       - run: PYTHONPATH=. python tools/seed_roadmap.py
       - run: python -m luria_substrate.project_record check
-      - run: python -m unittest discover -s tests -p 'test_*record.py' -v
-      - run: python -m luria_substrate.publish_record /tmp/site --source-ref "$GITHUB_SHA"
       - run: |
           python - <<'PY'
           import base64
@@ -25,3 +23,5 @@ jobs:
               p = Path("record/transactions") / f"{i:06}.json"
               print(f"NATIVE_ENTRY_{i}=" + base64.b64encode(p.read_bytes()).decode("ascii"))
           PY
+      - run: python -m unittest discover -s tests -p 'test_*record.py' -v
+      - run: python -m luria_substrate.publish_record /tmp/site --source-ref "$GITHUB_SHA"
