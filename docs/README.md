@@ -15,3 +15,5 @@ guides are explanations and entrypoints.
 
 - [Publication configuration](publication-configuration.md)
 - [Published style guide](https://dmarx.github.io/luria-substrate/style-guide.html) (derived native rules and conventions; local explanation: DOC-STYLE-GUIDE)
+
+- [Published data dictionary](https://dmarx.github.io/luria-substrate/data-dictionary.html) — native ontology descriptions and structural contracts.

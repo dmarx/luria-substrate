@@ -31,6 +31,7 @@ search-attribute = "templates/search-attribute.html"
 section = "templates/section.html"
 span-justification = "templates/span-justification.html"
 style-guide = "templates/style-guide.html"
+reference-page = "templates/reference-page.html"
 successors = "templates/successors.html"
 
 [assets]
@@ -76,3 +77,15 @@ markdown = "style-guide.md"
 navigation = "Style guide"
 explanation = "DOC-STYLE-GUIDE"
 explanation_label = "How the guide works, with span-level justification"
+
+[publications.PUB-DATA-DICTIONARY]
+text = "data-dictionary.md"
+html = "data-dictionary.html"
+
+[[site.pages]]
+publication = "PUB-DATA-DICTIONARY"
+role = "reference-page"
+title = "Data dictionary"
+output = "data-dictionary.html"
+markdown = "data-dictionary.md"
+navigation = "Data dictionary"

@@ -76,3 +76,19 @@ Outputs are exact-byte verified as before. The standalone adapter uses
 only its selected template; site assets are emitted by the site adapter.
 Stdout does not persist a manifest. The template roles and context
 variables are a versioned renderer contract, not filenames.
+
+## Reflective ontology publications
+
+A native v2 specification with scope = ontology selects a declared ordered
+list of concept kinds (type, field, predicate, term, vocabulary), a native
+scalar string description_field identity and include_withdrawn flag.
+The description is an ordinary property on the ontology object: no
+special kernel slot and no duplicated prose file. The projection includes
+exact revision pins, authored descriptions or explicit missing/invalid
+status, field/type/vocabulary/predicate contracts, lifecycle and input
+payloads in the manifest. Referenced contract labels are pinned too.
+Use ontology-text-v1 and ontology-html-v1. This is a deterministic
+read-time reflection, not a maintained non-text query engine (#57).
+The project's PUB-DATA-DICTIONARY uses this reusable scope and configured
+page/output mappings; another project may choose a different field name
+or subset of kinds. Descriptions are informative, not executable constraints.
