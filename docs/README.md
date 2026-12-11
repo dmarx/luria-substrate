@@ -2,8 +2,7 @@
 
 Usage, architecture and contributor guides live here. Empirical
 investigations, evaluation results and raw measurements live in
-[reports/](../reports/README.md), not in this directory. Older report
-paths have short forwarding pages for compatibility.
+[reports/](../reports/README.md), not in this directory.
 
 - [Handoff](handoff.md), [requirements](requirements.md), [roadmap](roadmap.md)
 - [Native record](native-record.md), [text](native-text.md), [ontology](reflective-ontology.md), [realization](incremental-realization.md)
