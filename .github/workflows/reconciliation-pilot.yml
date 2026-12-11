@@ -1,0 +1,35 @@
+name: Historical reconciliation pilot
+on:
+  push:
+    branches: [chatgpt/journal-reconciliation-87]
+permissions:
+  contents: read
+jobs:
+  inventory:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - run: python -m unittest discover -s tests -p test_reconciliation.py -v
+      - run: |
+          python -m luria_substrate.project_record publish PUB-CONTRIBUTOR --stdout
+          git worktree add --detach /tmp/local 5c01d4b98d0dd43360161e7825482d0366c9006d
+          git worktree add --detach /tmp/incoming 8eb76fdc6c94b8ee4a16de6fff0b147b237a8da9
+          python -m luria_substrate.reconciliation /tmp/local/record/transactions /tmp/incoming/record/transactions > /tmp/inventory.json
+          python - <<'PY'
+          import json
+          r=json.load(open('/tmp/inventory.json'))
+          print({k:v for k,v in r.items() if k not in ('local_suffix','source_suffix')})
+          for e in r['source_suffix']:
+              print('SOURCE',e['revision'],e['digest'],e['reason'],len(e['commands']))
+              for c in e['commands']:
+                  print('COMMAND',json.dumps(c,sort_keys=True))
+          PY
+      - uses: actions/upload-artifact@v4
+        with:
+          name: pinned-journal-inventory
+          path: /tmp/inventory.json
