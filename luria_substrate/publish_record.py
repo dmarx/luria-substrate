@@ -263,18 +263,26 @@ def publish(directory, destination, *, source_ref="main"):
                     for doc in documents if oid in {p["id"] for p in doc.dependencies[1:]}),
                 feedback=link(feedback, "Discuss or request a change on GitHub"), identity=oid)
         doc_cards = []
+        passage_cards = []
+        artifacts = {d.id: d for d in documents}
         for d in documents:
             filename_doc = f"document-{d.id}.html"
-            doc_cards.append(render("documentation-card.html", code=d.code, status=d.status,
+            (passage_cards if d.kind == "passage" else doc_cards).append(render("documentation-card.html", code=d.code, status=d.status,
                                     href=filename_doc, markdown_href=f"document-{d.id}.md"))
             def revision_link(ident, number):
                 if number is None:
                     return "absent"
+                if isinstance(number, list):
+                    return join_html(revision_link(ident, n) if ident in current or ident in artifacts
+                                     else render("plain.html", value=f"{code(ident)}@{n} ")
+                                     for n in number)
                 if ident in current:
                     return link(f"{filename(ident)}#revision-{number}", f"{code(ident)}@{number}")
+                if ident in artifacts:
+                    return link(f"document-{ident}.html", f"{code(ident)}@{number}")
                 return f"{code(ident)}@{number}"
             premises = items_list(render("list-item.html", item=revision_link(p["id"], p["revision"]))
-                                  for p in d.dependencies[1:])
+                                  for p in d.dependencies[1:] if p["role"] == "premise")
             changed = items_list(render("documentation-change.html",
                                  before=revision_link(c["id"], c["before"]),
                                  after=revision_link(c["id"], c["after"])) for c in d.changes)
@@ -282,15 +290,23 @@ def publish(directory, destination, *, source_ref="main"):
                 text=prose(text_files[f"document-{d.id}.md"]), markdown_href=f"document-{d.id}.md",
                 premises=premises or render("empty.html", message="No direct premises."),
                 changed=changed or render("empty.html", message="No changed inputs recorded."),
-                baseline=tx_link(d.baseline_commit) if d.baseline_commit else "Not reviewed")
+                baseline=tx_link(d.baseline_commit) if d.baseline_commit else "Not reviewed",
+                children=items_list(render("list-item.html", item=link(f"document-{c['id']}.html", f"{c['code']} · {c['status']}")) for c in d.children),
+                consumers=items_list(render("list-item.html", item=link(f"document-{parent.id}.html", f"{parent.code} · {parent.status}"))
+                                     for parent in documents if d.id != parent.id and d.id in {p["id"] for p in parent.dependencies[1:]}),
+                sources=items_list(render("list-item.html", item=link(f"document-{x['id']}.html", f"{x['code']}@{x['revision']}"))
+                                   for x in d.dependencies[1:] if x["role"] == "transitive" and x["id"] in artifacts),
+                history=join_html(render("documentation-revision.html", number=v.number, transaction=tx_link(v.commit),
+                    text=r.realize(d.id, v.number).text) for v in reversed(r.history(d.id))))
         add("documentation.html", "Documentation", "documentation.html",
-            entries=join_html(doc_cards) if doc_cards else render("empty.html", message="No documents."))
+            entries=join_html(doc_cards) if doc_cards else render("empty.html", message="No documents."),
+            passages=join_html(passage_cards) if passage_cards else render("empty.html", message="No reusable passages."))
         pages.update(text_files)
         pages["style.css"] = asset("style.css")
         pages["search.js"] = asset("search.js")
         assets = {p.name: sha(p.read_bytes()) for p in files("luria_substrate").joinpath("publication_templates").iterdir()
                   if p.is_file() and p.name.endswith((".html", ".js", ".css"))}
-        m = manifest(journal, source_ref=source_ref, renderer="project-html-v2", outputs=pages,
+        m = manifest(journal, source_ref=source_ref, renderer="project-html-v3", outputs=pages,
                      documents=documents, assets=assets,
                      views={c: view_manifest(r, c) for c in ("WORKING-CONTEXT", "OPEN-PROPOSALS")})
         m.update(working=sorted(working), review=sorted(review),

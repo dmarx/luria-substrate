@@ -57,7 +57,7 @@ class DocumentationTests(unittest.TestCase):
             self.assertIn(f"document-{oid}.html", (tmp / "site" / "review.html").read_text())
             self.assertIn(f"document-{oid}.html", (tmp / "site" / f"entry-{dep}.html").read_text())
             m = json.loads((tmp / "site" / "manifest.json").read_text())
-            self.assertEqual(m["documents"][0]["status"], "stale")
+            self.assertEqual(next(d for d in m["documents"] if d["id"] == oid)["status"], "stale")
             for name, meta in m["outputs"].items():
                 self.assertEqual(meta["sha256"], hashlib.sha256((tmp / "site" / name).read_bytes()).hexdigest())
             with Journal(directory, validate=check) as j:

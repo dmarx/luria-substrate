@@ -135,3 +135,10 @@ even if the document text is identical. Review is explicit, not automatic:
 Substitute the inspected head for HEAD. The reviewer must actually check the
 prose and premises; this operation is not policy adoption. See
 [documentation and publication](documentation-publication.md).
+
+## Reusable passages
+
+Inspect or review a passage with the same document/review-document commands.
+Passages have independently reviewable bodies and source dependencies. Review
+included passages before their parents; parent review is a separate explicit
+capture. See the documentation index for direct and reverse dependencies.
