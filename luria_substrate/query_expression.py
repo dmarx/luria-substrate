@@ -18,7 +18,7 @@ def is_expression(spec):
 def validate_expression(spec, expect, *, material):
     if (set(spec) != {"version", "kind", "types", "parameters", "where", "order"}
             or type(spec["version"]) is not int or spec["version"] != 2
-            or spec["kind"] is not None and spec["kind"] not in material
+            or spec["kind"] is not None and (type(spec["kind"]) is not str or spec["kind"] not in material)
             or spec["order"] not in ("id", "code")):
         raise InvalidMutation("invalid expression query definition")
     parameters = spec["parameters"]
