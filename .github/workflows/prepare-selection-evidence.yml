@@ -1,0 +1,49 @@
+name: Record verified native publication selection evidence
+on:
+  push:
+    branches: [prepare-native-selection-evidence]
+permissions:
+  contents: read
+jobs:
+  prepare:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - run: |
+          python - <<'PY'
+          import base64
+          from pathlib import Path
+          from luria_substrate import Placement
+          from luria_substrate.journal import Journal
+          from luria_substrate.project_record import check, resolve
+          from luria_substrate.publication_profiles import select
+          from luria_substrate.columnar import scoped_rows
+          from luria_substrate.documentation import inspect_all, review_document
+          with Journal("record/transactions",validate=check) as j:
+              r=j.record
+              assert r.head==38
+              ids=[resolve(r,c) for c in ("PUB-CONTRIBUTOR","PUB-INTERCHANGE")]
+              selected=[select(r,i) for i in ids]
+              data=scoped_rows(r,selected[1])
+              counts={n:len(v) for n,v in data.items()}
+              print("SCOPED_COUNTS",counts)
+              tx=r.transaction(actor="ChatGPT",reason="Record verified native whole-record and scoped analytical publication pilot (#47)")
+              src=tx.create("entity",code="SRC-NATIVE-PUBLICATION-SELECTION-CI",type_id=resolve(r,"SOURCE"),properties={resolve(r,"source-locator"):"https://github.com/dmarx/luria-substrate/actions/runs/48728045924",resolve(r,"source-title"):"Native publication scope migration and independent columnar regression run"})
+              text=f"\n## Native publication specifications select whole-record or scoped structured outputs\n\nVersion 2 publication definitions specify record/context scope, allowed renderer versions and defaults. PUB-RECORD is a native entity rather than a special-case selection code; version 1 context specs retain their historical interpretation. PUB-INTERCHANGE permits optional Arrow and Parquet alongside text/HTML. Scoped outputs contain the exact selected context, revisions, inputs, view source occurrences, selected documents and their reliance and evidence membership. At head 38, {len(r.facts('identity'))} total identities, the interchange selection had {counts['selected_revision']} revision rows, {counts['selected_source']} source occurrences, {counts['selected_document']} selected document and {counts['selected_evidence']} selected evidence entry.\n\nPreparation CI passed seven publication and five columnar tests, including a renamed native whole-record profile, exact independent PyArrow/DuckDB row comparisons, excluded unrelated observation and handoff identities, and text/structured agreement. A text-plus-Parquet bundle verified eight outputs. All renderer choices are trusted and allowlisted; logical selection is distinct from destination. Scoped binary output is not a graph closure, access-control filter or recovery format; the byte budget bounds realized text only. No governing policy or physical format is adopted.\n"
+              f=tx.fragment(text,authors=["ChatGPT"])
+              obs=tx.composition([Placement.slice(f,0,len(text))],code="OBS-026",type_id=resolve(r,"OBSERVATION"),standing=resolve(r,"Active"))
+              tx.relate(obs,resolve(r,"origin"),src)
+              j.append(tx)
+              assert [select(r,i).metadata["selection_digest"] for i in ids]==[s.metadata["selection_digest"] for s in selected]
+              handoff=resolve(r,"DOC-HANDOFF")
+              assert inspect_all(r)[handoff].status=="stale"
+              review_document(j,handoff,actor="ChatGPT",reason="Review handoff following native publication selection evidence; no policy promotion",expected_head=r.head)
+              assert all(d.status=="fresh" for d in inspect_all(r).values())
+          for i in (39,40):
+              p=Path("record/transactions")/f"{i:06}.json"
+              print(f"NATIVE_ENTRY_{i}="+base64.b64encode(p.read_bytes()).decode())
+          PY
+          python -m luria_substrate.project_record check
