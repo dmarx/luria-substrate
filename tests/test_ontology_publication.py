@@ -29,7 +29,7 @@ class OntologyPublicationTests(unittest.TestCase):
             members = {m["id"]: m for section in s.metadata["sections"] for m in section["members"]}
             # The project dictionary covers the actual ontology, not a
             # hardcoded list of names or a count that could hide omissions.
-            expected = {oid for oid, kind in r.facts("identity") if kind in CONCEPTS}
+            expected = {oid for oid, kind in r.facts("identity") if kind in CONCEPTS and not r.get(oid).data["withdrawn"]}
             self.assertEqual(set(members), expected)
             # Compare prose and executable contracts against their exact
             # native revisions; neither renderer may invent a description.
