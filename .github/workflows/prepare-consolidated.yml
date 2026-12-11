@@ -1,0 +1,45 @@
+name: Prepare consolidated publication evidence
+on:
+  push:
+    branches: [prepare-consolidated-publication]
+permissions:
+  contents: read
+jobs:
+  prepare:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - run: python -m luria_substrate.project_record publish PUB-CONTRIBUTOR --stdout
+      - run: python -m luria_substrate.project_record list
+      - run: python -m unittest discover -s tests -p 'test_publication*.py' -v
+      - run: python -m luria_substrate.project_record publish PUB-RECORD --format html --output /tmp/site --source-ref "$GITHUB_SHA"
+      - run: python -m luria_substrate.project_record verify-publication /tmp/site
+      - run: |
+          python - <<'PY'
+          import base64
+          from pathlib import Path
+          from luria_substrate.journal import Journal
+          from luria_substrate.project_record import check, resolve
+          from luria_substrate.documentation import inspect_all, review_document
+          from luria_substrate import Placement
+          with Journal("record/transactions", validate=check) as j:
+              r=j.record
+              assert r.head==35
+              oid=resolve(r,"DOC-HANDOFF")
+              text=r.realize(oid).text
+              old="python -m luria_substrate.project_record context"
+              start=text.index(old)
+              tx=r.transaction(actor="ChatGPT",reason="Update live handoff to the consolidated publication command; preserve historical revision")
+              tx.replace_range(oid,start,start+len(old),"python -m luria_substrate.project_record publish PUB-CONTRIBUTOR --stdout")
+              j.append(tx)
+              assert inspect_all(r)[oid].status=="stale"
+              review_document(j,oid,actor="ChatGPT",reason="Review updated handoff command against unified publication CLI",expected_head=r.head)
+              assert all(d.status=="fresh" for d in inspect_all(r).values())
+          for i in (36,37):
+              p=Path("record/transactions")/f"{i:06}.json"
+              print(f"NATIVE_ENTRY_{i}="+base64.b64encode(p.read_bytes()).decode())
+          PY
+          python -m luria_substrate.project_record check
