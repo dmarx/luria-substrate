@@ -32,16 +32,31 @@ jobs:
               # Per-process bounds for hosted runner pilot, not Store policy.
               resource.setrlimit(resource.RLIMIT_AS, (2**31, 2**31))
               resource.setrlimit(resource.RLIMIT_FSIZE, (2**28, 2**28))
-          for storage in ("json","compact","interned"):
-              for size, reads in ((64, 8), (128, 32)):
-                  for traced, repeats in ((True,1),(False,3)):
-                      for rep in range(repeats):
-                          for diff in ((False,True) if rep % 2 == 0 else (True,False)):
-                              args = [sys.executable,"-m","luria_substrate.kernel_baseline","--storage",storage,"--size",str(size),"--reads",str(reads),"--rounds","4"]
-                              if diff: args.append("--dependency-difference")
-                              if not traced: args.append("--no-sql-trace")
-                              p = subprocess.run(args, check=True, capture_output=True,text=True,timeout=90,preexec_fn=limit)
-                              report = json.loads(p.stdout)
-                              assert report["verified"]
-                              print("PILOT_MEASUREMENT="+json.dumps({"rep":rep,"report":report},sort_keys=True),flush=True)
+          import random
+          cells = [(storage,size,reads) for storage in ("json","compact","interned")
+                   for size,reads in ((64,8),(128,32))]
+          # Six balanced fresh-process pairs per cell: three AB and three BA.
+          # Shuffle cell order per block, not arm order inside each pair.
+          # Seed is recorded for reproducibility, not tuned after observing results.
+          seed = 83
+          rng = random.Random(seed)
+          print("PILOT_DESIGN="+json.dumps({"seed":seed,"untraced_pairs_per_cell":6,
+                "traced_pairs_per_cell":1,"pair_order":"AB/BA alternating",
+                "worker":__import__("platform").node()}),flush=True)
+          schedule = []
+          for traced, repeats in ((True,1),(False,6)):
+              for rep in range(repeats):
+                  ordered = cells.copy()
+                  rng.shuffle(ordered)
+                  for storage,size,reads in ordered:
+                      schedule.append((storage,size,reads,traced,rep))
+          for storage,size,reads,traced,rep in schedule:
+              for diff in ((False,True) if rep % 2 == 0 else (True,False)):
+                  args = [sys.executable,"-m","luria_substrate.kernel_baseline","--storage",storage,"--size",str(size),"--reads",str(reads),"--rounds","4"]
+                  if diff: args.append("--dependency-difference")
+                  if not traced: args.append("--no-sql-trace")
+                  p = subprocess.run(args, check=True, capture_output=True,text=True,timeout=90,preexec_fn=limit)
+                  report = json.loads(p.stdout)
+                  assert report["verified"]
+                  print("PILOT_MEASUREMENT="+json.dumps({"rep":rep,"report":report},sort_keys=True),flush=True)
           PY
