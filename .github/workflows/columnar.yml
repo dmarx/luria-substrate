@@ -1,0 +1,36 @@
+name: Columnar publication experiment
+on:
+  pull_request:
+  push:
+    branches: [main, structured-publication-pilot]
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  columnar:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - run: python -m luria_substrate.project_record context
+      - run: python -m luria_substrate.project_record list
+      - run: python -m pip install '.[columnar]'
+      - run: python -m unittest discover -s tests -p test_columnar.py -v
+      - run: |
+          python -m luria_substrate.project_record export-columnar /tmp/columnar --source-ref "$GITHUB_SHA"
+          python -m luria_substrate.project_record verify-publication /tmp/columnar
+      - run: |
+          set -eu
+          for i in 1 2 3; do
+            timeout 120s python -m luria_substrate.columnar_benchmark
+            timeout 120s python -m luria_substrate.columnar_benchmark --synthetic 128
+            timeout 120s python -m luria_substrate.columnar_benchmark --synthetic 512
+          done | tee /tmp/columnar-benchmark.jsonl
+        shell: bash
+      - uses: actions/upload-artifact@v4
+        with:
+          name: columnar-benchmark
+          path: /tmp/columnar-benchmark.jsonl
