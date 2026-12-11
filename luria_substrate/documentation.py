@@ -179,7 +179,7 @@ def markdown(info):
     """Common human/agent text; review state is separate from authored prose."""
     lines = [f"Documentation: {info.code} (revision {info.revision})",
              f"Review status: {info.status}",
-             f"Reviewed at transaction: {info.baseline_commit if info.baseline_commit is not None else 'none'}",
+             f"Review recorded at transaction: {info.baseline_commit if info.baseline_commit is not None else 'none'}",
              "Direct reliance: " + ", ".join(f"{d['code']}@{d['revision']}" for d in info.dependencies[1:])]
     if info.changes:
         lines += ["Changed inputs:"] + [

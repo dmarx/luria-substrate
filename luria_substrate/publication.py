@@ -90,6 +90,8 @@ def publish_files(directory, txs, destination, outputs):
             if Path(name).name != name or name in (".", ".."):
                 raise ValueError("publication outputs must be flat safe names")
             (candidate / name).write_text(content, encoding="utf-8", newline="\n")
+        if [x.digest for x in entries(directory)] != [x.digest for x in txs]:
+            raise JournalError("journal changed during publication")
         if dest.exists() or dest.is_symlink():
             raise FileExistsError(dest)
         os.rename(candidate, dest)

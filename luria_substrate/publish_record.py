@@ -218,7 +218,11 @@ def publish(directory, destination, *, source_ref="main"):
             working_count=len(working), head=r.head, review=cards(review),
             changes=changes(list(enumerate(txs, 1))[-5:]),
             documentation=render("documentation-summary.html", count=sum(d.status != "fresh" for d in documents)))
-        add("review.html", "Review", "review.html", entries=cards(review))
+        doc_review = [render("documentation-card.html", code=d.code, status=d.status,
+                              href=f"document-{d.id}.html", markdown_href=f"document-{d.id}.md")
+                      for d in documents if d.status != "fresh"]
+        add("review.html", "Review", "review.html", entries=cards(review),
+            document_review=join_html(doc_review) if doc_review else render("empty.html", message="No documentation requires review."))
         add("governing.html", "Governing record", "governing.html", sections=join_html(
             section(LABELS[k], {oid for oid in working if current[oid].data["type_id"] == resolve(r, k)})
             for k in GOVERNING))
@@ -255,14 +259,30 @@ def publish(directory, destination, *, source_ref="main"):
                 condition=render("detail-condition.html", condition=cond) if cond else EMPTY,
                 prose=prose(text_of(v).lstrip().partition("\n")[2]), relations=join_html(relation_sections),
                 successors=successors, history=join_html(revisions),
+                documentation=items_list(render("list-item.html", item=link(f"document-{doc.id}.html", f"{doc.code} · {doc.status}"))
+                    for doc in documents if oid in {p["id"] for p in doc.dependencies[1:]}),
                 feedback=link(feedback, "Discuss or request a change on GitHub"), identity=oid)
         doc_cards = []
         for d in documents:
             filename_doc = f"document-{d.id}.html"
             doc_cards.append(render("documentation-card.html", code=d.code, status=d.status,
                                     href=filename_doc, markdown_href=f"document-{d.id}.md"))
+            def revision_link(ident, number):
+                if number is None:
+                    return "absent"
+                if ident in current:
+                    return link(f"{filename(ident)}#revision-{number}", f"{code(ident)}@{number}")
+                return f"{code(ident)}@{number}"
+            premises = items_list(render("list-item.html", item=revision_link(p["id"], p["revision"]))
+                                  for p in d.dependencies[1:])
+            changed = items_list(render("documentation-change.html",
+                                 before=revision_link(c["id"], c["before"]),
+                                 after=revision_link(c["id"], c["after"])) for c in d.changes)
             add(filename_doc, d.code, "documentation-detail.html", code=d.code, status=d.status,
-                text=prose(text_files[f"document-{d.id}.md"]), markdown_href=f"document-{d.id}.md")
+                text=prose(text_files[f"document-{d.id}.md"]), markdown_href=f"document-{d.id}.md",
+                premises=premises or render("empty.html", message="No direct premises."),
+                changed=changed or render("empty.html", message="No changed inputs recorded."),
+                baseline=tx_link(d.baseline_commit) if d.baseline_commit else "Not reviewed")
         add("documentation.html", "Documentation", "documentation.html",
             entries=join_html(doc_cards) if doc_cards else render("empty.html", message="No documents."))
         pages.update(text_files)
