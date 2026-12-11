@@ -73,7 +73,7 @@ Phase 9 supports explicit copy-and-upgrade between built-in native plans while p
 
 ## Native import pilot
 
-A bounded source-to-native import preserves source bytes, interpreted metadata and typed references, and compares the induced held relation set against upstream Clingo. See [the pilot guide](reports/native-import-pilot.md).
+A bounded source-to-native import preserves source bytes, interpreted metadata and typed references, and compares the induced held relation set against upstream Clingo. See [the pilot report](reports/native-import-pilot.md).
 
 ## Storage investigation
 
@@ -137,4 +137,4 @@ performance and full lint parity have not.
 
 ## Next milestones
 
-See the [current roadmap](docs/roadmap.md) and [open issues](https://github.com/dmarx/luria-substrate/issues). The recommended next increment is native field, vocabulary and standing translation ([#16](https://github.com/dmarx/luria-substrate/issues/16)), followed by maintained reference projection, snapshot reconciliation and representative native Nucleation replay. The native record holds the governing decisions and review conditions.
+See the [current roadmap](docs/roadmap.md) and [open issues](https://github.com/dmarx/luria-substrate/issues). The native record holds the governing decisions and review conditions; the roadmap describes current priorities.

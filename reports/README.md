@@ -27,9 +27,6 @@ implementation or policy changes; append a dated correction or publish a
 new report. Usage and design guides belong in docs; reports may contain
 reproduction commands without becoming the usage guide.
 
-Older journal entries and issues may mention the original docs paths.
-The Markdown forwarding pages preserve those navigational links. Raw
-measurement files now live here under their original basenames, with
-unchanged Git blob contents. The [pre-move tree](https://github.com/dmarx/luria-substrate/tree/633a3d7679768950e6b901b0a68ae12e97099c42/docs)
-preserves the old paths and exact historical evidence; immutable journal
-transactions have not been edited.
+Use commit-pinned links for historical evidence and update current links when
+moving or deleting files. Git retains previous paths; do not retain forwarding
+pages simply to preserve old links.
