@@ -11,7 +11,7 @@ import re
 from pathlib import Path
 import tempfile
 
-from .documentation import document_ids, inspect, markdown
+from .documentation import inspect_all, markdown
 from .journal import Journal, JournalError, entries
 
 
@@ -40,15 +40,15 @@ def context_text(record, documents=None):
             lines.append(f"{v.data['code']}: {title}")
     lines += ["\n--- PROPOSED / DEFERRED (not governing) ---", proposals.text.strip()]
     if documents is None:
-        documents = [inspect(record, oid) for oid in document_ids(record)]
+        documents = list(inspect_all(record).values())
     if documents:
         lines += ["\n--- DOCUMENTATION (not governing; review status applies) ---"]
-        lines += [markdown(d) for d in documents]
+        lines += [markdown(d) for d in documents if d.kind == "document"]
     return "\n".join(lines).rstrip() + "\n"
 
 
 def text_outputs(record):
-    docs = [inspect(record, oid) for oid in document_ids(record)]
+    docs = list(inspect_all(record).values())
     outputs = {"context.txt": context_text(record, docs)}
     outputs.update({f"document-{d.id}.md": markdown(d) for d in docs})
     return docs, outputs

@@ -43,3 +43,20 @@ The original roadmap remains available in the pre-migration Git revision.
 The current roadmap is native DOC-ROADMAP; docs/roadmap.md is a pointer.
 The initial review is the author's explicit assessment of the selected
 premises, not the owner's adoption of a new policy.
+
+## Composable reviewed passages
+
+A DOCUMENTATION-PASSAGE is an ordinary native composition with its own
+publication and reliance views and immutable review captures. Parents follow
+the passage's publication view, not its bare body. A composed review view
+follows its own publication view and the included passage reliance views.
+Thus the native maintained capture digest covers transitively visited
+revisions and query membership. The additional DAG review check refuses
+parent review until all included passages are fresh. Re-reviewing a child
+never implicitly re-reviews a parent. Pinned material stays historical.
+Live query selections may include ordinary material (not reviewable artifacts
+in this bounded pilot). Publication manifest source maps preserve each
+nested occurrence. No new kernel plan, persistent piece tree or implicit
+annotation reanchor. Reverse dependency navigation is derived from the same
+explicit graph. Requirements and handoff are now composed native documents;
+the original files are historical Git revisions, not a second authority.
