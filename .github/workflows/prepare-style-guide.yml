@@ -1,0 +1,60 @@
+name: Prepare native style guide
+on:
+  push:
+    branches: [prepare-native-style-guide]
+permissions:
+  contents: read
+jobs:
+  prepare:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - run: python -m luria_substrate.project_record publish PUB-CONTRIBUTOR --stdout
+      - run: |
+          python - <<'PY'
+          import base64
+          from pathlib import Path
+          from luria_substrate import Placement, Segment
+          from luria_substrate.journal import Journal
+          from luria_substrate.project_record import check, resolve
+          from luria_substrate.publication_profiles import TYPE, FIELD as PUB_FIELD, VIEW_RENDERERS
+          from luria_substrate.style_guide import CODE, FIELD, KINDS, SECTIONS, selection
+          from luria_substrate.documentation import inspect_all
+          with Journal("record/transactions", validate=check) as j:
+              r=j.record
+              assert r.head==40
+              assert r.resolve("GL-006") is None
+              tx=r.transaction(actor="ChatGPT",reason="Create derived style guide inspired by Nucleation; file magic-number guideline for owner review")
+              tag=tx.define_field("boolean",code=FIELD)
+              for kind in KINDS:
+                  oid=resolve(r,kind)
+                  definition=r.get(oid).data["ontology"]
+                  tx.revise_definition(oid,{**definition,"fields":sorted(set(definition["fields"])|{tag})})
+              for code in ("DP-012","GL-004"):
+                  oid=resolve(r,code)
+                  tx.revise(oid,properties={**r.get(oid).data["properties"],tag:True})
+              src=tx.create("entity",code="SRC-MAGIC-NUMBER-REVIEW",type_id=resolve(r,"SOURCE"),properties={resolve(r,"source-locator"):"https://github.com/dmarx/luria-substrate/pull/50#discussion_r4884097040",resolve(r,"source-title"):"Owner review of arbitrary publication byte ceiling"})
+              text="\n## Avoid magic numbers and arbitrary limits\n\nA number that encodes policy, a resource bound, a threshold or a non-obvious invariant needs an explanation of what it means, where it comes from and why that value is appropriate. Prefer deriving it from the relevant constraint, standard, measurement or authored configuration. Do not replace an unjustified literal with a named constant and call the problem solved: if the bound has no real requirement, remove it. Use a named constant when a justified value needs shared meaning, not merely because it is numeric.\n\nOrdinary arithmetic identities, obvious indices and protocol/schema literals whose meaning is clear do not need gratuitous names. Keep units explicit for meaningful limits; distinguish author-chosen semantic budgets, measured resource limits and model-specific constraints. Test the behavior at the real boundary and invalid values. Review context and purpose rather than enforcing a blanket numeric-literal lint. The PR #50 byte-budget ceiling was removed because it had no supporting requirement; max_bytes remains a positive integer chosen by the publication author.\n"
+              f=tx.fragment(text,authors=["ChatGPT"])
+              rule=tx.composition([Placement.slice(f,0,len(text))],code="GL-006",type_id=resolve(r,"GUIDELINE"),standing=resolve(r,"Proposed"),properties={tag:True,resolve(r,"promotion-condition"):"Owner accepts this coding convention and its exceptions."})
+              tx.relate(rule,resolve(r,"origin"),src)
+              q=tx.define_query(kind="composition",standing=True,field=tag,order="code",code="STYLE-GUIDE-QUERY")
+              sections=[]
+              for status,title in SECTIONS:
+                  bindings=[tx.bind(q,{"type":resolve(r,kind),"standing":resolve(r,status),"value":True}) for kind in KINDS]
+                  view=tx.view([Segment.query(b) for b in bindings],code="STYLE-GUIDE-"+status.upper())
+                  sections.append({"title":title,"view":view})
+              tx.create("entity",code=CODE,type_id=resolve(r,TYPE),properties={resolve(r,PUB_FIELD):{"version":2,"scope":"views","purpose":"Project style guide","sections":sections,"renderers":list(VIEW_RENDERERS),"defaults":list(VIEW_RENDERERS)}})
+              j.append(tx)
+              print("STYLE_RULES",[[m["code"] for m in s["members"]] for s in selection(r).metadata["sections"]])
+              print("DOCUMENT_STATUSES",{d.code:d.status for d in inspect_all(r).values()})
+          p=Path("record/transactions/000041.json")
+          print("NATIVE_ENTRY_41="+base64.b64encode(p.read_bytes()).decode())
+          PY
+      - run: python -m luria_substrate.project_record check
+      - run: python -m unittest discover -s tests -p test_style_guide.py -v
+      - run: python -m luria_substrate.project_record publish PUB-RECORD --format html --output /tmp/site --source-ref "$GITHUB_SHA"
+      - run: python -m luria_substrate.project_record verify-publication /tmp/site
