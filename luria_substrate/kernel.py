@@ -69,11 +69,44 @@ class OperatorStats:
 
 
 @dataclass(frozen=True)
+class TraceEvent:
+    """Logical maintenance event, not epistemic justification."""
+    operator: str
+    kind: str
+    partition: Row | None = None
+    access: Key | None = None
+    row: Row | None = None
+
+
+@dataclass(frozen=True)
+class MaintenanceTrace:
+    events: tuple[TraceEvent, ...]
+    omitted: int
+
+
+class _Trace:
+    def __init__(self, limit: int):
+        self.limit = limit
+        self.events: list[TraceEvent] = []
+        self.omitted = 0
+
+    def emit(self, operator: str, kind: str, **fields):
+        if len(self.events) < self.limit:
+            self.events.append(TraceEvent(operator, kind, **fields))
+        else:
+            self.omitted += 1
+
+    def freeze(self) -> MaintenanceTrace:
+        return MaintenanceTrace(tuple(self.events), self.omitted)
+
+
+@dataclass(frozen=True)
 class Commit:
     revision: int
     base_inserted: int
     base_retracted: int
     operators: dict[str, OperatorStats]
+    trace: MaintenanceTrace | None = None
 
 
 class StaleHead(RuntimeError):
@@ -456,7 +489,23 @@ class Store:
     def _partition_keys(self, op: Operator) -> set[str | int]:
         return {r[0] for r in self.db.execute("SELECT key FROM partition WHERE op=?", (self._symbol(op.name),))}
 
-    def _maintain(self, op: Operator, changed: set[Key], initial: bool) -> OperatorStats:
+    def supporting_partitions(self, operator: str, row: Row) -> tuple[Row, ...]:
+        """Current contribution owners; use a snapshot for multi-call consistency."""
+        op = next((o for o in self.operators if o.name == operator), None)
+        if op is None:
+            raise ValueError(f"unknown operator: {operator}")
+        self._validate_row(op.output, row)
+        with self.read_scope():
+            token = self._token(row)
+            if token is None:
+                return ()
+            return tuple(sorted((self._decode_token(r[0]) for r in self.db.execute(
+                "SELECT partition_key FROM contribution WHERE op=? AND row=?",
+                (self._symbol(operator), token)
+            )), key=encode))
+
+    def _maintain(self, op: Operator, changed: set[Key], initial: bool,
+                  trace: _Trace | None = None) -> OperatorStats:
         db = self.db
         symbol = self._symbol(op.name)
         dirty: set[str | int] = set()
@@ -473,23 +522,47 @@ class Store:
                 }
             dirty.update(new_keys - old_keys)
             removed = old_keys - new_keys
+            if trace is not None:
+                for kind, tokens in (("created", new_keys - old_keys), ("retired", removed)):
+                    for token in sorted(tokens, key=lambda t: encode(self._decode_token(t))):
+                        trace.emit(op.name, kind, partition=self._decode_token(token),
+                                   access=(op.domain.path, op.domain.key) if op.domain else None)
         if not initial:
-            for path, key in changed:
+            keys = (sorted(changed, key=lambda k: (k[0], encode(k[1])))
+                    if trace is not None else changed)
+            for path, key in keys:
                 if path in op.reads:
-                    dirty.update(r[0] for r in db.execute(
+                    matches = (r[0] for r in db.execute(
                         "SELECT partition_key FROM dependency WHERE op=? AND path=? AND read_key=?",
                         (symbol, self._symbol(path), self._token(key))
                     ))
+                    if trace is None:
+                        dirty.update(matches)
+                    else:
+                        partitions = sorted(matches, key=lambda t: encode(self._decode_token(t)))
+                        dirty.update(partitions)
+                        for token in partitions:
+                            if token not in removed:
+                                trace.emit(op.name, "invalidated", partition=self._decode_token(token),
+                                           access=(path, key))
         dirty -= removed
         touched: set[Row] = set()
-        for key in sorted(removed | dirty):
+        ordered = (sorted(removed | dirty, key=lambda t: encode(self._decode_token(t)))
+                   if trace is not None else sorted(removed | dirty))
+        for key in ordered:
             old = {self._decode_token(r[0]) for r in db.execute(
                 "SELECT row FROM contribution WHERE op=? AND partition_key=?", (symbol, key)
             )}
             if key in removed:
                 db.execute("DELETE FROM partition WHERE op=? AND key=?", (symbol, key))
                 touched.update(old)
+                if trace is not None:
+                    for row in sorted(old, key=encode):
+                        trace.emit(op.name, "contribution_retracted",
+                                   partition=self._decode_token(key), row=row)
                 continue
+            if trace is not None:
+                trace.emit(op.name, "evaluated", partition=self._decode_token(key))
             reader = Reader(self, op.reads)
             new = set(op.evaluate(self._decode_token(key), reader))
             for row in new:
@@ -506,6 +579,11 @@ class Store:
             db.executemany("INSERT INTO contribution VALUES (?,?,?)", [
                 (symbol, key, self._token(row, create=True)) for row in new - old
             ])
+            if trace is not None:
+                for kind, rows in (("contribution_retracted", old - new),
+                                   ("contribution_inserted", new - old)):
+                    for row in sorted(rows, key=encode):
+                        trace.emit(op.name, kind, partition=self._decode_token(key), row=row)
             touched.update(old ^ new)
         # Publish only net set changes after ALL partitions have been updated.
         inserted = retracted = 0
@@ -519,17 +597,28 @@ class Store:
                     inserted += 1
                 else:
                     retracted += 1
+                if trace is not None:
+                    trace.emit(op.name, "output_inserted" if supported else "output_retracted", row=row)
+            elif trace is not None:
+                trace.emit(op.name, "output_retained" if supported else "output_absent", row=row)
         return OperatorStats(len(dirty), len(removed), inserted, retracted)
 
     def apply(self, *, added: Iterable[Fact] = (), removed: Iterable[Fact] = (),
               actor: str, reason: str, expected_head: int | None = None,
-              validate: Callable[[Store], None] | None = None) -> Commit:
+              validate: Callable[[Store], None] | None = None,
+              trace_limit: int = 0) -> Commit:
         """Apply a batch atomically; validation may raise to reject the whole batch.
 
         Duplicate insertions and absent removals are no-ops. A fact may not
         appear in both sets. Only base collections can be mutated directly.
         The commit log records resolved base changes, not derived facts.
+        A positive trace_limit returns at most that many logical events after
+        commit, with an omitted-event count. Zero disables tracing. Traces
+        are ephemeral diagnostics and do not enter the authoritative log.
         """
+        if type(trace_limit) is not int or trace_limit < 0:
+            raise ValueError("trace_limit must be a nonnegative integer")
+        trace = _Trace(trace_limit) if trace_limit else None
         added, removed = set(added), set(removed)
         if added & removed:
             raise ValueError("same fact added and removed")
@@ -557,7 +646,7 @@ class Store:
             for collection, row in sorted(added, key=lambda f: (f[0], encode(f[1]))):
                 if self._change(collection, row, True, changed):
                     actual_add.append((collection, row))
-            stats = {op.name: self._maintain(op, changed, parent == 0) for op in self.operators}
+            stats = {op.name: self._maintain(op, changed, parent == 0, trace) for op in self.operators}
             revision = parent + 1
             self.db.execute("INSERT INTO commits VALUES (?,?,?,?,?)", (
                 revision, actor, reason, json.dumps(actual_add), json.dumps(actual_remove)
@@ -565,7 +654,8 @@ class Store:
             if validate is not None:
                 validate(self)
             self.db.commit()
-            return Commit(revision, len(actual_add), len(actual_remove), stats)
+            return Commit(revision, len(actual_add), len(actual_remove), stats,
+                          trace.freeze() if trace is not None else None)
         except BaseException:
             self.db.rollback()
             raise
