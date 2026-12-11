@@ -1,6 +1,7 @@
 """Tests for shared byte bundles and optional independent analytical consumers."""
 import importlib.util
 import json
+import shutil
 from pathlib import Path
 import tempfile
 import unittest
@@ -44,19 +45,26 @@ class BinaryBundleTests(unittest.TestCase):
 
     def test_template_only_change_does_not_acknowledge_review(self):
         from luria_substrate import publish_record
-        from luria_substrate.publication_templates import HTML
-        real_render = publish_record.render
+        from luria_substrate import publication_templates
         with tempfile.TemporaryDirectory() as tmp:
             a, b = Path(tmp) / "a", Path(tmp) / "b"
             publish(ROOT, a)
-            def changed_render(name, **kwargs):
-                html = real_render(name, **kwargs)
-                return HTML(str(html) + "<!-- fixture template change -->") if name == "base.html" else html
-            with patch.object(publish_record, "render", side_effect=changed_render):
-                publish(ROOT, b)
+            package = Path(tmp) / "package"
+            package.mkdir()
+            templates = package / "publication_templates"
+            shutil.copytree(publication_templates.files("luria_substrate").joinpath("publication_templates"), templates)
+            base = templates / "base.html"
+            base.write_text(base.read_text(encoding="utf-8") + "<!-- fixture template change -->", encoding="utf-8")
+            publication_templates.template.cache_clear()
+            try:
+                with patch.object(publication_templates, "files", return_value=package), patch.object(publish_record, "files", return_value=package):
+                    publish(ROOT, b)
+            finally:
+                publication_templates.template.cache_clear()
             ma, mb = verify_bundle(a), verify_bundle(b)
             self.assertEqual(ma["documents"], mb["documents"])
             self.assertEqual(ma["journal_digest"], mb["journal_digest"])
+            self.assertNotEqual(ma["assets"]["base.html"], mb["assets"]["base.html"])
             self.assertNotEqual(ma["outputs"]["index.html"], mb["outputs"]["index.html"])
             self.assertEqual(ma["outputs"]["context.txt"], mb["outputs"]["context.txt"])
 
