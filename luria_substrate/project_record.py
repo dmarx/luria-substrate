@@ -80,6 +80,8 @@ def check(record):
     validate_profiles(record)
     from .style_guide import validate_style_guide
     validate_style_guide(record)
+    from .justification import validate_justifications
+    validate_justifications(record)
     if failures:
         raise JournalError("\n".join(failures))
 

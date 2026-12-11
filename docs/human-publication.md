@@ -76,4 +76,7 @@ with:
     python -m luria_substrate.project_record publish PUB-STYLE-GUIDE --stdout
 
 Change the native rule or its style-guide classification, not a generated
-page. No generated guide is committed. See [style guide](style-guide.md).
+page. No generated guide is committed. The native DOC-STYLE-GUIDE explains
+the design and exposes its span-level justification. Read it with:
+
+    python -m luria_substrate.project_record document DOC-STYLE-GUIDE

@@ -13,4 +13,4 @@ investigations, evaluation results and raw measurements live in
 The native project record is authoritative for governing knowledge; the
 guides are explanations and entrypoints.
 
-- [Style guide](style-guide.md) (derived native rules and conventions)
+- [Published style guide](https://dmarx.github.io/luria-substrate/style-guide.html) (derived native rules and conventions; local explanation: DOC-STYLE-GUIDE)
