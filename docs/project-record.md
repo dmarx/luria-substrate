@@ -7,7 +7,7 @@ on the old Luria executable.
 
 Start at the repository root:
 
-    python -m luria_substrate.project_record context
+    python -m luria_substrate.project_record publish PUB-RECORD --stdout
     python -m luria_substrate.project_record list
     python -m luria_substrate.project_record show DP-004
     python -m luria_substrate.project_record search '"counterfeit"'
@@ -130,7 +130,7 @@ even if the document text is identical. Review is explicit, not automatic:
 
     python -m luria_substrate.project_record document DOC-ROADMAP
     python -m luria_substrate.project_record review-document DOC-ROADMAP --actor REVIEWER --reason "Reviewed current premises" --expected-head HEAD
-    python -m luria_substrate.project_record export-text /tmp/record-text
+    python -m luria_substrate.project_record publish PUB-RECORD --format text --output /tmp/record-text
 
 Substitute the inspected head for HEAD. The reviewer must actually check the
 prose and premises; this operation is not policy adoption. See
@@ -152,9 +152,9 @@ non-governing documentation. No arbitrary executable templates or silent
 truncation. The full context remains available without a profile.
 
     python -m luria_substrate.project_record publications
-    python -m luria_substrate.project_record context --publication PUB-CONTRIBUTOR
-    python -m luria_substrate.project_record context --publication PUB-INTERCHANGE
-    python -m luria_substrate.project_record publish PUB-INTERCHANGE /tmp/interchange-context
+    python -m luria_substrate.project_record publish PUB-CONTRIBUTOR --stdout
+    python -m luria_substrate.project_record publish PUB-INTERCHANGE --stdout
+    python -m luria_substrate.project_record publish PUB-INTERCHANGE --output /tmp/interchange-context
     python -m luria_substrate.project_record verify-publication /tmp/interchange-context
 
 The bundle pins the specification revision, view/source manifests, evidence
@@ -163,3 +163,9 @@ renderer and exact output digests. A byte budget is a size bound, not a token
 limit. Blocked selection fails; stale readable documentation is explicitly
 marked. Specs are ordinary native typed entities revised via semantic
 transactions. See [documentation and publication](documentation-publication.md).
+
+The same publish command serves every read-only output. PUB-RECORD selects the whole project (built-in, defaults to text); native profiles specify their allowed/default renderers. Repeat --format to combine formats in one verified directory. For example:
+
+    python -m luria_substrate.project_record publish PUB-RECORD --format html --format parquet --output /tmp/mixed
+
+Whole-record directory output includes companion Markdown/context even when selecting HTML or columnar formats. Stdout emits a single text or scoped standalone HTML artifact; it does not persist a manifest. Directory output always includes a manifest. Recovery checkpoints, semantic mutation and database materialization are distinct operations.

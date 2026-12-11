@@ -8,7 +8,7 @@ or inspect it locally:
 
 Generate Markdown and agent context with:
 
-    python -m luria_substrate.project_record export-text /tmp/record-text
+    python -m luria_substrate.project_record publish PUB-RECORD --format text --output /tmp/record-text
 
 Review status is part of the publication. If a relied-upon decision changes,
 the document is flagged rather than silently rewritten or revalidated.

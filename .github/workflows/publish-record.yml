@@ -15,7 +15,7 @@ jobs:
         with:
           python-version: "3.12"
       - run: python -m unittest discover -s tests -p test_publish_record.py -v
-      - run: python -m luria_substrate.publish_record _site --source-ref "$GITHUB_SHA"
+      - run: python -m luria_substrate.project_record publish PUB-RECORD --format html --output _site --source-ref "$GITHUB_SHA"
       - uses: actions/upload-artifact@v4
         with:
           name: human-record
