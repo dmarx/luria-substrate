@@ -1,0 +1,45 @@
+name: Prepare columnar pilot evidence
+on:
+  push:
+    branches: [prepare-columnar-evidence]
+permissions:
+  contents: read
+jobs:
+  prepare:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - run: |
+          python - <<'PY'
+          import base64
+          from pathlib import Path
+          from luria_substrate import Placement
+          from luria_substrate.documentation import inspect_all, review_document
+          from luria_substrate.journal import Journal
+          from luria_substrate.project_record import check, resolve
+          with Journal("record/transactions", validate=check) as j:
+              r = j.record
+              assert r.head == 29
+              tx = r.transaction(actor="ChatGPT", reason="Record verified structured publication and analytical benchmarks (#42/#47)")
+              src = tx.create("entity", code="SRC-COLUMNAR-PILOT-CI", type_id=resolve(r, "SOURCE"),
+                properties={resolve(r, "source-locator"): "https://github.com/dmarx/luria-substrate/actions/runs/48720593972",
+                            resolve(r, "source-title"): "Arrow and Parquet independent DuckDB tests and nine benchmark workers"})
+              text = "\n## Arrow and Parquet expose native logical history as derived publications\n\nThe optional adapter uses the common exact-byte publication writer and versioned scope/fidelity manifest. It exports 21 logical tables without physical handles, with exact canonical revision payloads, historical attributed text and captures, current relations/properties and documentation review dependencies. Four tests passed in CI, including complete PyArrow and DuckDB row comparisons, native history joins, historical text reconstruction, mixed JSON values and missing/null, tamper rejection and a real template-only change. A 49-output mixed bundle verified successfully. Arrow IPC and Zstd Parquet are derived read-only views, not a recovery or write authority; checkpoint and native materialization remain distinct.\n\nAt project head 29 (444 identities, 449 revisions), three fresh-process repetitions agreed on the full logical digest. Median analytical table size was 997786 bytes Arrow, 235009 bytes Parquet, and 1081344 bytes for a separate logical SQLite extract. Arrow encode/decode took 1.12/0.55 ms; Parquet 9.00/14.15 ms; source selection 86.71 ms. The simple warm history join was 3.22 ms native API, 1.73 Arrow, 1.46 Parquet, 0.40 SQLite extract. The separate SQLite projection is not the native physical layout. Six additional deterministic synthetic workers (128 and 512 compositions, 32 metadata revisions) agreed within each tier. See docs/columnar-publication.md and docs/columnar-benchmark-results.jsonl for raw results, versions, resource observations and limits.\n\nRecommendation: retain optional Arrow for typed process exchange and Parquet for compressed analytical snapshots. No new physical format is adopted; no full-corpus performance or recovery claim. General native publication specifications, scoped selection, streaming, schema evolution and evaluation of stronger recovery adapters remain open.\n"
+              f = tx.fragment(text, authors=["ChatGPT"])
+              obs = tx.composition([Placement.slice(f, 0, len(text))], code="OBS-024", type_id=resolve(r, "OBSERVATION"), standing=resolve(r, "Active"))
+              tx.relate(obs, resolve(r, "origin"), src)
+              j.append(tx)
+              handoff = resolve(r, "DOC-HANDOFF")
+              now = inspect_all(r)
+              assert now[handoff].status == "stale"
+              assert all(d.status == "fresh" for oid,d in now.items() if oid != handoff)
+              review_document(j, handoff, actor="ChatGPT", reason="Review handoff following the newly verified columnar observation; no owner policy approval", expected_head=r.head)
+              assert all(d.status == "fresh" for d in inspect_all(r).values())
+          for i in (30,31):
+              p = Path("record/transactions") / f"{i:06}.json"
+              print(f"NATIVE_ENTRY_{i}=" + base64.b64encode(p.read_bytes()).decode("ascii"))
+          PY
+          python -m luria_substrate.project_record check
