@@ -110,13 +110,14 @@ python -m luria_substrate.interchange materialize checkpoint.json /tmp/substrate
 
 The checkpoint is a full replay bundle and carries all source text in the
 prefix. It neither shortens replay nor authenticates publishers.
-A later Arrow or Parquet export can expose read-only tables such as
+The subsequent [Arrow and Parquet publication](columnar-publication.md)
+exposes read-only tables such as
 `identity(id, kind)`, `revision(id, number, commit, payload)` and
 `event(commit, id, operation, before, after)` with the checkpoint digest
-and revision in export metadata. Such tables would be query views. The
-reviewable command history would remain authoritative. This pilot ships
-the portable checkpoint and leaves columnar export and round-trip
-compatibility for separate evaluation.
+and revision in export metadata. These tables are derived logical projections; the reviewable command
+history remains authoritative. This checkpoint pilot has a different
+contract from analytical publication, which does not claim recovery or
+round-trip authoring compatibility. See the [system diagrams](architecture.md#4-realization-review-and-publication).
 
 The pilot restored the 15-entry project journal into compact storage
 with exact facts at every revision and exact ordered commit rows.
