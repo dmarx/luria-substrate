@@ -68,6 +68,10 @@ label = "Changes"
 output = "documentation.html"
 label = "Documentation"
 
+[[site.navigation]]
+output = "ontology-evolution.html"
+label = "Ontology evolution"
+
 [[site.pages]]
 publication = "PUB-STYLE-GUIDE"
 role = "style-guide"
