@@ -169,6 +169,61 @@ sample also passed with 83 normalized rows, eight conditional readings
 and three held rows. Review these cases and the full mapping before any
 corpus sweep.
 
+### Defaults and keys outside the scheme contract
+
+The owner reviewed the issue 16 mapping (ADR-014). Two gaps were closed.
+Three choices were confirmed.
+
+Every scheme field definition carries `@legacy/field/contract-coverage`.
+The value is `declared` for a field the compiled scheme contract names.
+It is `undeclared` for a frontmatter key that occurs in the sample but
+not in that contract. Undeclared keys get ordinary per-scheme native
+fields holding their interpreted values. Examples are LIT's `arxiv`,
+`doi` and `url`, and Luria conventions such as `title`, `number` and
+`history`. A key that a later snapshot declares keeps its field identity.
+
+A representable declared default is stored on the field definition as
+`@legacy/field/declared-default`, never on documents. Use
+`effective_value(record, code, field)` from `luria_substrate.import_contracts`
+to read a field. It returns one of four states:
+
+- `interpreted`: the native value.
+- `projection-gap`: a nonblank interpreted value the native field cannot hold.
+- `declared-default`: unset, meaning absent, null or blank, with a declared default.
+- `absent`: unset and no default.
+
+At the pinned Nucleation commit, LEAD-001 omits `priority` and reads as
+`declared-default 50`. LEAD-077 reads as `interpreted 30`.
+
+Confirmed choices:
+
+- Native fields hold interpreted values. Authored bytes and both metadata
+  copies remain recoverable.
+- Multivalued fields keep order and duplicates.
+- A null on a typed field is unset, not a finding.
+
+Standing roles (active, retires-on, successor) remain evidence only;
+their enforcement belongs to the governance work in issue 20. Integer
+bounds are enforced by the opt-in governed plan. Field groups and
+uniqueness are still unsupported. Their member keys now have native
+fields to state rules over.
+
+The extended sample adds LEAD-077 (explicit priority) and LIT-002 (both
+`arxiv` and `doi`):
+
+```sh
+python -m luria_substrate.native_import /path/to/Nucleation /tmp/nucleation-native.db \
+  --namespace dmarx/Nucleation --source-ref 44ca87077b4f7766f425fb6334bf59cd4f77aa4b \
+  --code ADR-048 --code LEAD-001 --code LEAD-077 --code LIT-001 --code LIT-002 \
+  --code LIT-022 --code NOTE-001 --code QUESTION-493 > /tmp/nucleation-mapping.json
+```
+
+It recovered 50,803 bytes. All 129 normalized field rows matched, the 3
+held rows matched Clingo, and there were no native findings. Every one of
+the 4,172 LIT documents at this commit sets at least one of `arxiv`, `doi`
+or `url`. No frontmatter in the corpus uses an explicit `null` or `~`, so
+the null and group-violation cases are exercised only by fixtures.
+
 ## Reconcile a second source snapshot
 
 The initial import stores a manifest with the source ref, a digest of the
@@ -241,8 +296,9 @@ writing the target. Cost and memory at corpus scale remain unmeasured.
 
 ## Decisions still open
 
-Bounds, defaults, uniqueness, group rules, in-force and successor policy,
-and historical standing transitions remain outside native enforcement.
+Bounds (outside the governed plan), uniqueness, group rules, in-force and
+successor policy, and historical standing transitions remain outside
+native enforcement. Declared defaults are recorded on field definitions.
 Full configuration includes, derived-field rules, patterns, chains, views,
 prose citation occurrences, journals, fragments and remote resolution are
 outside the translation. The importer retains derived readings from the
