@@ -1,0 +1,49 @@
+name: Prepare composable documentation evidence
+on:
+  push:
+    branches: [prepare-composable-evidence]
+permissions:
+  contents: read
+jobs:
+  prepare:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - run: |
+          python - <<'PY'
+          from pathlib import Path
+          import base64
+          from luria_substrate import Placement
+          from luria_substrate.documentation import inspect_all, review_document
+          from luria_substrate.journal import Journal
+          from luria_substrate.project_record import check, resolve
+          with Journal("record/transactions", validate=check) as j:
+              r = j.record
+              assert r.head == 27
+              old = inspect_all(r)
+              assert all(d.status == "fresh" for d in old.values())
+              tx = r.transaction(actor="ChatGPT", reason="Record verified composable documentation pilot evidence (#23/#43/#44)")
+              src = tx.create("entity", code="SRC-PASSAGE-PILOT-CI", type_id=resolve(r, "SOURCE"),
+                properties={resolve(r, "source-locator"): "https://github.com/dmarx/luria-substrate/actions/runs/48716983575",
+                            resolve(r, "source-title"): "Composable documentation migration, regression tests and publication build"})
+              text = "\n## Shared documentation passages propagate review requirements\n\nThe native project record now includes PASS-AUTHORITY, PASS-REALIZATION and PASS-ACCEPTANCE, independently authored and reviewed native compositions, reused by DOC-REQUIREMENTS and DOC-HANDOFF through separate publication views. Parent reliance views track their publication and included passage reliance views; the existing maintained capture freshness operator tracks transitive revisions and query membership. A parent cannot be reviewed before its children are fresh; reviewing a child does not acknowledge a parent.\n\nThe preparation run authored head 27 with 439 identities, zero contract findings and zero migration obligations. All 12 record/publication tests passed, including shared fragment identity and distinct occurrence paths, metadata-only premise changes, stale propagation to both parents, independent re-review, propagated text edits, rejection of missing review dependencies and replay. The generated site built successfully. The handoff includes a live query over Active observations; recording this observation should invalidate its review baseline while leaving unrelated documents fresh.\n\nThis bounded pilot does not provide general semantic inference, passage-level annotation projection or richer graph query compilation. Existing pinned selections remain historical. No new evaluator plan or policy standing is adopted.\n"
+              f = tx.fragment(text, authors=["ChatGPT"])
+              obs = tx.composition([Placement.slice(f, 0, len(text))], code="OBS-023", type_id=resolve(r, "OBSERVATION"), standing=resolve(r, "Active"))
+              tx.relate(obs, resolve(r, "origin"), src)
+              j.append(tx)
+              handoff = resolve(r, "DOC-HANDOFF")
+              now = inspect_all(r)
+              assert now[handoff].status == "stale"
+              assert obs in {c["id"] for c in now[handoff].changes}
+              assert all(now[x].status == "fresh" for x in now if x != handoff)
+              assert text in now[handoff].text
+              review_document(j, handoff, actor="ChatGPT", reason="Review handoff after adding the verified pilot observation; no owner policy adoption", expected_head=r.head)
+              assert all(d.status == "fresh" for d in inspect_all(r).values())
+          for i in (28,29):
+              p = Path("record/transactions") / f"{i:06}.json"
+              print(f"NATIVE_ENTRY_{i}=" + base64.b64encode(p.read_bytes()).decode("ascii"))
+          PY
+          python -m luria_substrate.project_record check
