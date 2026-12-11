@@ -104,3 +104,24 @@ uses this for separate Active and Proposed standing sections. The whole
 record bundle includes the derived guide and its specification/view
 provenance; the site exposes entry links. The view selection is not itself
 an authority or promotion operation.
+
+## Publication versus transport boundaries
+
+Native preview/capture and publication both realize selected knowledge, but
+capture is an immutable native composition created in a semantic transaction
+at its committed base. A publication is a derived read-only artifact with
+source, selection, renderer, fidelity and output hashes. The exact-byte
+bundle contract supports text, HTML, Arrow IPC and Parquet; text stdout
+has no persisted manifest. Historical evidence can be selected with pins;
+a live view is not a frozen historical realization. Replaying a whole
+historical journal prefix under an explicitly chosen renderer version is
+separate from selecting pinned material in a current record.
+
+Changesets carry reviewed semantic commands, conflict/common-base semantics
+and application receipts. Checkpoints preserve exact transaction history
+and replay guarantees. SQLite materialization installs the native plan and
+rebuilds derived state. These are stronger mutation/recovery contracts, not
+merely renderer choices. Do not route them through the read-only publication
+interface or imply recoverability from analytical tables. Streaming/staged
+large-output rendering should be evaluated against representative corpus
+workloads (#19), not assumed necessary from small pilot results.

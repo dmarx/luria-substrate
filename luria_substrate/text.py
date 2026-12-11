@@ -12,7 +12,7 @@ from pathlib import Path
 from typing import Callable
 from uuid import uuid4
 
-from .kernel import AccessPath, Collection, Domain, Operator
+from .kernel import AccessPath, Collection, Domain, Operator, StaleHead
 from .native import (EDITABLE, KINDS, InvalidMutation, ObjectRevision, Record,
                      Transaction, _id, canonical)
 
@@ -126,6 +126,23 @@ class SearchHit:
     @property
     def selection(self):
         return Selection(self.target, self.revision, self.intervals) if self.intervals else None
+
+
+@dataclass(frozen=True)
+class AnnotationReview:
+    """Read-only assessment of a pinned annotation against a committed head.
+
+    A candidate establishes only exact material continuity, not meaning.
+    """
+    head: int
+    annotation: str
+    annotation_revision: int
+    anchor: Selection
+    target_revision: int
+    layer: str
+    status: str
+    candidate: Selection | None
+    reason: str
 
 
 class UnmappedSelection(InvalidMutation):
@@ -284,6 +301,51 @@ class TextRecord(Record):
                          if (layer is None or l == layer)
                          and any(a < d and c < b for a, b in selection.intervals
                                  for c, d in json.loads(encoded)))
+
+    def annotation_review(self, annotation):
+        """Assess an annotation without changing its anchor or standing."""
+        with self.snapshot() as head:
+            rev = self.get(annotation)
+            if rev is None or rev.kind != "annotation":
+                raise InvalidMutation("expected annotation identity")
+            data = rev.data
+            payload = data["text"]
+            anchor = Selection(*payload["selection"])
+            target = self.revision(anchor.target)
+            layer = self.revision(payload["layer"])
+            def result(status, reason, candidate=None):
+                return AnnotationReview(head, rev.id, rev.number, anchor, target.number,
+                                        layer.id, status, candidate, reason)
+            if data["withdrawn"] or data["successors"]:
+                return result("retired", "annotation withdrawn or superseded")
+            if target.data["withdrawn"] or target.data["successors"]:
+                return result("blocked", "target withdrawn or superseded")
+            if layer.data["withdrawn"] or layer.data["successors"]:
+                return result("blocked", "layer withdrawn or superseded")
+            if target.number == anchor.revision:
+                return result("current", "anchor pins the current target revision")
+            if target.kind != "composition":
+                return result("stale-unmapped", "no exact placement mapping for this target kind")
+            try:
+                candidate = self.reanchor(anchor, target.number)
+            except UnmappedSelection as exc:
+                return result("stale-unmapped", str(exc))
+            return result("stale-mappable", "retained material; explicit review required", candidate)
+
+    def annotation_reviews(self, target, *, layer=None):
+        """Enumerate live annotations across all revisions of one target.
+
+        The existing revision-specific index is used; no global scan or
+        maintained lifecycle queue is implied. The result is one snapshot.
+        """
+        with self.snapshot():
+            rev = self.revision(target)
+            if rev.kind not in ("composition", "fragment"):
+                raise InvalidMutation("expected text target")
+            ids = {oid for version in self.history(target)
+                   for _, _, oid, l, _, _ in self.lookup("annotations_at", (target, version.number))
+                   if layer is None or l == layer}
+            return tuple(self.annotation_review(oid) for oid in sorted(ids))
 
     def reanchor(self, selection, revision=None):
         """Conservative exact continuity via retained placement IDs.
@@ -467,6 +529,37 @@ class TextTransaction(Transaction):
     def revise_annotation(self, oid, selection, layer, value):
         self._stage(oid, "revise", None, {"text": {"selection": selection.data(),
                                                   "layer": layer, "value": value}})
+
+    def review_annotation(self, assessment, *, selection=None):
+        """Stage an explicitly accepted exact or manually chosen anchor.
+
+        The assessment must describe the transaction's committed base.
+        The reviewer is the transaction actor and the reason is recorded in
+        the commit. Neither a candidate nor an unchanged string proves
+        semantic continuity. Keep the annotation identity, layer and value.
+        """
+        if not isinstance(assessment, AnnotationReview):
+            raise InvalidMutation("expected annotation review assessment")
+        record = self.record
+        with record.snapshot() as head:
+            if head != self.expected_head or head != assessment.head:
+                raise StaleHead("annotation assessment does not match transaction base")
+            current = record.annotation_review(assessment.annotation)
+            if current != assessment:
+                raise InvalidMutation("annotation assessment differs from current base")
+            if current.status not in ("stale-mappable", "stale-unmapped"):
+                raise InvalidMutation("annotation is not reviewable: " + current.status)
+            if selection is None:
+                selection = current.candidate
+                if selection is None:
+                    raise UnmappedSelection("explicit manual selection required")
+            if not isinstance(selection, Selection) or (selection.target, selection.revision) != (
+                    current.anchor.target, current.target_revision):
+                raise InvalidMutation("review must select the current revision of the same target")
+            record.read_selection(selection)
+            payload = record.revision(current.annotation).data["text"]
+            self.revise_annotation(current.annotation, selection, payload["layer"], payload["value"])
+            return selection
 
     def replace_range(self, oid, start, end, content, *, authors=None, source=None):
         """Local edit; never mutates the shared fragment or other occurrences.
