@@ -4,29 +4,60 @@ on:
     branches: [main]
   pull_request:
   workflow_dispatch:
+    inputs:
+      preview_ref:
+        description: "Same-repository branch, tag or SHA to preview (run from main); empty publishes main"
+        type: string
+        required: false
+        default: ""
 permissions:
   contents: read
 jobs:
   build:
     runs-on: ubuntu-latest
+    outputs:
+      source_sha: ${{ steps.source.outputs.sha }}
     steps:
+      - name: Require trusted workflow ref for explicit preview
+        if: github.event_name == 'workflow_dispatch' && inputs.preview_ref != '' && github.ref != 'refs/heads/main'
+        run: |
+          echo "::error::Select main in Run workflow, then enter the desired preview_ref."
+          exit 1
       - uses: actions/checkout@v4
+        with:
+          ref: ${{ inputs.preview_ref || github.sha }}
+          persist-credentials: false
+      - name: Record exact checked-out revision
+        id: source
+        run: echo "sha=$(git rev-parse HEAD)" >> "$GITHUB_OUTPUT"
       - uses: actions/setup-python@v5
         with:
           python-version: "3.12"
       - run: python -m unittest discover -s tests -p test_publish_record.py -v
       - run: python -m unittest discover -s tests -p test_presentation_config.py -v
-      - run: python -m luria_substrate.project_record publish PUB-RECORD --format html --output _site --source-ref "$GITHUB_SHA"
+      - run: python -m luria_substrate.project_record publish PUB-RECORD --format html --output _site --source-ref "${{ steps.source.outputs.sha }}"
       - uses: actions/upload-artifact@v4
+        id: artifact
         with:
           name: human-record
           path: _site
+      - name: Link to downloadable preview
+        env:
+          ARTIFACT_URL: ${{ steps.artifact.outputs.artifact-url }}
+          SOURCE_SHA: ${{ steps.source.outputs.sha }}
+        run: |
+          {
+            echo "### Human record build"
+            echo "Source: \`$SOURCE_SHA\`"
+            echo "[Download the complete static site]($ARTIFACT_URL). Unzip and run \`python -m http.server 8000\` in the extracted folder."
+            echo "Open http://localhost:8000/."
+          } >> "$GITHUB_STEP_SUMMARY"
       - uses: actions/upload-pages-artifact@v3
-        if: github.ref == 'refs/heads/main' && github.event_name != 'pull_request'
+        if: github.ref == 'refs/heads/main' && (github.event_name == 'push' || (github.event_name == 'workflow_dispatch' && inputs.preview_ref == ''))
         with:
           path: _site
   deploy:
-    if: github.ref == 'refs/heads/main' && github.event_name != 'pull_request'
+    if: github.ref == 'refs/heads/main' && (github.event_name == 'push' || (github.event_name == 'workflow_dispatch' && inputs.preview_ref == ''))
     needs: build
     runs-on: ubuntu-latest
     permissions:
@@ -42,3 +73,56 @@ jobs:
       - name: Deploy to GitHub Pages
         id: deployment
         uses: actions/deploy-pages@v4
+  preview:
+    # No production Pages permissions, no source checkout, no PR code
+    # execution with credentials. Preview is a separate hosting origin.
+    if: github.event_name == 'workflow_dispatch' && github.ref == 'refs/heads/main' && inputs.preview_ref != ''
+    needs: build
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+    environment:
+      name: record-preview
+      url: ${{ steps.preview.outputs.deployment-url }}
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          name: human-record
+          path: _site
+      - name: Check preview target and static artifact
+        env:
+          PROJECT: ${{ vars.RECORD_PREVIEW_PROJECT }}
+          ACCOUNT: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+          TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+        run: |
+          if [[ ! "$PROJECT" =~ ^[a-z0-9][a-z0-9-]*$ || -z "$ACCOUNT" || -z "$TOKEN" ]]; then
+            echo "::error::Configure the record-preview environment for a separate Cloudflare Pages project. The build artifact is still available."
+            exit 1
+          fi
+          python - <<'PY'
+          from pathlib import Path
+          import re
+          root = Path("_site")
+          assert (root / "index.html").is_file(), "Missing index.html"
+          for f in root.iterdir():
+              assert f.is_file() and not f.is_symlink(), f"Not a flat regular file: {f}"
+              assert re.fullmatch(r"[A-Za-z0-9][A-Za-z0-9._-]*\.(html|md|txt|css|js|json)", f.name), f"Not a static publication asset: {f}"
+          PY
+      - name: Deploy isolated static preview
+        id: preview
+        uses: cloudflare/wrangler-action@v4.1.3
+        with:
+          apiToken: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          accountId: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+          command: pages deploy _site --project-name=${{ vars.RECORD_PREVIEW_PROJECT }} --branch=preview-${{ github.run_id }}-${{ github.run_attempt }} --commit-hash=${{ needs.build.outputs.source_sha }}
+      - name: Link to deployed preview
+        env:
+          PREVIEW_URL: ${{ steps.preview.outputs.deployment-url }}
+          SOURCE_SHA: ${{ needs.build.outputs.source_sha }}
+        run: |
+          test -n "$PREVIEW_URL"
+          {
+            echo "### Isolated preview (not production)"
+            echo "Source: \`$SOURCE_SHA\`"
+            echo "[Open preview]($PREVIEW_URL)"
+          } >> "$GITHUB_STEP_SUMMARY"

@@ -92,3 +92,44 @@ read-time reflection, not a maintained non-text query engine (#57).
 The project's PUB-DATA-DICTIONARY uses this reusable scope and configured
 page/output mappings; another project may choose a different field name
 or subset of kinds. Descriptions are informative, not executable constraints.
+
+## Manual site previews
+
+The Human record publication workflow continues to deploy GitHub Pages only
+from main, on a push or a manual dispatch with empty preview_ref. Pull
+requests and ordinary branch dispatches build and upload a static site
+artifact but never deploy the production site. Every successful build
+includes a download link in its run summary; extract the artifact and run
+`python -m http.server 8000` in that directory to browse it locally.
+
+For an isolated online preview, use a dedicated Cloudflare Pages Direct
+Upload project (not a production project or custom domain). One-time setup:
+
+1. Create a separate Direct Upload Pages project with production branch
+   `main`; do not attach the production domain.
+2. In GitHub Settings > Environments, create `record-preview`, allow only
+   the main deployment branch, and optionally require owner approval.
+3. Add environment variable `RECORD_PREVIEW_PROJECT` with the project
+   name, and environment secrets `CLOUDFLARE_ACCOUNT_ID` and
+   `CLOUDFLARE_API_TOKEN` (Pages Write for the chosen account, ideally a
+   dedicated preview account). Do not put credentials in the repository.
+   Preview URLs are public unless separately access-controlled; publish
+   only material intended for that audience.
+4. Open Actions > Human record publication > Run workflow. Select main
+   as the workflow branch, and enter a same-repository PR branch name or
+   exact commit in preview_ref. The read-only build checks out that source,
+   tests it, publishes the exact SHA in the site footer and uploads its
+   artifact. A separate deployment job downloads only the static artifact
+   and deploys to a unique preview branch on the isolated host. Open the
+   preview URL in the run summary or environment link.
+
+The preview job has no production Pages permission and runs no code from
+the selected checkout with hosting credentials. Its flat static allowlist
+excludes Cloudflare server-side worker/function and control files. It does
+not modify the artifact or journal. Missing configuration fails only the
+preview deployment job; the downloadable site is retained. Use the
+environment branch restriction to prevent modified branch workflows from
+accessing preview secrets. The GitHub Pages production workflow and
+environment remain independent. Preview retention is managed by the preview
+host; no promise of permanent URLs. No preview service is configured by
+this repository itself.
