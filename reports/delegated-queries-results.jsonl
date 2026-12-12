@@ -1,0 +1,59 @@
+{"apsw": "3.54.1.0", "apsw_sqlite": "3.54.1", "clingo": "5.8.0", "files": {"delegated_queries.py": "86a8f5f92aa2341b89a0a6dfa850db8addb078882e2ab93ea25a7c20536df700", "delegation_probe.py": "d4824a5b34b9df06799422684d648072041230e27b01e7405790fc8d9374fa7a"}, "python": "3.12.14", "sqlite": "3.53.1"}
+{"control": "sqlite", "correct_rows": 0, "evaluated": {"borrower": 0, "fresh": 1, "owner": 1}, "stale_rows": 1}
+{"control": "virtual", "correct_rows": 0, "evaluated": {"borrower": 0, "fresh": 1, "owner": 1}, "stale_rows": 1}
+{"control": "rules", "correct_rows": 0, "evaluated": {"borrower": 0, "fresh": 1, "owner": 1}, "stale_rows": 1}
+{"injected_failure": "sqlite", "propagated": "OperationalError"}
+{"injected_failure": "virtual", "propagated": "RuntimeError"}
+{"injected_failure": "rules", "propagated": "RuntimeError"}
+{"changed_answer": 2624640, "engine": "sqlite", "invalidated_equal_answer": 1257280, "missed_changes": 0, "missed_without_empty_reads": 485828, "safe_reuse": 312384, "states": 2048, "transitions": 4194304}
+{"changed_answer": 2624640, "engine": "virtual", "invalidated_equal_answer": 1257280, "missed_changes": 0, "missed_without_empty_reads": 485828, "safe_reuse": 312384, "states": 2048, "transitions": 4194304}
+{"changed_answer": 2624640, "engine": "rules", "invalidated_equal_answer": 1258048, "missed_changes": 0, "missed_without_empty_reads": 485640, "safe_reuse": 311616, "states": 2048, "transitions": 4194304}
+{"dropped": 0, "reads_by_invocation": {"bulk": [2], "closure": [8], "per_node": [2, 2, 2], "rules": [11], "sqlite": [11], "virtual": [11]}, "step": "diamond", "storage": "json"}
+{"dropped": 0, "reads_by_invocation": {"bulk": [2], "closure": [], "per_node": [], "rules": [], "sqlite": [], "virtual": []}, "step": "outside", "storage": "json"}
+{"dropped": 0, "reads_by_invocation": {"bulk": [2], "closure": [], "per_node": [2], "rules": [12], "sqlite": [12], "virtual": [12]}, "step": "first", "storage": "json"}
+{"dropped": 0, "reads_by_invocation": {"bulk": [2], "closure": [], "per_node": [], "rules": [], "sqlite": [], "virtual": []}, "step": "duplicate", "storage": "json"}
+{"dropped": 0, "reads_by_invocation": {"bulk": [2], "closure": [], "per_node": [2], "rules": [13], "sqlite": [12], "virtual": [12]}, "step": "second", "storage": "json"}
+{"dropped": 0, "reads_by_invocation": {"bulk": [2], "closure": [], "per_node": [], "rules": [13], "sqlite": [], "virtual": []}, "step": "shadowed", "storage": "json"}
+{"dropped": 0, "reads_by_invocation": {"bulk": [2], "closure": [], "per_node": [4], "rules": [13], "sqlite": [13], "virtual": [13]}, "step": "none live", "storage": "json"}
+{"dropped": 0, "reads_by_invocation": {"bulk": [2], "closure": [], "per_node": [3], "rules": [13], "sqlite": [13], "virtual": [13]}, "step": "second restored", "storage": "json"}
+{"dropped": 0, "reads_by_invocation": {"bulk": [2], "closure": [], "per_node": [2], "rules": [12], "sqlite": [12], "virtual": [12]}, "step": "remove first", "storage": "json"}
+{"dropped": 0, "reads_by_invocation": {"bulk": [2], "closure": [], "per_node": [2], "rules": [12], "sqlite": [12], "virtual": [12]}, "step": "revision", "storage": "json"}
+{"dropped": 1, "reads_by_invocation": {"bulk": [2], "closure": [7], "per_node": [], "rules": [9], "sqlite": [9], "virtual": [9]}, "step": "drop node", "storage": "json"}
+{"dropped": 0, "reads_by_invocation": {"bulk": [2], "closure": [], "per_node": [], "rules": [], "sqlite": [], "virtual": []}, "step": "detached witness", "storage": "json"}
+{"dropped": 0, "reads_by_invocation": {"bulk": [2], "closure": [8], "per_node": [3], "rules": [12], "sqlite": [12], "virtual": [12]}, "step": "restore node", "storage": "json"}
+{"dropped": 1, "reads_by_invocation": {"bulk": [2], "closure": [7], "per_node": [], "rules": [10], "sqlite": [10], "virtual": [10]}, "step": "supersede", "storage": "json"}
+{"dropped": 2, "reads_by_invocation": {"bulk": [2], "closure": [1], "per_node": [], "rules": [1], "sqlite": [1], "virtual": [1]}, "step": "withdraw root", "storage": "json"}
+{"dropped": 0, "reads_by_invocation": {"bulk": [2], "closure": [7], "per_node": [2, 3], "rules": [10], "sqlite": [10], "virtual": [10]}, "step": "restore root", "storage": "json"}
+{"dropped": 0, "reads_by_invocation": {"bulk": [2], "closure": [8], "per_node": [2, 2, 2], "rules": [11], "sqlite": [11], "virtual": [11]}, "step": "diamond", "storage": "compact"}
+{"dropped": 0, "reads_by_invocation": {"bulk": [2], "closure": [], "per_node": [], "rules": [], "sqlite": [], "virtual": []}, "step": "outside", "storage": "compact"}
+{"dropped": 0, "reads_by_invocation": {"bulk": [2], "closure": [], "per_node": [2], "rules": [12], "sqlite": [12], "virtual": [12]}, "step": "first", "storage": "compact"}
+{"dropped": 0, "reads_by_invocation": {"bulk": [2], "closure": [], "per_node": [], "rules": [], "sqlite": [], "virtual": []}, "step": "duplicate", "storage": "compact"}
+{"dropped": 0, "reads_by_invocation": {"bulk": [2], "closure": [], "per_node": [2], "rules": [13], "sqlite": [12], "virtual": [12]}, "step": "second", "storage": "compact"}
+{"dropped": 0, "reads_by_invocation": {"bulk": [2], "closure": [], "per_node": [], "rules": [13], "sqlite": [], "virtual": []}, "step": "shadowed", "storage": "compact"}
+{"dropped": 0, "reads_by_invocation": {"bulk": [2], "closure": [], "per_node": [4], "rules": [13], "sqlite": [13], "virtual": [13]}, "step": "none live", "storage": "compact"}
+{"dropped": 0, "reads_by_invocation": {"bulk": [2], "closure": [], "per_node": [3], "rules": [13], "sqlite": [13], "virtual": [13]}, "step": "second restored", "storage": "compact"}
+{"dropped": 0, "reads_by_invocation": {"bulk": [2], "closure": [], "per_node": [2], "rules": [12], "sqlite": [12], "virtual": [12]}, "step": "remove first", "storage": "compact"}
+{"dropped": 0, "reads_by_invocation": {"bulk": [2], "closure": [], "per_node": [2], "rules": [12], "sqlite": [12], "virtual": [12]}, "step": "revision", "storage": "compact"}
+{"dropped": 1, "reads_by_invocation": {"bulk": [2], "closure": [7], "per_node": [], "rules": [9], "sqlite": [9], "virtual": [9]}, "step": "drop node", "storage": "compact"}
+{"dropped": 0, "reads_by_invocation": {"bulk": [2], "closure": [], "per_node": [], "rules": [], "sqlite": [], "virtual": []}, "step": "detached witness", "storage": "compact"}
+{"dropped": 0, "reads_by_invocation": {"bulk": [2], "closure": [8], "per_node": [3], "rules": [12], "sqlite": [12], "virtual": [12]}, "step": "restore node", "storage": "compact"}
+{"dropped": 1, "reads_by_invocation": {"bulk": [2], "closure": [7], "per_node": [], "rules": [10], "sqlite": [10], "virtual": [10]}, "step": "supersede", "storage": "compact"}
+{"dropped": 2, "reads_by_invocation": {"bulk": [2], "closure": [1], "per_node": [], "rules": [1], "sqlite": [1], "virtual": [1]}, "step": "withdraw root", "storage": "compact"}
+{"dropped": 0, "reads_by_invocation": {"bulk": [2], "closure": [7], "per_node": [2, 3], "rules": [10], "sqlite": [10], "virtual": [10]}, "step": "restore root", "storage": "compact"}
+{"dropped": 0, "reads_by_invocation": {"bulk": [2], "closure": [8], "per_node": [2, 2, 2], "rules": [11], "sqlite": [11], "virtual": [11]}, "step": "diamond", "storage": "interned"}
+{"dropped": 0, "reads_by_invocation": {"bulk": [2], "closure": [], "per_node": [], "rules": [], "sqlite": [], "virtual": []}, "step": "outside", "storage": "interned"}
+{"dropped": 0, "reads_by_invocation": {"bulk": [2], "closure": [], "per_node": [2], "rules": [12], "sqlite": [12], "virtual": [12]}, "step": "first", "storage": "interned"}
+{"dropped": 0, "reads_by_invocation": {"bulk": [2], "closure": [], "per_node": [], "rules": [], "sqlite": [], "virtual": []}, "step": "duplicate", "storage": "interned"}
+{"dropped": 0, "reads_by_invocation": {"bulk": [2], "closure": [], "per_node": [2], "rules": [13], "sqlite": [12], "virtual": [12]}, "step": "second", "storage": "interned"}
+{"dropped": 0, "reads_by_invocation": {"bulk": [2], "closure": [], "per_node": [], "rules": [13], "sqlite": [], "virtual": []}, "step": "shadowed", "storage": "interned"}
+{"dropped": 0, "reads_by_invocation": {"bulk": [2], "closure": [], "per_node": [4], "rules": [13], "sqlite": [13], "virtual": [13]}, "step": "none live", "storage": "interned"}
+{"dropped": 0, "reads_by_invocation": {"bulk": [2], "closure": [], "per_node": [3], "rules": [13], "sqlite": [13], "virtual": [13]}, "step": "second restored", "storage": "interned"}
+{"dropped": 0, "reads_by_invocation": {"bulk": [2], "closure": [], "per_node": [2], "rules": [12], "sqlite": [12], "virtual": [12]}, "step": "remove first", "storage": "interned"}
+{"dropped": 0, "reads_by_invocation": {"bulk": [2], "closure": [], "per_node": [2], "rules": [12], "sqlite": [12], "virtual": [12]}, "step": "revision", "storage": "interned"}
+{"dropped": 1, "reads_by_invocation": {"bulk": [2], "closure": [7], "per_node": [], "rules": [9], "sqlite": [9], "virtual": [9]}, "step": "drop node", "storage": "interned"}
+{"dropped": 0, "reads_by_invocation": {"bulk": [2], "closure": [], "per_node": [], "rules": [], "sqlite": [], "virtual": []}, "step": "detached witness", "storage": "interned"}
+{"dropped": 0, "reads_by_invocation": {"bulk": [2], "closure": [8], "per_node": [3], "rules": [12], "sqlite": [12], "virtual": [12]}, "step": "restore node", "storage": "interned"}
+{"dropped": 1, "reads_by_invocation": {"bulk": [2], "closure": [7], "per_node": [], "rules": [10], "sqlite": [10], "virtual": [10]}, "step": "supersede", "storage": "interned"}
+{"dropped": 2, "reads_by_invocation": {"bulk": [2], "closure": [1], "per_node": [], "rules": [1], "sqlite": [1], "virtual": [1]}, "step": "withdraw root", "storage": "interned"}
+{"dropped": 0, "reads_by_invocation": {"bulk": [2], "closure": [7], "per_node": [2, 3], "rules": [10], "sqlite": [10], "virtual": [10]}, "step": "restore root", "storage": "interned"}
+{"decisions": 13, "digest": "ef2eb77290fdac62b562a998811f1e7d2eca4bfdc020a7abedc076b12132e48a", "findings": [["ADR-LINEAGE-PILOT", "DP-002", 1], ["ADR-LINEAGE-PILOT", "DP-003", 1], ["ADR-LINEAGE-PILOT", "DP-005", 2], ["ADR-LINEAGE-PILOT", "DP-006", 1], ["ADR-014", "DP-003", 1], ["ADR-014", "DP-005", 2], ["ADR-014", "DP-006", 1], ["ADR-HISTORY-V2", "DP-002", 1], ["ADR-HISTORY-V2", "DP-003", 1], ["ADR-HISTORY-V2", "DP-005", 2], ["ADR-HISTORY-V2", "DP-006", 1], ["ADR-001", "DP-001", 1], ["ADR-001", "DP-002", 1], ["ADR-002", "DP-001", 1], ["ADR-002", "DP-002", 1], ["ADR-004", "DP-003", 1], ["ADR-004", "DP-006", 1], ["ADR-006", "DP-007", 1], ["ADR-007", "DP-002", 1], ["ADR-009", "DP-003", 1], ["ADR-009", "DP-005", 2], ["ADR-009", "DP-006", 1], ["ADR-010", "DP-002", 1]], "head": 108, "read_counts": {"rules": [53, 36, 48, 8, 12, 13, 12, 8, 11, 14, 17, 27, 29], "sqlite": [45, 34, 41, 8, 12, 6, 12, 6, 9, 9, 10, 26, 20], "virtual": [45, 34, 41, 8, 12, 6, 12, 6, 9, 9, 10, 26, 20]}, "roots": ["ADR-LINEAGE-PILOT", "ADR-014", "ADR-HISTORY-V2", "ADR-001", "ADR-002", "ADR-003", "ADR-004", "ADR-005", "ADR-006", "ADR-007", "ADR-008", "ADR-009", "ADR-010"]}
