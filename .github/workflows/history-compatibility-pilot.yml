@@ -27,3 +27,11 @@ jobs:
           python -m unittest discover -s tests -p 'test_migration.py' -v
           python -m unittest discover -s tests -p 'test_storage_probe.py' -v
           python -m luria_substrate.project_record check
+      - name: Prepare and independently verify successor journal
+        run: python -m project.prepare_history_cutover /tmp/history-cutover
+      - uses: actions/upload-artifact@v4
+        with:
+          name: verified-history-cutover
+          path: |
+            /tmp/history-cutover/successor
+            /tmp/history-cutover/manifest.json
