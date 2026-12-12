@@ -1,0 +1,20 @@
+name: Native commitment motivation audit
+on:
+  push:
+    branches: [chatgpt/requirement-commitment-motivation]
+permissions:
+  contents: read
+jobs:
+  audit:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: Read current native context and verify candidate
+        run: |
+          python -m luria_substrate.project_record publish PUB-CONTRIBUTOR --stdout
+          cp -a record/transactions /tmp/commitment-motivation
+          python -m project.audit_commitment_motivation /tmp/commitment-motivation
+          python -m luria_substrate.project_record --journal /tmp/commitment-motivation check
