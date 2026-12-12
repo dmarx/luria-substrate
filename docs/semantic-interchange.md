@@ -216,3 +216,40 @@ original digest. Unreviewed translations and same-ID counterfeits fail closed.
 The inventory exposes both common representation digests and the common UUID,
 and each suffix entry's original time, identity and parent. This is a read-only
 first increment, not a general multi-transaction application mechanism.
+
+### Bounded sequential application (#87)
+
+The sequential pilot operates on a disposable candidate created by
+`fork_history`, not on either original source. In contrast to the static
+inventory, `review_transaction(candidate_journal, source_directory, revision)`
+replays the source independently, looks up the actual source parent, and
+compares against the advancing destination. The sealed review pins both
+histories. Previous source suffix entries must have validated receipts before
+later entries may be reviewed. Original native timestamps are never ordering
+keys. An exact common transaction is already represented; an exact receipt
+is already accounted. Receipt translation across representation changes is
+not automatic.
+
+`apply_transaction(candidate_journal, source_directory, review, actor=...,
+resolutions=..., recorded_at=...)` rechecks the full review and destination
+lease. The initial supported subset is intentionally narrow: creation of
+untyped, property-free entities and code-only revisions of such entities.
+Clean commands may be retained; conflicts require explicit reasons and either
+`{"action":"omit","reason":"..."}` or a supported
+`{"action":"replace-code","code":"NEW","reason":"..."}`. Arbitrary properties,
+ontology edits, relations, captures, annotations and revision-bearing payloads
+are unsupported and may only be explicitly omitted in this pilot. A later
+command cannot silently reuse an omitted incoming creation. No claim of
+complete semantic reconciliation follows from an accounted omission.
+
+The native append includes a receipt at a deterministic address based on
+the source transaction UUID. It contains exact source bytes, original time,
+source and integration provenance, review checksum and every command's
+resolution; receipt lookup verifies its binding to the integration entry.
+Integration receives its own transaction identity and recording time. A fresh
+review of a receipted source is idempotent. The old review is stale after any
+append, including successful application. Each step is atomic at the journal
+append boundary; the complete sequence is not a multi-step atomic merge.
+Original inputs remain available; the caller reviews the candidate before
+integration. This is trusted local review, not authentication of reviewer names
+or protection against malicious direct authoring of an entire lineage.

@@ -4,7 +4,8 @@ import shutil
 import unittest
 
 from luria_substrate.journal import Journal, JournalError, entries, _bytes
-from luria_substrate.reconciliation import inventory, fork_history
+from luria_substrate.reconciliation import (inventory, fork_history, review_transaction,
+                                             apply_transaction)
 from luria_substrate.journal_migration import migrate_journal
 from luria_substrate.kernel import StaleHead
 
@@ -118,6 +119,124 @@ class ReconciliationTests(unittest.TestCase):
             fake, = entries(dest)
             with self.assertRaisesRegex(JournalError, "conflicting transaction identity"):
                 inventory(dest, src, reviewed_translations=[(fake.digest, old.digest)])
+
+
+    def test_sequential_application_receipts_stale_and_explicit_omissions(self):
+        # #87: later review uses its real source parent, never a local ordinal.
+        from luria_substrate import Placement, Segment
+        from luria_substrate.native import InvalidMutation
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            local, source, candidate = (root / n for n in ("local", "source", "candidate"))
+            local.mkdir()
+            with Journal(local) as j:
+                tx = j.record.transaction(actor="base", reason="common")
+                shared = tx.create(code="SHARED")
+                j.append(tx, recorded_at="2026-12-11T12:00:00Z")
+            shutil.copytree(local, source)
+            with Journal(local) as j:
+                tx = j.record.transaction(actor="local", reason="local changes")
+                tx.revise(shared, code="LOCAL")
+                collision = tx.create(code="COLLISION")
+                j.append(tx)
+            with Journal(source) as j:
+                tx = j.record.transaction(actor="incoming", reason="create")
+                child = tx.create(code="COLLISION")
+                omitted = tx.create(code="OMITTED")
+                j.append(tx, recorded_at="2026-12-11T12:00:00Z")
+                tx = j.record.transaction(actor="incoming", reason="dependent edits")
+                tx.revise(child, code="FOLLOWUP")
+                tx.revise(shared, code="INCOMING")
+                tx.revise(omitted, code="STILL-OMITTED")
+                j.append(tx, recorded_at="2026-12-10T12:00:00Z")
+                tx = j.record.transaction(actor="incoming", reason="revision-bearing material")
+                f = tx.fragment("source evidence")
+                comp = tx.composition([Placement.slice(f, 0, 15)])
+                v = tx.view([Segment.follow(comp)])
+                j.append(tx)
+                tx = j.record.transaction(actor="incoming", reason="capture")
+                cap = tx.capture(v)
+                j.append(tx)
+            def bytes_at(p):
+                return [e.path.read_bytes() for e in entries(p)]
+            original = bytes_at(local), bytes_at(source)
+            last = entries(local)[-1]
+            fork_history(local, candidate, transaction_id=last.transaction_id,
+                         expected_digest=last.digest)
+            with Journal(candidate) as j:
+                with self.assertRaisesRegex(JournalError, "no reviewed disposition"):
+                    review_transaction(j, source, 3)
+                first = review_transaction(j, source, 2)
+                self.assertEqual(first, review_transaction(j, source, 2))
+                self.assertIn("code-collision", first["commands"][0]["conflicts"])
+                with self.assertRaisesRegex(JournalError, "explicit resolutions"):
+                    apply_transaction(j, source, first, actor="reviewer")
+                before = bytes_at(candidate)
+                self.assertEqual(before, original[0])
+                receipt = apply_transaction(j, source, first, actor="reviewer",
+                    recorded_at="2026-12-12T12:00:00Z", resolutions={
+                        child: {"action": "replace-code", "code": "RECOVERED", "reason": "avoid local collision"},
+                        omitted: {"action": "omit", "reason": "exclude this intervention"}})
+                self.assertNotEqual(receipt["source_id"], receipt["destination_id"])
+                self.assertEqual(receipt["destination_recorded_at"], "2026-12-12T12:00:00Z")
+                self.assertEqual(j.record.resolve("COLLISION"), collision)
+                self.assertEqual(j.record.resolve("RECOVERED"), child)
+                self.assertIsNone(j.record.get(omitted))
+                with self.assertRaises(StaleHead):
+                    apply_transaction(j, source, first, actor="reviewer")
+                again = review_transaction(j, source, 2)
+                self.assertEqual(again["disposition"], "already-accounted")
+                self.assertEqual(apply_transaction(j, source, again, actor="reviewer")["receipt"], receipt)
+                self.assertEqual(j.record.head, 3)
+                second = review_transaction(j, source, 3)
+                reports = {c["id"]: c for c in second["commands"]}
+                self.assertEqual(reports[child]["source_before"], 1)
+                self.assertEqual(reports[child]["local_revision"], 1)
+                self.assertIn("changed-object", reports[child]["conflicts"])
+                self.assertIn("omitted-source-creation", reports[omitted]["conflicts"])
+                choices = {child: {"action": "replace-code", "code": "FOLLOWUP",
+                                  "reason": "review source follow-up against renamed parent"},
+                           shared: {"action": "omit", "reason": "retain local revision"},
+                           omitted: {"action": "omit", "reason": "creation was omitted"}}
+                # Stale lease: another valid local transaction advances the candidate.
+                tx = j.record.transaction(actor="local", reason="advance")
+                tx.create(code="ADVANCE")
+                j.append(tx)
+                before = bytes_at(candidate)
+                with self.assertRaises(StaleHead):
+                    apply_transaction(j, source, second, actor="reviewer", resolutions=choices)
+                self.assertEqual(bytes_at(candidate), before)
+                second = review_transaction(j, source, 3)
+                applied = apply_transaction(j, source, second, actor="reviewer", resolutions=choices)
+                self.assertEqual(applied["destination_revision"], 5)
+                self.assertEqual(j.record.resolve("FOLLOWUP"), child)
+                self.assertEqual(j.record.resolve("LOCAL"), shared)
+                self.assertEqual(second["source"]["recorded_at"], "2026-12-10T12:00:00Z")
+                for n in (4, 5):
+                    review = review_transaction(j, source, n)
+                    self.assertTrue(all("unsupported-payload" in c["conflicts"] for c in review["commands"]))
+                    before = bytes_at(candidate)
+                    cid = review["commands"][0]["id"]
+                    resolutions = {c["id"]: {"action": "omit", "reason": "preserve source material without repinning"}
+                                   for c in review["commands"]}
+                    invalid = {**resolutions, cid: {"action": "replace-code", "code": "UNSAFE", "reason": "no"}}
+                    with self.assertRaisesRegex(JournalError, "unsupported lineage resolution"):
+                        apply_transaction(j, source, review, actor="reviewer", resolutions=invalid)
+                    self.assertEqual(bytes_at(candidate), before)
+                    apply_transaction(j, source, review, actor="reviewer", resolutions=resolutions)
+                self.assertIsNone(j.record.get(cap))
+                snapshot = j.record.facts("revision")
+                final = j.digest
+                self.assertEqual(j.record.head, 7)
+            with Journal(candidate) as j:
+                self.assertEqual(j.digest, final)
+                self.assertEqual(j.record.facts("revision"), snapshot)
+                for n in range(2, 6):
+                    review = review_transaction(j, source, n)
+                    self.assertEqual(review["disposition"], "already-accounted")
+                    self.assertEqual(len(review["receipt"]["dispositions"]), len(entries(source)[n-1].data["commands"]))
+            self.assertEqual((bytes_at(local), bytes_at(source)), original)
+            self.assertEqual(bytes_at(candidate)[:2], original[0])
 
 
 if __name__ == "__main__":
