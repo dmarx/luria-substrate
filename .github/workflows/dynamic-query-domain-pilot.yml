@@ -1,0 +1,21 @@
+name: Dynamic query domain pilot
+on:
+  push:
+    branches: [chatgpt/dynamic-query-domains]
+permissions:
+  contents: read
+jobs:
+  pilot:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: Verify dynamic domains and legacy query contracts
+        run: |
+          python -m luria_substrate.project_record publish PUB-CONTRIBUTOR --stdout
+          python -m unittest discover -s tests -p test_dynamic_query_domains.py -v
+          python -m unittest discover -s tests -p test_relational_queries.py -v
+          python -m unittest discover -s tests -p test_review_queries.py -v
+          python -m unittest discover -s tests -p test_query_expression.py -v
