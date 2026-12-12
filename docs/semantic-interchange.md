@@ -196,3 +196,115 @@ case-specific application (project.reconcile_72) are not a general automatic
 merge engine. The whole-contribution audit remains a reviewed procedure,
 not yet a mechanically enforced completeness gate. The source and
 destination histories remain available independently.
+
+### Stable-identity fork and ancestry pilot
+
+`fork_history(source, destination, transaction_id=..., expected_digest=...)`
+creates a new journal from the exact reviewed prefix. The source ID selects
+an occurrence in that source lineage; the digest pins its representation.
+The empty prefix is selected with both values null. Existing destinations
+are refused. The prefix is replayed before publication; independent appends
+do not change the source. This is not a DAG-native commit operation.
+
+`inventory(local, source, reviewed_translations=...)` can recognize a shared
+prefix across reviewed representation translations. Each pair is ordered
+(local digest, source digest); it must be independently reviewed before use
+(for the project migration, consult the verified crosswalk). Equality of UUIDs
+alone is insufficient. Commands, actor, reason, original parent identity and
+native recording time must agree; a v1-to-v2 translation must name the exact
+original digest. Unreviewed translations and same-ID counterfeits fail closed.
+The inventory exposes both common representation digests and the common UUID,
+and each suffix entry's original time, identity and parent. This is a read-only
+first increment, not a general multi-transaction application mechanism.
+
+### Bounded sequential application (#87)
+
+The sequential pilot operates on a disposable candidate created by
+`fork_history`, not on either original source. In contrast to the static
+inventory, `review_transaction(candidate_journal, source_directory, revision)`
+replays the source independently, looks up the actual source parent, and
+compares against the advancing destination. The sealed review pins both
+histories. Previous source suffix entries must have validated receipts before
+later entries may be reviewed. Original native timestamps are never ordering
+keys. An exact common transaction is already represented; an exact receipt
+is already accounted. Receipt translation across representation changes is
+not automatic.
+
+`apply_transaction(candidate_journal, source_directory, review, actor=...,
+resolutions=..., recorded_at=...)` rechecks the full review and destination
+lease. The initial supported subset is intentionally narrow: creation of
+untyped, property-free entities and code-only revisions of such entities.
+Clean commands may be retained; conflicts require explicit reasons and either
+`{"action":"omit","reason":"..."}` or a supported
+`{"action":"replace-code","code":"NEW","reason":"..."}`. Arbitrary properties,
+ontology edits, relations, captures, annotations and revision-bearing payloads
+are unsupported and may only be explicitly omitted in this pilot. A later
+command cannot silently reuse an omitted incoming creation. No claim of
+complete semantic reconciliation follows from an accounted omission.
+
+The native append includes a receipt at a deterministic address based on
+the source transaction UUID. It contains exact source bytes, original time,
+source and integration provenance, review checksum and every command's
+resolution; receipt lookup verifies its binding to the integration entry.
+Integration receives its own transaction identity and recording time. A fresh
+review of a receipted source is idempotent. The old review is stale after any
+append, including successful application. Each step is atomic at the journal
+append boundary; the complete sequence is not a multi-step atomic merge.
+Original inputs remain available; the caller reviews the candidate before
+integration. This is trusted local review, not authentication of reviewer names
+or protection against malicious direct authoring of an entire lineage.
+
+### Counterfactual lineage experiment
+
+Run `python -m project.lineage_counterfactual /tmp/new-lineage-experiment`
+to create the original, omission and substitution journals plus an outcome
+report. The original intervention creates a plain entity; the dependent edit
+changes its code, while another creation is independent. Outcome questions
+are fixed before alternative authoring: existence and current code for three
+named identities. Both alternatives stop at a conflicting descendant and reject
+unreviewed application without changing the journal. The omission arm explicitly
+omits that descendant; the substitution arm explicitly adapts it. Only after
+those dispositions is the independent descendant reviewed and applied.
+The report separates blocked intermediate states from accounted final outcomes,
+includes all source-to-integration receipts, and checks reopen and source bytes.
+These are synthetic, bounded alternatives, not estimates of real causal effects.
+
+The receipt audit additionally binds redundant source provenance fields to the
+validated original entry, preserves the full sealed review, checks disposition
+rationales and restricts replacement commands to code-only changes. Earlier
+receipts must occur in increasing destination integration order. These checks
+reject malformed or internally inconsistent receipts; they do not authenticate
+a malicious author capable of constructing an entirely consistent alternate
+history. The pilot has not published a stable receipt interchange format.
+
+### Bounded adoption disposition
+
+The real divergent history was reconciled using the earlier manual pilot, not
+by the new restricted application API. PR #93 accounted for eight source
+transactions / 80 commands and retained four historical review captures
+without repinning. Its final non-journal audit is described above. PR #96
+superseded #71 by recovering all eight changed non-journal paths (seven exact
+blobs and one documentation adaptation), with independent review-query tests.
+#82 and #84 were merged before this pilot. No further replay of those already
+integrated contributions is required. See the source PRs and their review/CI
+records for the original evidence.
+
+The new synthetic pilot provides separately measured evidence of stable-ID
+forks, reviewed representation translation, sequential source-parent review,
+leases, explicit omissions, immutable receipts, and blocked versus accounted
+counterfactual outcomes. The receipt-hardening rerun 48950549035 passed five
+reconciliation, seven interchange and one counterfactual test plus the
+standalone experiment. Its outcome/receipt report is retained at
+`reports/lineage-counterfactual-pilot.json`; the associated Actions artifact
+contains the full three disposable journals (subject to retention). UUIDs and
+integration recording times are newly generated on each experiment, so the
+outcomes and invariants, not cross-run journal bytes, are the repeatability
+claim.
+
+Adopt only the bounded pilot API after final CI. General typed translation of
+relations, ontology, properties, captures, annotations, protocol pins and
+revision-bearing references, complete executable multi-step merge plans, and
+cross-representation receipt translation are follow-up work. No automatic
+last-writer-wins, universal semantic equivalence, or causal conclusions. The
+fork helper expects a private new destination; it does not promise atomic
+directory publication or concurrency with unrelated external writers.
