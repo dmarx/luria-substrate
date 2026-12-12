@@ -19,6 +19,7 @@ for authoritative decisions, standing, evidence and review conditions.
 | [Structured publication: Arrow and Parquet](columnar-publication.md) | [JSONL measurements](columnar-benchmark-results.jsonl) |
 | [Relationship-derived query types](query-reachability.md) | [JSONL measurements](query-reachability-results.jsonl) |
 | [Delegated query evaluation and invalidation](delegated-queries.md) | [JSONL measurements](delegated-queries-results.jsonl) |
+| [SQLite query pilot](sqlite-pilot.md) | [Paired JSONL measurements](sqlite-pilot-results.jsonl) |
 
 ## Conventions
 
