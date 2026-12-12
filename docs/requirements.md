@@ -9,7 +9,7 @@ The [historical version](https://github.com/dmarx/luria-substrate/blob/bcaac636f
 ## Addressable goals and requirements
 
 The existing goal and requirement compositions are project-local native
-knowledge, not library concepts. Discover their authored material, including general commitments, with
+knowledge, not library concepts. Discover their authored material, as the two currently recognized commitment categories, with
 `python -m luria_substrate.project_record publish PUB-GOALS-REQUIREMENTS --stdout`.
 Use ordinary `Journal` / `RealizationRecord` APIs to inspect standing,
 acceptance-criteria properties, origin and motivated-by-goal edges. The
@@ -56,8 +56,29 @@ The recovery of historical handoff requirements in native transaction 101
 preserves the established contract versus proposed acceptance-gate distinction.
 The original handoff requirements and roadmap remain pinned source material,
 not a parallel policy store. Use the native publication above or the data
-dictionary member pages for GOAL, REQUIREMENT and COMMITMENT. Consult native
+dictionary member pages for GOAL and REQUIREMENT. Consult native
 standing, acceptance criteria and origins before planning work; absence of
 an assessment is not a judgment of satisfaction. The existing reviewed prose
 documents remain explanatory; no wholesale prose rewrite or task prioritization
 is implied by this recovery.
+
+## Commitment as a conceptual umbrella
+
+The native `conceptual-subtype-of` relation records that GOAL and
+REQUIREMENT denote narrower categories of COMMITMENT. COMMITMENT retains
+its structural definition identity and historical revisions, but has no
+direct instances by project convention. This is not executable inheritance
+or an enforced abstract type: the predicate's structural-definition endpoint
+convention is not kernel-enforced, and exact-type membership and contract
+validation retain their existing semantics.
+
+`QUERY-COMMITMENTS` explicitly selects the union of GOAL and REQUIREMENT;
+it does not traverse or expand the conceptual hierarchy automatically.
+The goals-and-requirements publication presents each category once.
+Principles, guidelines and decisions have not been classified by this
+bounded pilot. The old literal undertaking identities were revised in place:
+COMMITMENT-001 became REQ-024, COMMITMENT-002 became REQ-025, and
+COMMITMENT-003 became GOAL-007. Their original codes remain readable in
+historical revisions, and UUID references remain valid. REQ-024 and REQ-025
+have authored acceptance criteria but no assessment yet. No other requirement
+or assessment was revised. See OBS-050 for the migration rationale.
