@@ -61,14 +61,15 @@ def run(source=ROOT):
             t.relate(proposed,oid("motivated-by-goal"),oid("GOAL-001"))
             append(t)
             t = tx("Author hypothetical satisfaction judgments using native annotation")
+            assertions = {}
             def annotate(target, code, outcome, pins):
                 a = t.annotate(Selection(target,r.get(target).number,((0,len(r.realize(target).text)),)),
                     oid("requirement-assessment-layer"),{"rationale":"Fixture only","reasons":pins},
                     type_id=oid("REQUIREMENT-ASSESSMENT"),code=code,
                     properties={oid("assessment-outcome"):oid(outcome)})
-                t.relate(a,oid("assesses-requirement"),target)
+                assertions[a] = [t.relate(a,oid("assesses-requirement"),target)]
                 if pins:
-                    t.relate(a,oid("assessment-evidence"),evidence)
+                    assertions[a].append(t.relate(a,oid("assessment-evidence"),evidence))
                 return a
             a = annotate(req,"FIXTURE-ASSESSMENT","assessment-unsatisfied",[[evidence,1]])
             p = annotate(proposed,"FIXTURE-POSITIVE","assessment-satisfied",[[evidence,1]])
@@ -96,9 +97,17 @@ def run(source=ROOT):
             append(t)
             assert p not in members("ASSESSMENTS-FRESH") and p in members("ASSESSMENTS-REVIEW")
             assert r.revision(a,1).payload == original
-            t = tx("Withdraw hypothetical assessment, preserving history")
+            # Native withdrawal does not cascade over independent relation
+            # identities. Retire the assertions explicitly in the same batch.
+            relation_history = {edge: r.revision(edge,1).payload for edge in assertions[a]}
+            t = tx("Withdraw hypothetical assessment and its assertions, preserving history")
             t.withdraw(a)
+            for edge in assertions[a]:
+                t.withdraw(edge)
             append(t)
+            for edge, payload in relation_history.items():
+                assert r.get(edge).data["withdrawn"]
+                assert r.revision(edge,1).payload == payload
             assert a not in members("ASSESSMENTS-ALL")
             assert r.revision(a,1).payload == original
             print("NATIVE_REQUIREMENT_TRIAL="+json.dumps({
@@ -112,6 +121,9 @@ def run(source=ROOT):
             assert a not in r.query_result(r.resolve("ASSESSMENTS-ALL"))["members"]
             assert p in r.query_result(r.resolve("ASSESSMENTS-REVIEW"))["members"]
             assert r.revision(a,1).payload == original
+            for edge, payload in relation_history.items():
+                assert r.get(edge).data["withdrawn"]
+                assert r.revision(edge,1).payload == payload
 
 
 if __name__ == "__main__":

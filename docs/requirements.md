@@ -39,6 +39,9 @@ current evidence pins do not prove satisfaction. A stale or blocked
 assessment is a review candidate; do not infer a fallback verdict from
 older or competing annotations. The three queries select live annotations;
 withdrawn assessments and earlier revisions remain in native history.
+When withdrawing an assessment, explicitly withdraw its live relation
+assertions in the same transaction. Native withdrawal does not cascade;
+leaving those assertions live produces ontology findings for retired sources.
 No new requirement-specific runtime enforcement, latest-result reducer,
 or automatic promotion. Native field contracts enforce list-of-string
 criteria and outcome vocabulary; nonempty criteria and semantic adequacy
