@@ -61,3 +61,16 @@ standing, acceptance criteria and origins before planning work; absence of
 an assessment is not a judgment of satisfaction. The existing reviewed prose
 documents remain explanatory; no wholesale prose rewrite or task prioritization
 is implied by this recovery.
+
+## Literal commitment motivation
+
+`motivated-by-commitment` relates a REQUIREMENT to a literal COMMITMENT
+undertaking, not every kind of governing knowledge. It identifies a direct
+motivation, not dependency, priority, adoption or satisfaction. The existing
+`motivated-by-goal` relation remains independent. Native queries
+REQUIREMENTS-COMMITMENT-LINKED and REQUIREMENTS-COMMITMENT-UNLINKED
+partition the current requirement material by whether it has a live target
+under this predicate. An unlinked result does not establish that the
+requirement is unjustified. Inspect its origin, goal and governing context
+before proposing a new undertaking. Do not introduce placeholder commitments
+merely to obtain complete link coverage. See OBS-050 for the initial audit.
