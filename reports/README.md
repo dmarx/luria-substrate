@@ -17,6 +17,7 @@ for authoritative decisions, standing, evidence and review conditions.
 | [Read-path profiling](read-path.md) | Measurements and reproduction in report |
 | [Storage churn and offline reclamation](storage-churn.md) | [JSONL measurements](storage-churn-results.jsonl) |
 | [Structured publication: Arrow and Parquet](columnar-publication.md) | [JSONL measurements](columnar-benchmark-results.jsonl) |
+| [Relationship-derived query types](query-reachability.md) | [JSONL measurements](query-reachability-results.jsonl) |
 
 ## Conventions
 
