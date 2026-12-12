@@ -1,0 +1,21 @@
+name: Native requirements representation trial
+on:
+  push:
+    branches: [chatgpt/native-requirements-89]
+permissions:
+  contents: read
+jobs:
+  verify:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - name: Read native context
+        run: |
+          python -m luria_substrate.project_record publish PUB-CONTRIBUTOR --stdout
+          python -m luria_substrate.project_record list
+      - name: Trial existing generic facilities on disposable journal
+        run: python -m project.native_requirements_trial
