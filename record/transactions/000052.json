@@ -1,9 +1,20 @@
 {
-  "format": 1,
-  "parent": "e4aba1a73b6212bc71863d4a3f1d3ad28e0a6fdf6c8d9085fe55d0ff84fac673",
+  "format": 2,
+  "parent": "7712f5881dfdcc409eb5fabded87593003a4fb859aed1eaec46d98ee57904ab9",
   "expected_head": 51,
   "actor": "ChatGPT",
   "reason": "Preserve how query oracle friction exposed a possible material read affordance (#63)",
+  "transaction_id": "ed8a291e-8b84-56d5-8712-cb0d02b7ae61",
+  "parent_id": "b8b35d59-d5d3-5cbc-8c77-cd6f0dcbe15d",
+  "recorded_at": null,
+  "legacy": {
+    "digest": "f8dc775fba0030da5fc5c501e405789b2d4435421996bd10ffe3105e7aba3358",
+    "git": {
+      "commit": "499727a869fa003ef404478accfe3f0524a4199c",
+      "committed_at": "2026-12-11T09:11:16Z",
+      "path": "record/transactions/000052.json"
+    }
+  },
   "commands": [
     {"data":{"code":"SRC-MATERIAL-AFFORDANCE-FAILURE","properties":{"dca5e000-0000-4000-8000-000000000008":"https://github.com/dmarx/luria-substrate/actions/runs/48742149237","dca5e000-0000-4000-8000-00000000000a":"First #55 focused run: expected composition from valid fragment result"},"relation":null,"standing":null,"successors":[],"type_id":"dca5e000-0000-4000-8000-000000000010","withdrawn":false},"id":"a1e8b819-75b9-42bb-a104-83d890e1006c","kind":"entity","operation":"create"},
     {"data":{"code":"SRC-MATERIAL-AFFORDANCE-FIXTURE","properties":{"dca5e000-0000-4000-8000-000000000008":"https://github.com/dmarx/luria-substrate/blob/5ef8260d2b2bdbd20858b5bda1f9c5847c550f23/tests/test_query_expression.py","dca5e000-0000-4000-8000-00000000000a":"Original independent query oracle"},"relation":null,"standing":null,"successors":[],"type_id":"dca5e000-0000-4000-8000-000000000010","withdrawn":false},"id":"51bf8e83-e138-4cb7-83a3-11da2e4ec380","kind":"entity","operation":"create"},

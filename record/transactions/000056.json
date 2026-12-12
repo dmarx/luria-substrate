@@ -1,9 +1,20 @@
 {
-  "format": 1,
-  "parent": "e905cf3460a876debfdb8912c050dbfdc5130c356e5bbcc4b08e0142c1996b26",
+  "format": 2,
+  "parent": "c653017f1da7232c7432cb49d82a0615edee4d7fc471e49978579cc9d2a29603",
   "expected_head": 55,
   "actor": "ChatGPT",
   "reason": "File independently addressed operator pilot evidence and owner-proposed principle",
+  "transaction_id": "871bf650-3309-5b70-a5ad-fa0c3df9bb5e",
+  "parent_id": "d586318f-d04e-51fb-8fc4-3ef64c449e9f",
+  "recorded_at": null,
+  "legacy": {
+    "digest": "55447c940d8492dd056d94859dccf1e1032b15fdc79ecacf74e28f8a60c48699",
+    "git": {
+      "commit": "2a0955b287f89dd67c41fdfe28f87b86d1bbe658",
+      "committed_at": "2026-12-11T15:42:26Z",
+      "path": "record/transactions/000056.json"
+    }
+  },
   "commands": [
     {"data":{"code":null,"properties":{},"relation":null,"standing":null,"successors":[],"text":{"authors":["ChatGPT"],"content":"\n## Logical maintenance diagnostics pass scoped cross-format checks\n\nPR #77, head 0f310a1c8def6c51ed909c258de20b6adc89f2d7. Python 3.11\u20133.13 prototype matrix and Luria parity/publication passed; Python 3.13 logs show three trace tests and 151 tests total: https://github.com/dmarx/luria-substrate/actions/runs/48771747144/job/149937358171 . Empty-read invalidation, multiple causes, redundant support exchange, domain retirement, veto, truncation and logical event parity were exercised. Trace count limit is not a byte or work limit; disabled-path and high-fanout overhead remain unmeasured. Computational support is not epistemic justification.\n","source":null},"type_id":null,"withdrawn":false},"id":"3f666a42-50cf-4786-b90a-cb19c54e318b","kind":"fragment","operation":"create"},
     {"data":{"code":"OBS-032","properties":{},"relation":null,"standing":"dca5e000-0000-4000-8000-000000000001","successors":[],"text":{"pieces":[["11e71fb2-9e37-471a-90be-16891d98d8a9","3f666a42-50cf-4786-b90a-cb19c54e318b",0,647]]},"type_id":"dca5e000-0000-4000-8000-00000000000e","withdrawn":false},"id":"e52cc85e-b8e2-4959-b680-53fb6758d3cc","kind":"composition","operation":"create"},

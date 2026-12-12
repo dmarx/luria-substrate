@@ -1,9 +1,20 @@
 {
-  "format": 1,
-  "parent": "a88c393d85b68b05ca1de6c1f374a6648861bcc682a54ea232ddee93e92fbb98",
+  "format": 2,
+  "parent": "dd40d3e8862ac76dee8ff748136f2c8262c75a4f81e6903a624948d6b1a3bead",
   "expected_head": 79,
   "actor": "ChatGPT",
   "reason": "File scoped historical reconciliation observation and source-code crosswalk (#87)",
+  "transaction_id": "a55838c0-a459-5d71-965c-0056a8bff1eb",
+  "parent_id": "c7e6bb00-c1d8-5908-8b54-93006bec63c0",
+  "recorded_at": null,
+  "legacy": {
+    "digest": "b4c32a5265519e0424b10a693bb27227411a9505f5ef6d6451ad8fe9d5c6f3ab",
+    "git": {
+      "commit": "f69ccd66cb2ab1ed77052fc7e45215cdf2d2e98a",
+      "committed_at": "2026-12-11T20:56:10Z",
+      "path": "record/transactions/000080.json"
+    }
+  },
   "commands": [
     {"data":{"code":null,"properties":{},"relation":null,"standing":null,"successors":[],"text":{"authors":["ChatGPT"],"content":"\n## Reconciliation preserves distinct branch histories and identifies semantic conflicts\n\nPinned main 5c01d4b and incoming #72 8eb76fd share native head 55. The initial replay failed because main lacked v3 relational query support; the reviewed incoming implementation was integrated after checking for overlapping source changes. Successful run 48869230129 inventories eight incoming transactions and 80 commands; transactions 72\u201379 preserve original bytes and per-command dispositions in receipts. Four historical documentation captures were archived as evidence, not renewed approvals. Combined head 79 replayed with zero contract findings and migration obligations. This is one reviewed case, not a general merge engine or proof of semantic equivalence.\n\nSource-local code crosswalk (incoming #72 only): GL-007 means Attribute corrections, now GL-013; GL-008 means Tests are also documentation, now GL-014; GL-009 means Treat friction as design evidence, now GL-015; OBS-032 means relational query evidence, now OBS-038. Main's original codes retain their meanings. Original historical fragments and receipts retain their branch-local labels; use these translations when interpreting their prose. DP-013 preserves both additions.\n","source":null},"type_id":null,"withdrawn":false},"id":"3d07c36f-3cfc-442e-9820-3c3eddafcc07","kind":"fragment","operation":"create"},
     {"data":{"code":"OBS-039","properties":{},"relation":null,"standing":"dca5e000-0000-4000-8000-000000000001","successors":[],"text":{"pieces":[["2eeec8ef-7fab-4679-b701-eb29b115f5a3","3d07c36f-3cfc-442e-9820-3c3eddafcc07",0,1234]]},"type_id":"dca5e000-0000-4000-8000-00000000000e","withdrawn":false},"id":"439961ef-3baa-4c73-a17d-c8110bb744e0","kind":"composition","operation":"create"},

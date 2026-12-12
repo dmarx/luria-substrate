@@ -1,9 +1,20 @@
 {
-  "format": 1,
-  "parent": "64d49f45c9a2416fc037219a826cd9fe07d6a9e260a3f464a72863ff4efc4414",
+  "format": 2,
+  "parent": "726f1f818433afe86edb06ca8fc471d8f64847ad5ba8c6d0eef53884b0def713",
   "expected_head": 15,
   "actor": "Codex",
   "reason": "File issue 22 changeset review and checkpoint evidence",
+  "transaction_id": "59238312-ede9-56d4-9923-9c28c244a8fc",
+  "parent_id": "b7788f83-d007-577b-b829-f94faa6058f1",
+  "recorded_at": null,
+  "legacy": {
+    "digest": "4a1cc7946e849882974602777a48bba7473187a32aa1d206e5aa94fdcb87ca27",
+    "git": {
+      "commit": "6c452236f4aa1e5c00c24a5e4344f993bd6934c0",
+      "committed_at": "2026-12-11T00:33:48Z",
+      "path": "record/transactions/000016.json"
+    }
+  },
   "commands": [
     {"data":{"code":null,"properties":{},"relation":null,"standing":null,"successors":[],"text":{"authors":["Codex"],"content":"\n## Versioned changesets make independent journal edits reviewable\n\nIssue #22 transports one resolved native journal transaction per\nchangeset. A base revision and exact parent digest bind the source to\nthe common history. Review replays the source at that base and compares\nobject revisions, ontology edits, code and identity claims, withdrawal,\nreferences and capture bases against the destination. Independent\nedits can be applied with a head and digest lease. A conflicting\ncommand requires an explicit keep-local or replacement decision.\nOmitting a newly created identity cannot retarget another retained\ncommand to a colliding local identity.\n\nApplication retains the original source entry, actor and reason,\ndestination head, conflict rows and reviewer rationale in an immutable\nreceipt alongside any accepted changes. An all-keep-local decision\nstill records a receipt. Native candidate validation and the sequential\njournal append provide the publication boundary. Repeated intake is\nidempotent. This does not authenticate actor identities.\n\nAll 107 tests passed. Adversarial cases exercised ontology and code\ncollisions, changed and withdrawn references, stale leases and\nconcurrent publication, capture-base conflicts, veto rollback,\ntampering and restart. The pilot materialized the 15-entry project\ncheckpoint into compact storage with exact facts at every historical\nhead and identical ordered commit rows. A separate capture fixture\nretained original text, manifest and search behavior after a later\nedit and checkpoint restore.\n\nThe first checkpoint carries a full command prefix and replays it.\nColumnar export remains a view design in docs/semantic-interchange.md.\nMulti-entry merge, automatic same-object resolution and accelerated\ncheckpoints remain open. Keep sequential publication and owner review\nof the conflict policy under Q-002.\n","source":null},"type_id":null,"withdrawn":false},"id":"45a95fb1-bf6e-423c-a5c4-86ae66ef6bf0","kind":"fragment","operation":"create"},
     {"data":{"code":"OBS-017","properties":{},"relation":null,"standing":"dca5e000-0000-4000-8000-000000000001","successors":[],"text":{"pieces":[["f403f80c-c312-49c4-bf24-9b1b54edbe27","45a95fb1-bf6e-423c-a5c4-86ae66ef6bf0",0,1857]]},"type_id":"dca5e000-0000-4000-8000-00000000000e","withdrawn":false},"id":"802a3f77-cc41-42f8-ad17-a230240f2907","kind":"composition","operation":"create"},

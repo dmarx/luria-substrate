@@ -1,9 +1,20 @@
 {
-  "format": 1,
-  "parent": "2c68daa6a60e47ef35c58e7c486e9e349ceaca36901cd3ac9327201cb9b1a95e",
+  "format": 2,
+  "parent": "1b8a60deb4462fe637eba0d9ae2a600667c4e621db0aeccaac850eb044e9a960",
   "expected_head": 70,
   "actor": "ChatGPT",
   "reason": "Owner explicitly adopts GOAL-001, REQ-001 and GL-008 and authorizes Active-by-default local project authoring (2026-12-11)",
+  "transaction_id": "3161f411-ab8e-536f-a5f9-43ded70f8859",
+  "parent_id": "14dfaea0-9e4f-55af-b521-d1aef79e9e93",
+  "recorded_at": null,
+  "legacy": {
+    "digest": "fde3540d9630fc1f7b5fbd0187dacb42682e199dad6c64f805862fcff0856546",
+    "git": {
+      "commit": "eaa6ab569a45302d80ee3156c8ea4701921ef47a",
+      "committed_at": "2026-12-11T19:53:13Z",
+      "path": "record/transactions/000071.json"
+    }
+  },
   "commands": [
     {"data":{"standing":"dca5e000-0000-4000-8000-000000000001"},"id":"87555b21-09a6-4f89-bb22-a922b9ed8ce1","kind":null,"operation":"revise"},
     {"data":{"standing":"dca5e000-0000-4000-8000-000000000001"},"id":"68e8bdc3-facb-4080-b4e1-9b8b8806af94","kind":null,"operation":"revise"},

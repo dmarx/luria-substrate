@@ -1,9 +1,20 @@
 {
-  "format": 1,
-  "parent": "f1d893cec5341944842ac9d50f0e554b6c489e5aa999463c8290f8528be4cf19",
+  "format": 2,
+  "parent": "896149dfa8a8060826935bfe577728a2dbae71ae7dc0e86344e76424fea927f4",
   "expected_head": 60,
   "actor": "ChatGPT",
   "reason": "Owner proposed protocol-level experimental corrigibility in issue 85; pilot schema and paired measurement guideline",
+  "transaction_id": "b86d3ad5-5b8a-5172-a540-72e37f006ecf",
+  "parent_id": "efd0b3f6-a0b1-583b-845b-7067d635368e",
+  "recorded_at": null,
+  "legacy": {
+    "digest": "57db6b33cc1deaf753339e7d3258997b9ca139ba8a714de98e7cca9c490d38d3",
+    "git": {
+      "commit": "b6fb21cd35158d10f0b0ae2971cecb3322967e10",
+      "committed_at": "2026-12-11T17:53:33Z",
+      "path": "record/transactions/000061.json"
+    }
+  },
   "commands": [
     {"data":{"code":"protocol-revision","ontology":{"many":false,"target_kind":null,"value_type":"json","vocabulary":null},"properties":{},"relation":null,"standing":null,"successors":[],"type_id":null,"withdrawn":false},"id":"c6df71e6-f1d8-4581-acb0-d01bd41a740f","kind":"field","operation":"create"},
     {"data":{"code":"experiment-run","ontology":{"many":false,"target_kind":null,"value_type":"json","vocabulary":null},"properties":{},"relation":null,"standing":null,"successors":[],"type_id":null,"withdrawn":false},"id":"b101a6de-bd6e-4f63-8a4c-f07925d6e02a","kind":"field","operation":"create"},

@@ -1,9 +1,20 @@
 {
-  "format": 1,
-  "parent": "460b17f46976f0c72e0a5aca9683b224877c3b1aca3f9122571a20075d7a4e23",
+  "format": 2,
+  "parent": "eedbe39fe2f7aa9bc8852948834671cacd295c4dafb1ef94a7b31602a41f6a83",
   "expected_head": 20,
   "actor": "ChatGPT",
   "reason": "Record verified documentation/publication pilot evidence (#43/#44)",
+  "transaction_id": "c9da2501-945a-5cf5-ad77-75145fa031cc",
+  "parent_id": "b2cde17d-b1e2-58a0-b0de-4aa1366abc7f",
+  "recorded_at": null,
+  "legacy": {
+    "digest": "11bc4e5506b38393e34a4703fe531d6daeda65ada7375e184cbcb05856faeecd",
+    "git": {
+      "commit": "bcaac636f4286db4492f571d9ac8d6dc770353db",
+      "committed_at": "2026-12-11T04:48:04Z",
+      "path": "record/transactions/000021.json"
+    }
+  },
   "commands": [
     {"data":{"code":"SRC-DOC-PILOT-CI","properties":{"dca5e000-0000-4000-8000-000000000008":"https://github.com/dmarx/luria-substrate/actions/runs/48713624306","dca5e000-0000-4000-8000-00000000000a":"Native documentation migration and record/publication regression run"},"relation":null,"standing":null,"successors":[],"type_id":"dca5e000-0000-4000-8000-000000000010","withdrawn":false},"id":"b8b05634-5242-46c9-9786-ed1f5469febc","kind":"entity","operation":"create"},
     {"data":{"code":"SRC-DOC-PUBLICATION-CI","properties":{"dca5e000-0000-4000-8000-000000000008":"https://github.com/dmarx/luria-substrate/actions/runs/48713891814","dca5e000-0000-4000-8000-00000000000a":"Final PR publication build and three publication tests"},"relation":null,"standing":null,"successors":[],"type_id":"dca5e000-0000-4000-8000-000000000010","withdrawn":false},"id":"03069464-3fcd-45bf-be15-a343c54a3310","kind":"entity","operation":"create"},

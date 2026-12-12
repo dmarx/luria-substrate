@@ -1,9 +1,20 @@
 {
-  "format": 1,
-  "parent": "a0085a93e32fb452621276eea19f1b9af163ffdd002620794d840a49aac0efae",
+  "format": 2,
+  "parent": "8d07e00343a7450fb68a0d6b36f105ead0d3e3bf13d8fd834b8bd63489d89803",
   "expected_head": 69,
   "actor": "ChatGPT",
   "reason": "File proposed native governance goal, requirement and transitional guideline (#88/#89)",
+  "transaction_id": "14dfaea0-9e4f-55af-b521-d1aef79e9e93",
+  "parent_id": "3d68e5e7-329a-5543-934b-0b4e419c063c",
+  "recorded_at": null,
+  "legacy": {
+    "digest": "2c68daa6a60e47ef35c58e7c486e9e349ceaca36901cd3ac9327201cb9b1a95e",
+    "git": {
+      "commit": "8daea7ff591b242070456f6dbcfe759c18186900",
+      "committed_at": "2026-12-11T19:42:37Z",
+      "path": "record/transactions/000070.json"
+    }
+  },
   "commands": [
     {"data":{"code":null,"properties":{},"relation":null,"standing":null,"successors":[],"text":{"authors":["ChatGPT"],"content":"\n## Increasingly native ontological governance\n\nMove consequential governance knowledge out of implicit implementation conventions and into independently inspectable, maintainable substrate representations. Owner authorized investigation; adoption not yet recorded.\n","source":null},"type_id":null,"withdrawn":false},"id":"ff70e2ad-d151-4246-a6f8-38686a27f46e","kind":"fragment","operation":"create"},
     {"data":{"code":"GOAL-001","properties":{},"relation":null,"standing":"dca5e000-0000-4000-8000-000000000002","successors":[],"text":{"pieces":[["f8da2f2b-e7b1-4a77-b1bb-d21a7e69ed86","ff70e2ad-d151-4246-a6f8-38686a27f46e",0,266]]},"type_id":"e44f0179-6065-46d6-9855-37b9af694581","withdrawn":false},"id":"87555b21-09a6-4f89-bb22-a922b9ed8ce1","kind":"composition","operation":"create"},

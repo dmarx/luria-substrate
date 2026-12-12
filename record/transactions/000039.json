@@ -1,9 +1,20 @@
 {
-  "format": 1,
-  "parent": "b6693ae5ed2d137fa5009dc41ab80c5fd3d9594f6f9ee7d48f67dbcf23626af8",
+  "format": 2,
+  "parent": "56ad5ea97888fd2fa143d418283cf31feef9dc69bbdfb67b4c9b68280b09d410",
   "expected_head": 38,
   "actor": "ChatGPT",
   "reason": "Record verified native whole-record and scoped analytical publication pilot (#47)",
+  "transaction_id": "06360fed-b8ea-585e-a40f-58c128595765",
+  "parent_id": "f5052713-334c-5c7f-8b88-c3aebcf74c90",
+  "recorded_at": null,
+  "legacy": {
+    "digest": "c982877d742cc2867ca0d10cf4f2218d21080800c7befe8707f1c66211a0784d",
+    "git": {
+      "commit": "4a57b76956b7e6b2d19459464d1083755a8cd54c",
+      "committed_at": "2026-12-11T06:51:01Z",
+      "path": "record/transactions/000039.json"
+    }
+  },
   "commands": [
     {"data":{"code":"SRC-NATIVE-PUBLICATION-SELECTION-CI","properties":{"dca5e000-0000-4000-8000-000000000008":"https://github.com/dmarx/luria-substrate/actions/runs/48728045924","dca5e000-0000-4000-8000-00000000000a":"Native publication scope migration and independent columnar regression run"},"relation":null,"standing":null,"successors":[],"type_id":"dca5e000-0000-4000-8000-000000000010","withdrawn":false},"id":"aaed9036-ef29-4318-8e15-e2b17b3a4a73","kind":"entity","operation":"create"},
     {"data":{"code":null,"properties":{},"relation":null,"standing":null,"successors":[],"text":{"authors":["ChatGPT"],"content":"\n## Native publication specifications select whole-record or scoped structured outputs\n\nVersion 2 publication definitions specify record/context scope, allowed renderer versions and defaults. PUB-RECORD is a native entity rather than a special-case selection code; version 1 context specs retain their historical interpretation. PUB-INTERCHANGE permits optional Arrow and Parquet alongside text/HTML. Scoped outputs contain the exact selected context, revisions, inputs, view source occurrences, selected documents and their reliance and evidence membership. At head 38, 467 total identities, the interchange selection had 69 revision rows, 31 source occurrences, 1 selected document and 1 selected evidence entry.\n\nPreparation CI passed seven publication and five columnar tests, including a renamed native whole-record profile, exact independent PyArrow/DuckDB row comparisons, excluded unrelated observation and handoff identities, and text/structured agreement. A text-plus-Parquet bundle verified eight outputs. All renderer choices are trusted and allowlisted; logical selection is distinct from destination. Scoped binary output is not a graph closure, access-control filter or recovery format; the byte budget bounds realized text only. No governing policy or physical format is adopted.\n","source":null},"type_id":null,"withdrawn":false},"id":"151e2840-de3e-4b80-b5f8-48212d38b5a2","kind":"fragment","operation":"create"},

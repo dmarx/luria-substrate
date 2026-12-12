@@ -1,9 +1,20 @@
 {
-  "format": 1,
-  "parent": "a369762da158a1a1d0d92a914db7fcaa1e13e0c42012411dc9f16a3242668ba4",
+  "format": 2,
+  "parent": "bc709e57d30aaaf69aef45cc42620dcb3ff3a75d9cf4b8fba69084fc6466afd9",
   "expected_head": 47,
   "actor": "ChatGPT",
   "reason": "Record owner-approved justifiability objective with pinned Nucleation inquiry provenance",
+  "transaction_id": "c425099f-d2c2-5b00-bd61-bcf20c5b26cf",
+  "parent_id": "09812ddf-4a73-516d-a5ce-ea58bccbca7f",
+  "recorded_at": null,
+  "legacy": {
+    "digest": "c5dff833627a3c085e92b5aef99fc9af4c8d375098202d57273cf62dba73f1f5",
+    "git": {
+      "commit": "1520a85b334bfc03e9e69aaf52492de338c9c92a",
+      "committed_at": "2026-12-11T08:03:10Z",
+      "path": "record/transactions/000048.json"
+    }
+  },
   "commands": [
     {"data":{"code":"SRC-JUSTIFIABILITY-OWNER","properties":{"dca5e000-0000-4000-8000-000000000008":"https://github.com/dmarx/luria-substrate/issues/23#issuecomment-7613904447","dca5e000-0000-4000-8000-00000000000a":"Owner approval in collaboration chat, recorded in issue #23"},"relation":null,"standing":null,"successors":[],"type_id":"dca5e000-0000-4000-8000-000000000010","withdrawn":false},"id":"49e85842-7cd1-46c0-96a6-4077b67d8862","kind":"entity","operation":"create"},
     {"data":{"code":"SRC-NUC-TERM-217","properties":{"dca5e000-0000-4000-8000-000000000008":"https://github.com/dmarx/Nucleation/blob/44ca87077b4f7766f425fb6334bf59cd4f77aa4b/record/terms.d/TERM-217.md","dca5e000-0000-4000-8000-00000000000a":"Nucleation TERM-217 \u2014 Justificatory stewardship (Active, v2)"},"relation":null,"standing":null,"successors":[],"type_id":"dca5e000-0000-4000-8000-000000000010","withdrawn":false},"id":"3fae5564-595e-4a27-b712-e5fd2d8a7126","kind":"entity","operation":"create"},

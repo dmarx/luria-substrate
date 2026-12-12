@@ -1,9 +1,20 @@
 {
-  "format": 1,
-  "parent": "2de1cae86f8b36f89b95d9af015d98e208757e6465bc0cda24e36eb00cf81e36",
+  "format": 2,
+  "parent": "e60317ac0371481fe6a3b5a5c535c746aee971b4c2e8219c2bf0917f7bb73d00",
   "expected_head": 10,
   "actor": "Codex",
   "reason": "File issue 17 maintenance, parity and copy evidence",
+  "transaction_id": "1b79f862-12d7-5014-8436-eb653a9645a8",
+  "parent_id": "e47fb105-2171-5cd4-834c-8ed3080395b3",
+  "recorded_at": null,
+  "legacy": {
+    "digest": "dff84a9a4bda82270f038ec08f8fb87ca6a076ad746f00b4c61968fb788b01e7",
+    "git": {
+      "commit": "7142b0ddf8b0b3cf4f5ea1eb2ae19f5f8f31eb27",
+      "committed_at": "2026-12-10T23:08:59Z",
+      "path": "record/transactions/000011.json"
+    }
+  },
   "commands": [
     {"data":{"code":null,"properties":{},"relation":null,"standing":null,"successors":[],"text":{"authors":["Codex"],"content":"\n## Maintained converse rows retain independent assertion support\n\nIssue #17 introduced the ImportRecord plan. Each native assertion contributes\ndirect and converse rows. Receiver declarations are indexed by receiver scheme,\nincoming field and sender scheme, so an empty receiver lookup is tracked and\nlater declarations invalidate the affected contributions. The distinct union\nkeeps an edge while any asserted support remains. This choice keeps the old\nRealizationRecord plan readable and uses explicit copy migration to rebuild\nheld rows from preserved history.\n\nThe integration suite passed all 92 tests. In the mutation fixture, adding\ntwo assertions evaluated exactly two held partitions. Complete held sets\nmatched upstream Clingo and fresh rebuilds after converse declaration removal\nand restoration, duplicate support, retraction, public-code changes and a\nnative endpoint restriction. Reopen and a compact copy preserved the exact\nauthoritative tuple set. The pinned six-document Nucleation and eight-document\nLuria pilots each matched all three induced held tuples. A comparison veto\nstill rolls back candidate publication.\n\nPublic-code edits change projected tuples without changing assertion identity.\nThe importer preserves unresolved, outside-sample and inadmissible reference\nobjects. Re-resolving aliases from a changed source or matching objects across\nsnapshots belongs to the reconciliation work in issue #18. Measurements here\ncover the fixture and two small imports. Corpus-scale maintenance costs are open.\n","source":null},"type_id":null,"withdrawn":false},"id":"492e1029-d0b2-4fb5-91ef-f7946a64b53c","kind":"fragment","operation":"create"},
     {"data":{"code":"OBS-012","properties":{},"relation":null,"standing":"dca5e000-0000-4000-8000-000000000001","successors":[],"text":{"pieces":[["f9df34e8-ca78-44c9-a908-eb441d05b223","492e1029-d0b2-4fb5-91ef-f7946a64b53c",0,1530]]},"type_id":"dca5e000-0000-4000-8000-00000000000e","withdrawn":false},"id":"0c4929c5-a3b2-4ce7-8645-8cb4a63ca0e8","kind":"composition","operation":"create"},

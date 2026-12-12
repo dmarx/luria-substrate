@@ -1,9 +1,20 @@
 {
-  "format": 1,
-  "parent": "11bc4e5506b38393e34a4703fe531d6daeda65ada7375e184cbcb05856faeecd",
+  "format": 2,
+  "parent": "4d2be3cef7a4492e31679a4daab95f438f28a207d3e9ddc91dab3cea5430283e",
   "expected_head": 21,
   "actor": "ChatGPT",
   "reason": "Implement owner-requested composable documentation dogfood (#23/#43/#44); no new governing policy",
+  "transaction_id": "0229878c-e876-5f7e-b000-caf8fe336ef6",
+  "parent_id": "c9da2501-945a-5cf5-ad77-75145fa031cc",
+  "recorded_at": null,
+  "legacy": {
+    "digest": "b71bbd90d8456fb90c7884d60f8dc4ba2bd221266227cc71ca6d415308590e8e",
+    "git": {
+      "commit": "f00eed4afc2d55a42600ddc20a15787584365488",
+      "committed_at": "2026-12-11T05:06:43Z",
+      "path": "record/transactions/000022.json"
+    }
+  },
   "commands": [
     {"data":{"code":"DOCUMENTATION-PASSAGE","ontology":{"closed":true,"fields":["72f19a01-49d6-4c9d-9602-b16689d3db42","c20fafe8-6c7d-478c-bc78-7ead7b6b89b4"],"require_standing":false,"required":["72f19a01-49d6-4c9d-9602-b16689d3db42","c20fafe8-6c7d-478c-bc78-7ead7b6b89b4"],"standing_vocabulary":null,"transitions":null},"properties":{},"relation":null,"standing":null,"successors":[],"type_id":null,"withdrawn":false},"id":"946eb1f7-68d3-4f4e-a0f0-ebeda6ac76b7","kind":"type","operation":"create"},
     {"data":{"code":null,"properties":{},"relation":null,"standing":null,"successors":[],"text":{"authors":["ChatGPT"],"content":"\n## Identity, transactions and authority\n\nNative UUIDs identify knowledge independently of public codes and physical handles. Immutable revisions and independently supported assertions retain actor, attribution and history. Changes publish through expected-head transactions; maintained facts, history, search and validation commit atomically. The Git-portable native journal is the collaboration authority. Derived exports and disposable database materializations are not alternative authorities. Review a conflicting semantic contribution rather than merging competing journal files mechanically.\n","source":"Current native project record; prior requirements/handoff retained in Git"},"type_id":null,"withdrawn":false},"id":"baeef854-513b-4892-b17e-2696202a9a8f","kind":"fragment","operation":"create"},

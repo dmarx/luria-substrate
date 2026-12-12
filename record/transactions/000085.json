@@ -1,9 +1,20 @@
 {
-  "format": 1,
-  "parent": "e2dd7d2ef845674a4616996521042c15d159dc4b62e8cd83aef8ba82e215be11",
+  "format": 2,
+  "parent": "aba51f9cc60e8a2b535b03fc75b31191e7e9979f90c5a1f8eee0713569922b81",
   "expected_head": 84,
   "actor": "ChatGPT",
   "reason": "Owner-endorsed vocabulary reuse and single CONCEPT scheme; consolidate pilot predicates without rewriting history",
+  "transaction_id": "bc1fe0c2-38d5-5394-b7fd-9961673cfb7b",
+  "parent_id": "60f181b0-3f0b-5403-a887-504f0ff6bcac",
+  "recorded_at": null,
+  "legacy": {
+    "digest": "f84b0c38519422b149ef9c32ed91b0e82aba555d4ff80f8ff5f668af2093bf40",
+    "git": {
+      "commit": "45be2ebd2022673ef64e5e072edff6e0a4570a15",
+      "committed_at": "2026-12-11T23:39:08Z",
+      "path": "record/transactions/000085.json"
+    }
+  },
   "commands": [
     {"data":{"code":"SRC-VOCABULARY-REUSE","properties":{"dca5e000-0000-4000-8000-000000000008":"https://github.com/dmarx/Nucleation/blob/main/luria.yaml","dca5e000-0000-4000-8000-00000000000a":"Nucleation shared field and relation registries; precedent for owner-endorsed vocabulary reuse"},"relation":null,"standing":null,"successors":[],"type_id":"dca5e000-0000-4000-8000-000000000010","withdrawn":false},"id":"69de008f-132f-4b3d-b673-a44f7523bacf","kind":"entity","operation":"create"},
     {"data":{"ontology":{"source_types":["0e27814c-7511-4b13-80ca-a8319396f35f","c97f2f18-9558-4714-8b8f-c656e3cc35ac","d5e6943c-a9ef-49a9-bdb9-4a4dd5e60dac","dca5e000-0000-4000-8000-00000000000b","dca5e000-0000-4000-8000-00000000000c","dca5e000-0000-4000-8000-00000000000d","dca5e000-0000-4000-8000-00000000000e","dca5e000-0000-4000-8000-00000000000f","e44f0179-6065-46d6-9855-37b9af694581"],"target_types":["dca5e000-0000-4000-8000-000000000010"]}},"id":"dca5e000-0000-4000-8000-000000000011","kind":null,"operation":"revise"},

@@ -1,9 +1,20 @@
 {
-  "format": 1,
-  "parent": "fde3540d9630fc1f7b5fbd0187dacb42682e199dad6c64f805862fcff0856546",
+  "format": 2,
+  "parent": "19544a5bb9bb01aa2225478361d1f5cd0b6f9ea33e67abba4aa20213d4906e40",
   "expected_head": 71,
   "actor": "ChatGPT",
   "reason": "Reconcile #72 source transaction 56 (998deda9e8dfd765cdcbcbababe2deb516d85544b199fc983de28a8f6fd7a782)",
+  "transaction_id": "0ba5d7d9-1c2e-54de-98e7-a76167b411a4",
+  "parent_id": "3161f411-ab8e-536f-a5f9-43ded70f8859",
+  "recorded_at": null,
+  "legacy": {
+    "digest": "f619ba4531d8f46152094fa2f6d5911cdb6c05bd6e438a7823510f4a3b0f653b",
+    "git": {
+      "commit": "00bf9d9d04a205d5c0fbaa409ac4380a9d9f19e8",
+      "committed_at": "2026-12-11T20:43:05Z",
+      "path": "record/transactions/000072.json"
+    }
+  },
   "commands": [
     {"data":{"code":"SRC-CORRECTION-ATTRIBUTION-APPROVAL","properties":{"dca5e000-0000-4000-8000-000000000008":"https://github.com/dmarx/luria-substrate/pull/67#issuecomment-7615494809","dca5e000-0000-4000-8000-00000000000a":"Owner adopts Attribute corrections in collaboration"},"relation":null,"standing":null,"successors":[],"type_id":"dca5e000-0000-4000-8000-000000000010","withdrawn":false},"id":"34d6df06-d209-4eac-b6aa-2135629d122a","kind":"entity","operation":"create"},
     {"data":{"code":"SRC-DP013-MAINTENANCE-RESTATEMENT","properties":{"dca5e000-0000-4000-8000-000000000008":"https://github.com/dmarx/luria-substrate/pull/67#issuecomment-7615552869","dca5e000-0000-4000-8000-00000000000a":"Owner identifies correction-as-maintenance formulation as a restatement of DP-013"},"relation":null,"standing":null,"successors":[],"type_id":"dca5e000-0000-4000-8000-000000000010","withdrawn":false},"id":"f0e9c401-6987-4d54-b886-a2996a2497a6","kind":"entity","operation":"create"},

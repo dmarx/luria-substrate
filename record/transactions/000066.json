@@ -1,9 +1,20 @@
 {
-  "format": 1,
-  "parent": "c23cb813471123a5607faaf3fdebe55f3d2aa255078df16854b63a3628135288",
+  "format": 2,
+  "parent": "50efb2594030c660e37f2a53ef9ffa26420acb168032ceb82938351edb6d2b0d",
   "expected_head": 65,
   "actor": "ChatGPT",
   "reason": "Register measured native execution and bounded interpretation",
+  "transaction_id": "ab2beff3-3306-5019-aa0d-a723b51b0389",
+  "parent_id": "7f6db672-b181-562f-9e45-5ca67c67a11f",
+  "recorded_at": null,
+  "legacy": {
+    "digest": "d53a66b8e9c90336966ea1129fa40e3f15a7581eafd045526aaaa1d85afd193a",
+    "git": {
+      "commit": "6c42a82dc04315dc2b98c68028068e96fbe28e87",
+      "committed_at": "2026-12-11T18:41:59Z",
+      "path": "record/transactions/000066.json"
+    }
+  },
   "commands": [
     {"data":{"code":null,"properties":{},"relation":null,"standing":null,"successors":[],"text":{"authors":["ChatGPT"],"content":"\n## Native replay execution 48841900037\n\nRetrospective registration; individual measurements retained in CI job 150183847015. All 42 arms completed; one worker runnervm5g69j.\n","source":null},"type_id":null,"withdrawn":false},"id":"494de39e-7f0a-414a-8a7f-da9ca9493f6f","kind":"fragment","operation":"create"},
     {"data":{"code":"EXP-003","properties":{"b101a6de-bd6e-4f63-8a4c-f07925d6e02a":{"code_ref":"c8e0a1ab7a1afa639d806a99890ddd775c2337c1","departures":[],"parameters":{"formats":["json","compact","interned"],"head":60,"seed":83,"traced_pairs_per_format":1,"untraced_pairs_per_format":6},"registration":"retrospective","source":"https://github.com/dmarx/luria-substrate/actions/runs/48841900037"},"c6df71e6-f1d8-4581-acb0-d01bd41a740f":["a6f9268b-6f6d-441e-808f-47f2eb99fae2",1]},"relation":null,"standing":null,"successors":[],"text":{"pieces":[["c8795fd6-04c5-4ce4-b2d0-b82ceb9d53e6","494de39e-7f0a-414a-8a7f-da9ca9493f6f",0,175]]},"type_id":"bddc52c7-d731-4082-bca9-fcf9ddd9c727","withdrawn":false},"id":"67176db4-2653-49d1-bb68-14aa1e40460f","kind":"composition","operation":"create"},

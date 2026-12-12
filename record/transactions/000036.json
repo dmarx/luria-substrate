@@ -1,9 +1,20 @@
 {
-  "format": 1,
-  "parent": "62b91681c795aadbe340c22274b5b7d93eec86aff77da2b7943883cbfd68f9f3",
+  "format": 2,
+  "parent": "3cfa70e9cdaaefb2e0b03141956fedd9f87f4947a1754b323bd9f339a2fa1a23",
   "expected_head": 35,
   "actor": "ChatGPT",
   "reason": "Update live handoff to the consolidated publication command; preserve historical revision",
+  "transaction_id": "64314418-c346-55db-a46b-d22bdf7e3208",
+  "parent_id": "129d75e0-927f-5af3-ba6c-508192423536",
+  "recorded_at": null,
+  "legacy": {
+    "digest": "8c8fdc46eb3c5bb44fcfbc908db74421f6bad0d0fc7e664127a49ef1c881a601",
+    "git": {
+      "commit": "de1069b0940b3790e543fb345bf5fca13e1f1e8e",
+      "committed_at": "2026-12-11T06:17:13Z",
+      "path": "record/transactions/000036.json"
+    }
+  },
   "commands": [
     {"data":{"code":null,"properties":{},"relation":null,"standing":null,"successors":[],"text":{"authors":["ChatGPT"],"content":"python -m luria_substrate.project_record publish PUB-CONTRIBUTOR --stdout","source":null},"type_id":null,"withdrawn":false},"id":"c3f56f9c-7cd0-4161-a456-e656cac9dda0","kind":"fragment","operation":"create"},
     {"data":{"text":{"pieces":[["36117f15-5140-4bd7-90f3-233606b85e67","67301d75-7420-44c3-add6-9cd7cecc32b3",0,119],["a653e32b-2c2b-4fbb-bb4e-eb353b37858f","c3f56f9c-7cd0-4161-a456-e656cac9dda0",0,73],["43332a1b-e02b-46fb-bda7-0212cb9c0146","67301d75-7420-44c3-add6-9cd7cecc32b3",167,1046]]}},"id":"e68164a4-c68b-4136-afc3-10102e6dc604","kind":null,"operation":"revise"}

@@ -1,9 +1,20 @@
 {
-  "format": 1,
-  "parent": "489bf1854d44a33ba2ef98074ef8db2457e03bde65f00712e66ebc8b01e311f0",
+  "format": 2,
+  "parent": "d0c7a3d39ef87186ad1b57eb56b7ad5ba8fb3f047d85ada4613be5b709a2990a",
   "expected_head": 40,
   "actor": "ChatGPT",
   "reason": "Create derived style guide inspired by Nucleation; file magic-number guideline for owner review",
+  "transaction_id": "ab33fce6-543c-5dc1-b8ed-8dd497989eab",
+  "parent_id": "fd6a7bc9-59b9-5b4a-9938-a3cd812bf387",
+  "recorded_at": null,
+  "legacy": {
+    "digest": "7040ec2260ed8d6ce32c8322fc21c8d3610bfe28ecf2d57b9265fd08f0c96c1d",
+    "git": {
+      "commit": "4c892f0df0bab022aa500d1842bd3e4eeb910bb3",
+      "committed_at": "2026-12-11T06:51:01Z",
+      "path": "record/transactions/000041.json"
+    }
+  },
   "commands": [
     {"data":{"code":"style-guide","ontology":{"many":false,"target_kind":null,"value_type":"boolean","vocabulary":null},"properties":{},"relation":null,"standing":null,"successors":[],"type_id":null,"withdrawn":false},"id":"548d7cca-31de-4fe2-a9a9-a1892e16dc7b","kind":"field","operation":"create"},
     {"data":{"ontology":{"closed":true,"fields":["548d7cca-31de-4fe2-a9a9-a1892e16dc7b","dca5e000-0000-4000-8000-000000000007"],"require_standing":true,"required":[],"standing_vocabulary":"dca5e000-0000-4000-8000-000000000006","transitions":null}},"id":"dca5e000-0000-4000-8000-00000000000b","kind":null,"operation":"revise"},

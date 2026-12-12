@@ -1,9 +1,20 @@
 {
-  "format": 1,
-  "parent": "f0ef7e7a10ca695b67662dd7710a916d1e76cd928f98f8d9a6122e80134139db",
+  "format": 2,
+  "parent": "af854f38569d5c73cc7a0d945482c40381c1938f7fdb73382055e4ae5266752f",
   "expected_head": 67,
   "actor": "ChatGPT",
   "reason": "Repair dictionary completeness caught by unchanged ontology publication test; describe all nine protocol pilot concepts",
+  "transaction_id": "58a9e95a-856d-55f1-81d6-2a0b403f8085",
+  "parent_id": "b03570a2-4f6e-5795-83d3-9bad126e5bab",
+  "recorded_at": null,
+  "legacy": {
+    "digest": "8fdadbebf13790a458d75c2b45d5edcb1ed83028848ab8bcdc84992d253906de",
+    "git": {
+      "commit": "3cf6947191273d14530f5bd820570b69ef1f610a",
+      "committed_at": "2026-12-11T19:27:18Z",
+      "path": "record/transactions/000068.json"
+    }
+  },
   "commands": [
     {"data":{"properties":{"2c58eb5f-d90c-4206-814e-d5aac828f399":"Versioned experimental design, including comparison conditions, measurement procedure and limitations."}},"id":"47fb8adb-85e8-40bb-b18b-23b5c4c5d8c4","kind":null,"operation":"revise"},
     {"data":{"properties":{"2c58eb5f-d90c-4206-814e-d5aac828f399":"An attributed execution with exact protocol revision and recorded execution provenance; distinct from interpretation."}},"id":"bddc52c7-d731-4082-bca9-fcf9ddd9c727","kind":null,"operation":"revise"},

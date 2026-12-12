@@ -1,9 +1,20 @@
 {
-  "format": 1,
-  "parent": "0854c91003976de94fcd73292aa83d3c382c3cb97dbc44093199f974892ab21e",
+  "format": 2,
+  "parent": "ed2a927854d1206d1cab6e471f530698df06edaffb00f7c4973be6daf4b8f796",
   "expected_head": 62,
   "actor": "ChatGPT",
   "reason": "Register balanced execution and scoped observation; no default adoption",
+  "transaction_id": "774746b1-4e3e-5971-b79b-f102c977ef76",
+  "parent_id": "88546a6a-d2f3-5938-afa9-e684d1be28f3",
+  "recorded_at": null,
+  "legacy": {
+    "digest": "6837a7ff97760f72d0722192ce3c47dde921e931aef02363ad17945176d912ff",
+    "git": {
+      "commit": "31b542c93e067ccc2125e6a6962ec6cf98b7767b",
+      "committed_at": "2026-12-11T17:53:38Z",
+      "path": "record/transactions/000063.json"
+    }
+  },
   "commands": [
     {"data":{"code":null,"properties":{},"relation":null,"standing":null,"successors":[],"text":{"authors":["ChatGPT"],"content":"\n## Synthetic dependency ablation execution 48832048734\n\nRetrospective provenance; raw individual reports in linked CI job; no independent-host generalization.\n","source":null},"type_id":null,"withdrawn":false},"id":"7c5ad998-55c6-4fd7-8865-6b32d61ab54a","kind":"fragment","operation":"create"},
     {"data":{"code":"EXP-002","properties":{"b101a6de-bd6e-4f63-8a4c-f07925d6e02a":{"code_ref":"fb901bad19aaee25e735f2664c75d1dad98bcde5","departures":[],"parameters":{"cells":6,"rounds":4,"traced_pairs_per_cell":1,"untraced_pairs_per_cell":6},"registration":"retrospective","source":"https://github.com/dmarx/luria-substrate/actions/runs/48832048734"},"c6df71e6-f1d8-4581-acb0-d01bd41a740f":["321960be-0a9a-4f8d-98c7-3dd276945955",2]},"relation":null,"standing":null,"successors":[],"text":{"pieces":[["3d8e0699-489f-442e-a171-e266c28bfc35","7c5ad998-55c6-4fd7-8865-6b32d61ab54a",0,160]]},"type_id":"bddc52c7-d731-4082-bca9-fcf9ddd9c727","withdrawn":false},"id":"45fb1ac6-c0e2-4fea-973a-30830685fda9","kind":"composition","operation":"create"},
