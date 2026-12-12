@@ -19,3 +19,10 @@ jobs:
           python -m unittest discover -s tests -p test_relational_queries.py -v
           python -m unittest discover -s tests -p test_review_queries.py -v
           python -m unittest discover -s tests -p test_query_expression.py -v
+      - name: Adopt and exercise real query on disposable journal
+        run: |
+          cp -a record/transactions /tmp/dynamic-commitments
+          python -m project.prepare_dynamic_commitments /tmp/dynamic-commitments
+          SUBSTRATE_QUERY_TEST_JOURNAL=/tmp/dynamic-commitments python -m unittest discover -s tests -p test_commitment_query.py -v
+          python -m luria_substrate.project_record --journal /tmp/dynamic-commitments check
+          python -m luria_substrate.project_record --journal /tmp/dynamic-commitments publish PUB-COMMITMENTS --stdout
