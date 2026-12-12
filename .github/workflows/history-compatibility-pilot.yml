@@ -27,8 +27,5 @@ jobs:
           python -m unittest discover -s tests -p 'test_migration.py' -v
           python -m unittest discover -s tests -p 'test_storage_probe.py' -v
           python -m luria_substrate.project_record check
-      - name: Verify installed successor and prepare native review
-        run: |
-          cp -a record/transactions /tmp/history-review
-          python -m project.verify_history_cutover /tmp/history-review
-          python -m luria_substrate.project_record --journal /tmp/history-review check
+      - name: Verify installed historical prefix
+        run: python -m project.verify_history_cutover record/transactions

@@ -1,0 +1,17 @@
+{
+  "format": 2,
+  "parent": "09a071e0064aef86bc588e7b4d0791da24d3f3cbf11cf90fdbd1ae9c85821b51",
+  "expected_head": 89,
+  "transaction_id": "adb7041f-3bf5-48f1-9977-9cd18918f756",
+  "parent_id": "c1bb3a1a-71e1-4337-a401-751f3fda635d",
+  "recorded_at": "2026-12-12T06:51:17.102612Z",
+  "legacy": null,
+  "actor": "ChatGPT",
+  "reason": "Register final successor equivalence evidence before adoption",
+  "commands": [
+    {"data":{"code":"SRC-HISTORY-CUTOVER-VERIFICATION","properties":{"dca5e000-0000-4000-8000-000000000008":"https://github.com/dmarx/luria-substrate/actions/runs/48943152337","dca5e000-0000-4000-8000-00000000000a":"Final historical successor journal equivalence run"},"relation":null,"standing":null,"successors":[],"type_id":"dca5e000-0000-4000-8000-000000000010","withdrawn":false},"id":"4748e579-d78a-4e6d-8174-65923fcaa604","kind":"entity","operation":"create"},
+    {"data":{"code":null,"properties":{},"relation":null,"standing":null,"successors":[],"text":{"authors":["ChatGPT"],"content":"\n## Successor journal equivalence at head 89\n\nThe corrected cutover run reconstructed all 89 transactions twice with identical outputs. The tested logical states agreed at every historical head in JSON, compact and interned storage. The first cutover run failed an extra byte-format assertion for legacy command JSON; eight entries required canonical reserialization, with exact decoded command equality and original bytes retained. The full original-to-successor digest crosswalk and attributed Git publication evidence are in reports/history-migration-manifest.json. Installed bytes were checked against every mapped digest and the archive. This observation records verified equivalence within the exercised checks, not exhaustive query equivalence or authorization to merge before full CI.\n","source":null},"type_id":null,"withdrawn":false},"id":"6eedf29f-fab7-44d0-86c9-a2548bda3f7c","kind":"fragment","operation":"create"},
+    {"data":{"code":"OBS-043","properties":{},"relation":null,"standing":"dca5e000-0000-4000-8000-000000000001","successors":[],"text":{"pieces":[["8560c3b1-39e9-420c-b605-0080f925ed29","6eedf29f-fab7-44d0-86c9-a2548bda3f7c",0,793]]},"type_id":"dca5e000-0000-4000-8000-00000000000e","withdrawn":false},"id":"d58273ea-5d09-470d-9e11-0f61be0aee82","kind":"composition","operation":"create"},
+    {"data":{"code":null,"properties":{},"relation":["d58273ea-5d09-470d-9e11-0f61be0aee82","dca5e000-0000-4000-8000-000000000012","4748e579-d78a-4e6d-8174-65923fcaa604"],"standing":null,"successors":[],"type_id":null,"withdrawn":false},"id":"1ab419c0-386f-44db-ba9b-4c0c4ff8ea19","kind":"relation","operation":"create"}
+  ]
+}
