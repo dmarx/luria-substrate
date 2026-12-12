@@ -37,7 +37,7 @@ successors = "templates/successors.html"
 [assets]
 "style.css" = "templates/style.css"
 "search.js" = "templates/search.js"
-"ci-latency.json" = "reports/ci-latency-pilot.json"
+"ci-latency.json" = "templates/ci-latency-pilot.json"
 
 [site]
 title = "Luria substrate"
