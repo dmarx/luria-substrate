@@ -1,0 +1,21 @@
+name: Native commitment subsumption
+on:
+  push:
+    branches: [chatgpt/commitment-subsumption]
+permissions:
+  contents: read
+jobs:
+  verify:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: Read context and verify candidate
+        run: |
+          python -m luria_substrate.project_record publish PUB-CONTRIBUTOR --stdout
+          cp -a record/transactions /tmp/commitment-subsumption
+          python -m project.reclassify_commitments /tmp/commitment-subsumption
+          python -m luria_substrate.project_record --journal /tmp/commitment-subsumption check
+          python -m luria_substrate.project_record --journal /tmp/commitment-subsumption publish PUB-GOALS-REQUIREMENTS --stdout
