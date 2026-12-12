@@ -34,7 +34,11 @@ with Journal("record/transactions") as j:
         print(code, r.query_result(r.resolve(code)))
 ```
 
-No assessment means not assessed, not unsatisfied. A current anchor and
+No assessment means not assessed, not unsatisfied. An inconclusive assessment
+records an evidence audit without establishing overall satisfaction or failure;
+partial means some fulfillment is demonstrated and a gap is known. These
+outcomes are authored judgments, not an automatically calculated score.
+A current anchor and
 current evidence pins do not prove satisfaction. A stale or blocked
 assessment is a review candidate; do not infer a fallback verdict from
 older or competing annotations. The three queries select live annotations;
