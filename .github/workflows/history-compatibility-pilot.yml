@@ -20,6 +20,12 @@ jobs:
           python -m luria_substrate.project_record publish PUB-CONTRIBUTOR --stdout
           python -m luria_substrate.project_record list
           python -m luria_substrate.project_record publish PUB-STYLE-GUIDE --stdout
+      - name: Prepare native handoff guideline
+        run: |
+          cp -a record/transactions /tmp/handoff-guideline
+          python -m project.prepare_handoff_guideline /tmp/handoff-guideline
+          python -m luria_substrate.project_record --journal /tmp/handoff-guideline check
+          python -m luria_substrate.project_record --journal /tmp/handoff-guideline publish PUB-STYLE-GUIDE --stdout
       - name: Scoped regression checks
         run: |
           python -m unittest discover -s tests -p 'test_journal*.py' -v
