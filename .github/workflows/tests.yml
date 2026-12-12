@@ -57,5 +57,7 @@ jobs:
       - uses: actions/setup-python@v5
         with:
           python-version: "3.12"
+      - name: Verify standalone discovery covers upstream test registry
+        run: python -m project.parity_scope audit
       - run: python -m luria_substrate.demo
       - run: python -m luria_substrate.project_record check
