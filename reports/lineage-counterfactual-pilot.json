@@ -1,0 +1,292 @@
+{
+  "run": 48950549035,
+  "job": 150556449673,
+  "code_ref": "d9d50371ccab41e249118b9112a782d10a74fd7e",
+  "report": {
+    "format": 1,
+    "experiment": "bounded-counterfactual-lineage",
+    "assumptions": [
+      "Only plain untyped entities and code revisions are interpreted.",
+      "The source intervention creates an entity; its dependent edit requires that entity.",
+      "The independent creation is retained only after earlier dispositions are recorded.",
+      "Outcomes are object existence and current code, not causal or predictive claims."
+    ],
+    "outcome_queries": [
+      "baseline",
+      "intervention",
+      "independent"
+    ],
+    "original": {
+      "head": 4,
+      "tip": "6cd4f76fc92c7cffdd45150f6a471490a024de167af9c2213d1bacbad771b0f4",
+      "outcome": {
+        "baseline": {
+          "exists": true,
+          "code": "BASELINE"
+        },
+        "intervention": {
+          "exists": true,
+          "code": "DEPENDENT-OUTCOME"
+        },
+        "independent": {
+          "exists": true,
+          "code": "INDEPENDENT"
+        }
+      },
+      "source_transactions": [
+        "6df11f6e-95fa-4c25-8918-3bb4b82b4725",
+        "df337ff2-c025-475c-8bd5-cc72023af8da",
+        "9d04c3d9-22f4-4410-9301-689e207ccef6",
+        "cc7e7540-2d8c-44ad-82df-2d2fd6ef19a1"
+      ]
+    },
+    "fork": {
+      "id": "6df11f6e-95fa-4c25-8918-3bb4b82b4725",
+      "digest": "3ab8554179537cf2f13ba7307e1df4d3a709fd00fb145773a4c84ba24af4702b"
+    },
+    "alternatives": {
+      "omission": {
+        "status": "accounted-with-reviewed-omissions",
+        "blocked_intermediate": {
+          "status": "blocked",
+          "source_id": "9d04c3d9-22f4-4410-9301-689e207ccef6",
+          "conflicts": [
+            "omitted-source-creation",
+            "missing-local-object"
+          ],
+          "reason": "explicit resolutions required for every conflict",
+          "partial_outcome": {
+            "baseline": {
+              "exists": true,
+              "code": "BASELINE"
+            },
+            "intervention": {
+              "exists": false,
+              "code": null
+            },
+            "independent": {
+              "exists": false,
+              "code": null
+            }
+          },
+          "complete_outcome": false
+        },
+        "outcome": {
+          "baseline": {
+            "exists": true,
+            "code": "BASELINE"
+          },
+          "intervention": {
+            "exists": false,
+            "code": null
+          },
+          "independent": {
+            "exists": true,
+            "code": "INDEPENDENT"
+          }
+        },
+        "tip": "f441070c7caf6a68c146d1b240b3db218b565f98729c4916b33e6cd7ee95f349",
+        "receipts": [
+          {
+            "source_id": "df337ff2-c025-475c-8bd5-cc72023af8da",
+            "source_digest": "68485e9017189092c631f310339cc397b9c5b06ba372eb772d938e3c8e35692c",
+            "destination_revision": 2,
+            "destination_id": "9238c991-9a21-4645-bbd4-0da07d352b2b",
+            "destination_digest": "3dbf3b882742b374a4b2a7c5435e84a592d58afaa7b9b31682300bcd2160827f",
+            "destination_recorded_at": "2026-12-12T08:08:09.863574Z",
+            "dispositions": [
+              {
+                "action": "omit",
+                "command": null,
+                "conflicts": [],
+                "id": "a8b7a6fc-f527-4915-871c-4b23db835dbc",
+                "reason": "counterfactual exclusion"
+              }
+            ]
+          },
+          {
+            "source_id": "9d04c3d9-22f4-4410-9301-689e207ccef6",
+            "source_digest": "702144fc1db63f98bfc9872593b241cd0d6055574a906ea6b20a8ba3356353a1",
+            "destination_revision": 3,
+            "destination_id": "1f19b2de-068b-41f2-98fd-7cc1e2198f50",
+            "destination_digest": "a76380b9a69a3e64c5e57fc01ab2397b6e2f78ae23ff1c49a8fed0dcf7855cec",
+            "destination_recorded_at": "2026-12-12T08:08:09.893382Z",
+            "dispositions": [
+              {
+                "action": "omit",
+                "command": null,
+                "conflicts": [
+                  "omitted-source-creation",
+                  "missing-local-object"
+                ],
+                "id": "a8b7a6fc-f527-4915-871c-4b23db835dbc",
+                "reason": "dependent on excluded creation; preserve in original"
+              }
+            ]
+          },
+          {
+            "source_id": "cc7e7540-2d8c-44ad-82df-2d2fd6ef19a1",
+            "source_digest": "6cd4f76fc92c7cffdd45150f6a471490a024de167af9c2213d1bacbad771b0f4",
+            "destination_revision": 4,
+            "destination_id": "60b46617-4b32-49d5-ba5f-75d5d2515d27",
+            "destination_digest": "f441070c7caf6a68c146d1b240b3db218b565f98729c4916b33e6cd7ee95f349",
+            "destination_recorded_at": "2026-12-12T08:08:09.911079Z",
+            "dispositions": [
+              {
+                "action": "apply",
+                "command": {
+                  "data": {
+                    "code": "INDEPENDENT",
+                    "properties": {},
+                    "relation": null,
+                    "standing": null,
+                    "successors": [],
+                    "type_id": null,
+                    "withdrawn": false
+                  },
+                  "id": "0c123c4e-d313-486b-9383-cbe87615ffb1",
+                  "kind": "entity",
+                  "operation": "create"
+                },
+                "conflicts": [],
+                "id": "0c123c4e-d313-486b-9383-cbe87615ffb1",
+                "reason": "Reviewed unchanged plain-entity command"
+              }
+            ]
+          }
+        ]
+      },
+      "substitution": {
+        "status": "accounted-with-reviewed-substitutions",
+        "blocked_intermediate": {
+          "status": "blocked",
+          "source_id": "9d04c3d9-22f4-4410-9301-689e207ccef6",
+          "conflicts": [
+            "changed-object"
+          ],
+          "reason": "explicit resolutions required for every conflict",
+          "partial_outcome": {
+            "baseline": {
+              "exists": true,
+              "code": "BASELINE"
+            },
+            "intervention": {
+              "exists": true,
+              "code": "ALTERNATIVE"
+            },
+            "independent": {
+              "exists": false,
+              "code": null
+            }
+          },
+          "complete_outcome": false
+        },
+        "outcome": {
+          "baseline": {
+            "exists": true,
+            "code": "BASELINE"
+          },
+          "intervention": {
+            "exists": true,
+            "code": "ALTERNATIVE-OUTCOME"
+          },
+          "independent": {
+            "exists": true,
+            "code": "INDEPENDENT"
+          }
+        },
+        "tip": "53202e04d368c0c78374982bcd2553bef1be80a563613f342a5a878d7d32c9b8",
+        "receipts": [
+          {
+            "source_id": "df337ff2-c025-475c-8bd5-cc72023af8da",
+            "source_digest": "68485e9017189092c631f310339cc397b9c5b06ba372eb772d938e3c8e35692c",
+            "destination_revision": 2,
+            "destination_id": "c9f64b12-5d05-444b-a7f9-e344654a8bd5",
+            "destination_digest": "3e6be3d08eb4861129b953bab1ba63ec769ffc6394b9eac4f990bb16804300cc",
+            "destination_recorded_at": "2026-12-12T08:08:09.962731Z",
+            "dispositions": [
+              {
+                "action": "replace",
+                "command": {
+                  "data": {
+                    "code": "ALTERNATIVE",
+                    "properties": {},
+                    "relation": null,
+                    "standing": null,
+                    "successors": [],
+                    "type_id": null,
+                    "withdrawn": false
+                  },
+                  "id": "a8b7a6fc-f527-4915-871c-4b23db835dbc",
+                  "kind": "entity",
+                  "operation": "create"
+                },
+                "conflicts": [],
+                "id": "a8b7a6fc-f527-4915-871c-4b23db835dbc",
+                "reason": "counterfactual substitute code"
+              }
+            ]
+          },
+          {
+            "source_id": "9d04c3d9-22f4-4410-9301-689e207ccef6",
+            "source_digest": "702144fc1db63f98bfc9872593b241cd0d6055574a906ea6b20a8ba3356353a1",
+            "destination_revision": 3,
+            "destination_id": "7ba73479-b383-4b73-af7c-3265b52a77f1",
+            "destination_digest": "7e65f5286d3eeef39a75db5e31d76be37d9caa234cb5192203b4c39b48e8e751",
+            "destination_recorded_at": "2026-12-12T08:08:09.994236Z",
+            "dispositions": [
+              {
+                "action": "replace",
+                "command": {
+                  "data": {
+                    "code": "ALTERNATIVE-OUTCOME"
+                  },
+                  "id": "a8b7a6fc-f527-4915-871c-4b23db835dbc",
+                  "kind": null,
+                  "operation": "revise"
+                },
+                "conflicts": [
+                  "changed-object"
+                ],
+                "id": "a8b7a6fc-f527-4915-871c-4b23db835dbc",
+                "reason": "explicitly adapt dependent edit to substitution"
+              }
+            ]
+          },
+          {
+            "source_id": "cc7e7540-2d8c-44ad-82df-2d2fd6ef19a1",
+            "source_digest": "6cd4f76fc92c7cffdd45150f6a471490a024de167af9c2213d1bacbad771b0f4",
+            "destination_revision": 4,
+            "destination_id": "a6cc0f02-78a2-47ee-b5f8-a9fec5645007",
+            "destination_digest": "53202e04d368c0c78374982bcd2553bef1be80a563613f342a5a878d7d32c9b8",
+            "destination_recorded_at": "2026-12-12T08:08:10.012572Z",
+            "dispositions": [
+              {
+                "action": "apply",
+                "command": {
+                  "data": {
+                    "code": "INDEPENDENT",
+                    "properties": {},
+                    "relation": null,
+                    "standing": null,
+                    "successors": [],
+                    "type_id": null,
+                    "withdrawn": false
+                  },
+                  "id": "0c123c4e-d313-486b-9383-cbe87615ffb1",
+                  "kind": "entity",
+                  "operation": "create"
+                },
+                "conflicts": [],
+                "id": "0c123c4e-d313-486b-9383-cbe87615ffb1",
+                "reason": "Reviewed unchanged plain-entity command"
+              }
+            ]
+          }
+        ]
+      }
+    },
+    "source_unchanged": true,
+    "causal_inference": false
+  }
+}

@@ -30,3 +30,8 @@ jobs:
         with:
           name: lineage-counterfactual-evidence
           path: /tmp/lineage-experiment
+      - name: Prepare bounded native adoption
+        run: |
+          cp -a record/transactions /tmp/lineage-adoption
+          python -m project.prepare_lineage_adoption /tmp/lineage-adoption
+          python -m luria_substrate.project_record --journal /tmp/lineage-adoption check

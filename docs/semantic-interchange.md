@@ -276,3 +276,35 @@ receipts must occur in increasing destination integration order. These checks
 reject malformed or internally inconsistent receipts; they do not authenticate
 a malicious author capable of constructing an entirely consistent alternate
 history. The pilot has not published a stable receipt interchange format.
+
+### Bounded adoption disposition
+
+The real divergent history was reconciled using the earlier manual pilot, not
+by the new restricted application API. PR #93 accounted for eight source
+transactions / 80 commands and retained four historical review captures
+without repinning. Its final non-journal audit is described above. PR #96
+superseded #71 by recovering all eight changed non-journal paths (seven exact
+blobs and one documentation adaptation), with independent review-query tests.
+#82 and #84 were merged before this pilot. No further replay of those already
+integrated contributions is required. See the source PRs and their review/CI
+records for the original evidence.
+
+The new synthetic pilot provides separately measured evidence of stable-ID
+forks, reviewed representation translation, sequential source-parent review,
+leases, explicit omissions, immutable receipts, and blocked versus accounted
+counterfactual outcomes. The receipt-hardening rerun 48950549035 passed five
+reconciliation, seven interchange and one counterfactual test plus the
+standalone experiment. Its outcome/receipt report is retained at
+`reports/lineage-counterfactual-pilot.json`; the associated Actions artifact
+contains the full three disposable journals (subject to retention). UUIDs and
+integration recording times are newly generated on each experiment, so the
+outcomes and invariants, not cross-run journal bytes, are the repeatability
+claim.
+
+Adopt only the bounded pilot API after final CI. General typed translation of
+relations, ontology, properties, captures, annotations, protocol pins and
+revision-bearing references, complete executable multi-step merge plans, and
+cross-representation receipt translation are follow-up work. No automatic
+last-writer-wins, universal semantic equivalence, or causal conclusions. The
+fork helper expects a private new destination; it does not promise atomic
+directory publication or concurrency with unrelated external writers.
