@@ -46,6 +46,8 @@ class RequirementTests(unittest.TestCase):
             assessment(t,"ASSESS-B",b,"demonstrated-satisfied",[[o,1]])
             t.commit(validate=validate_requirements)
             self.assertEqual(inspect(r,a)["latest"][0]["outcome"],"unsatisfied")
+            self.assertEqual(inspect(r,a)["satisfaction"],"unsatisfied")
+            self.assertEqual(inspect(r,b)["satisfaction"],"demonstrated-satisfied")
             self.assertEqual(inspect(r,b)["commitment"],"Proposed")
             self.assertEqual(inspect(r,b)["latest"][0]["freshness"],"current")
             t=tx()
@@ -56,6 +58,7 @@ class RequirementTests(unittest.TestCase):
             t.revise(o,code="OBS-A-REVISED")
             t.commit(validate=validate_requirements)
             self.assertEqual(inspect(r,b)["latest"][0]["freshness"],"stale")
+            self.assertEqual(inspect(r,b)["satisfaction"],"questionable")
             t=tx()
             t.revise(a,properties={s["criteria"]:["Changed criterion"]})
             t.commit(validate=validate_requirements)
@@ -126,6 +129,34 @@ class RequirementTests(unittest.TestCase):
                 self.assertEqual([x["id"] for x in report["latest"]], [later])
                 self.assertEqual(report["satisfaction"], "questionable")
                 self.assertEqual({x["id"] for x in report["assessments"]}, {first, later})
+                self.assertEqual(report["latest"][0]["freshness"], "withdrawn")
+                self.assertEqual(report["latest"][0]["actor"], "test")
+            # A replacement verdict is a new identity, not a rewrite.
+            replacement = assess("ASSESS-REPLACEMENT", "partially-satisfied", [[o, 1]])
+            self.assertEqual(inspect(r, req)["satisfaction"], "partially-satisfied")
+            head = r.head
+            t = tx()
+            t.revise(replacement, properties={s["payload"]: {
+                "requirement": [req, 1], "evidence": [[o, 1]],
+                "outcome": "demonstrated-satisfied", "rationale": "rewritten"}})
+            with self.assertRaisesRegex(JournalError, "provenance cannot be rewritten"):
+                t.commit(validate=validate_requirements)
+            self.assertEqual(r.head, head)
+            # Same-commit competing assessments are not ranked by UUID.
+            t = tx()
+            for code, verdict in (("ASSESS-TIE-A", "unsatisfied"),
+                                  ("ASSESS-TIE-B", "demonstrated-satisfied")):
+                evidence = [] if verdict == "unsatisfied" else [[o, 1]]
+                aid = entry(t, code, s["assess"], properties={s["payload"]: {
+                    "requirement": [req, 1], "evidence": evidence,
+                    "outcome": verdict, "rationale": "parallel assessment"}})
+                t.relate(aid, s["assesses"], req)
+                for eid, _ in evidence:
+                    t.relate(aid, s["evidence"], eid)
+            t.commit(validate=validate_requirements)
+            report = inspect(r, req)
+            self.assertEqual(len(report["latest"]), 2)
+            self.assertEqual(report["satisfaction"], "questionable")
 
 
 if __name__=="__main__":

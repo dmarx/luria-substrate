@@ -20,5 +20,10 @@ jobs:
           python -m luria_substrate.project_record publish PUB-STYLE-GUIDE --stdout
           python -m luria_substrate.project_record requirement REQ-001
           python -m luria_substrate.project_record requirement REQ-002
-      - name: Characterize assessment lifecycle
+      - name: Verify assessment lifecycle
         run: python -m unittest discover -s tests -p 'test_requirements.py' -v
+      - name: Validate native record and current inquiry
+        run: |
+          python -m luria_substrate.project_record check
+          python -m luria_substrate.project_record requirement REQ-001
+          python -m luria_substrate.project_record requirement REQ-002

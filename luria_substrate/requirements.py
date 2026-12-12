@@ -3,6 +3,8 @@
 Native identities, standing and revision history remain authoritative.
 Read-time assessment inquiry is intentionally separate from the kernel.
 """
+import json
+
 from .journal import JournalError
 from .native import InvalidMutation
 
@@ -67,29 +69,46 @@ def _pin(r, pin, typ, before):
     return v
 
 
+def _assessment_ids(r):
+    """Include withdrawn and reclassified assessments, unlike live membership.
+
+    This bounded read-time inquiry scans immutable revision rows; no new
+    maintained index or physical schema is introduced.
+    """
+    typ = r.resolve(ASSESS)
+    if typ is None:
+        return set()
+    return {oid for oid, _, _, raw in r.facts("revision")
+            if json.loads(raw).get("type_id") == typ}
+
+
 def _assessment(r, v):
-    p = v.data["properties"].get(r.resolve(PAYLOAD))
+    first = r.revision(v.id, 1)
+    if (first.kind != "composition" or first.data["type_id"] != r.resolve(ASSESS)
+            or v.data["type_id"] != first.data["type_id"]
+            or first.data["properties"] != v.data["properties"]
+            or first.data["text"] != v.data["text"]):
+        raise JournalError("assessment provenance cannot be rewritten; append another assessment")
+    p = first.data["properties"].get(r.resolve(PAYLOAD))
     if (type(p) is not dict or set(p) != {"requirement", "evidence", "outcome", "rationale"}
             or p["outcome"] not in OUTCOMES or type(p["rationale"]) is not str
             or not p["rationale"].strip() or type(p["evidence"]) is not list):
         raise JournalError("invalid satisfaction assessment")
-    req = _pin(r, p["requirement"], REQ, v.commit)
-    ev = [_pin(r, pin, "OBSERVATION", v.commit) for pin in p["evidence"]]
+    req = _pin(r, p["requirement"], REQ, first.commit)
+    ev = [_pin(r, pin, "OBSERVATION", first.commit) for pin in p["evidence"]]
     if len({x.id for x in ev}) != len(ev):
         raise JournalError("duplicate assessment evidence")
     if p["outcome"] != "unsatisfied" and not ev:
         raise JournalError("positive assessment requires evidence")
     if _targets(r, v.id, ASSESSES) != {req.id} or _targets(r, v.id, EVIDENCE) != {x.id for x in ev}:
         raise JournalError("assessment edges disagree with revision pins")
-    if r.revision(v.id, 1).data["properties"] != v.data["properties"]:
-        raise JournalError("assessment provenance cannot be rewritten; append another assessment")
     return p, req, ev
 
 
 def validate_requirements(r):
     if r.resolve(REQ) is None:
         return
-    for typ in (GOAL, REQ, ASSESS):
+    for typ in (GOAL, REQ):
         for oid in _members(r, typ):
             v = r.get(oid)
             if v.data["withdrawn"]:
@@ -103,8 +122,8 @@ def validate_requirements(r):
                     raise JournalError("requirement needs explicit acceptance criteria")
                 if not _targets(r, oid, MOTIVATES):
                     raise JournalError("requirement needs motivating goal")
-            if typ == ASSESS:
-                _assessment(r, v)
+    for oid in _assessment_ids(r):
+        _assessment(r, r.get(oid))
 
 
 def inspect(r, oid):
@@ -118,21 +137,34 @@ def inspect(r, oid):
         if v is None or v.data["type_id"] != r.resolve(REQ) or v.data["withdrawn"]:
             raise JournalError("expected live requirement")
         reports = []
-        for aid in sorted(_members(r, ASSESS)):
+        for aid in sorted(_assessment_ids(r)):
             a = r.get(aid)
-            if a.data["withdrawn"] or oid not in _targets(r, aid, ASSESSES):
-                continue
             p, req, ev = _assessment(r, a)
+            if req.id != oid:
+                continue
+            first = r.revision(aid, 1)
+            attribution = r.commit_info(first.commit)
             stale = any(r.get(x.id).number != x.number or r.get(x.id).data["withdrawn"]
                         for x in [req] + ev)
-            reports.append(dict(id=aid, code=a.data["code"], commit=a.commit,
-                                freshness="stale" if stale else "current", **p))
+            reports.append(dict(id=aid, code=a.data["code"], commit=first.commit,
+                                current_revision=a.number, last_changed=a.commit,
+                                actor=attribution.actor, reason=attribution.reason,
+                                recorded_at=attribution.recorded_at,
+                                withdrawn=a.data["withdrawn"],
+                                freshness="withdrawn" if a.data["withdrawn"] else
+                                    "stale" if stale else "current", **p))
         latest = max((x["commit"] for x in reports), default=None)
+        newest = [x for x in reports if x["commit"] == latest]
+        outcomes = {x["outcome"] for x in newest}
+        satisfaction = ("not-assessed" if not newest else
+                        "questionable" if len(outcomes) != 1 or
+                        any(x["freshness"] != "current" for x in newest) else
+                        newest[0]["outcome"])
         standing = v.data["standing"]
         return {"code":v.data["code"], "revision":v.number,
                 "commitment":r.get(standing).data["code"] if standing else None,
                 "criteria":v.data["properties"][r.resolve(CRITERIA)],
                 "goals":sorted(_targets(r, oid, MOTIVATES)),
                 "assessments":reports,
-                "latest":[x for x in reports if x["commit"] == latest],
-                "satisfaction":"not-assessed" if latest is None else "see-latest"}
+                "latest":newest,
+                "satisfaction":satisfaction}
