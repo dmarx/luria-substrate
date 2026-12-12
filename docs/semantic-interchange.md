@@ -196,3 +196,23 @@ case-specific application (project.reconcile_72) are not a general automatic
 merge engine. The whole-contribution audit remains a reviewed procedure,
 not yet a mechanically enforced completeness gate. The source and
 destination histories remain available independently.
+
+### Stable-identity fork and ancestry pilot
+
+`fork_history(source, destination, transaction_id=..., expected_digest=...)`
+creates a new journal from the exact reviewed prefix. The source ID selects
+an occurrence in that source lineage; the digest pins its representation.
+The empty prefix is selected with both values null. Existing destinations
+are refused. The prefix is replayed before publication; independent appends
+do not change the source. This is not a DAG-native commit operation.
+
+`inventory(local, source, reviewed_translations=...)` can recognize a shared
+prefix across reviewed representation translations. Each pair is ordered
+(local digest, source digest); it must be independently reviewed before use
+(for the project migration, consult the verified crosswalk). Equality of UUIDs
+alone is insufficient. Commands, actor, reason, original parent identity and
+native recording time must agree; a v1-to-v2 translation must name the exact
+original digest. Unreviewed translations and same-ID counterfeits fail closed.
+The inventory exposes both common representation digests and the common UUID,
+and each suffix entry's original time, identity and parent. This is a read-only
+first increment, not a general multi-transaction application mechanism.

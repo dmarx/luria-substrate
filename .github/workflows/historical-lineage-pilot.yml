@@ -1,0 +1,30 @@
+name: Historical lineage pilot
+on:
+  push:
+    branches: [chatgpt/journal-reconciliation-87]
+permissions:
+  contents: read
+jobs:
+  verify:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - name: Read native governing context
+        run: |
+          python -m luria_substrate.project_record publish PUB-CONTRIBUTOR --stdout
+          python -m luria_substrate.project_record list
+          python -m luria_substrate.project_record publish PUB-STYLE-GUIDE --stdout
+          python -m luria_substrate.project_record show ADR-HISTORY-V2
+      - name: Prepare native pilot protocol
+        run: |
+          cp -a record/transactions /tmp/lineage-protocol
+          python -m project.prepare_lineage_protocol /tmp/lineage-protocol
+          python -m luria_substrate.project_record --journal /tmp/lineage-protocol check
+      - name: Scoped development tests
+        run: |
+          python -m unittest discover -s tests -p 'test_reconciliation.py' -v
+          python -m unittest discover -s tests -p 'test_interchange.py' -v
