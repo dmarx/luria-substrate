@@ -9,7 +9,7 @@ import tempfile
 from uuid import NAMESPACE_URL, UUID, uuid5
 
 from .journal import (
-    Journal, JournalError, _decode_entry, _hash, _stage, _unique, entries, stage_entry,
+    Journal, JournalError, _decode_entry, _hash, _stage, _unique, entries, legacy_identity, stage_entry,
 )
 from .kernel import FORMATS, StaleHead
 from .native import InvalidMutation, canonical
@@ -67,13 +67,14 @@ def materialize_checkpoint(bundle, destination, *, storage="json", validate=None
         raise JournalError("invalid checkpoint head or entries")
     with tempfile.TemporaryDirectory(prefix="luria-checkpoint-") as tmp:
         path = Path(tmp)
-        parent = None
+        parent = parent_id = None
         for head, entry in enumerate(data):
             if type(entry) is not str:
                 raise JournalError("invalid checkpoint entry")
             raw = entry.encode("utf-8")
-            _decode_entry(raw, head, parent)
+            decoded = _decode_entry(raw, head, parent, parent_id)
             parent = _hash(raw)
+            parent_id = decoded.get("transaction_id", legacy_identity(parent))
             (path / f"{head + 1:06}.json").write_bytes(raw)
         if bundle["digest"] != parent:
             raise JournalError("invalid checkpoint tip digest")
@@ -133,7 +134,18 @@ def _source_entry(journal, bundle):
         raise JournalError("changeset does not share the destination's base")
     if type(bundle["entry"]) is not str:
         raise JournalError("invalid changeset transaction")
-    return _decode_entry(bundle["entry"].encode("utf-8"), head, bundle["base_digest"])
+    raw = bundle["entry"].encode("utf-8")
+    parent = journal._entries[head - 1] if head else None
+    data = _decode_entry(raw, head, bundle["base_digest"],
+                         parent.transaction_id if parent else None)
+    if parent and parent.data["format"] == 2 and data["format"] == 1:
+        raise JournalError("transaction format downgrade")
+    digest = _hash(raw)
+    identity = data.get("transaction_id", legacy_identity(digest))
+    for existing in journal._entries:
+        if existing.transaction_id == identity and existing.digest != digest:
+            raise JournalError("conflicting transaction identity")
+    return data
 
 
 def _receipt_id(digest):

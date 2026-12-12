@@ -10,6 +10,7 @@ from __future__ import annotations
 from dataclasses import dataclass
 import hashlib
 import json
+import re
 import os
 from pathlib import Path
 import sqlite3
@@ -46,8 +47,9 @@ def _uuid(value):
 
 def _utc(value):
     try:
-        return (type(value) is str and value.endswith("Z") and
-                datetime.fromisoformat(value[:-1] + "+00:00").utcoffset().total_seconds() == 0)
+        return (type(value) is str
+                and re.fullmatch(r"[0-9]{4}-[0-9]{2}-[0-9]{2}T[0-9]{2}:[0-9]{2}:[0-9]{2}(?:\.[0-9]{1,6})?Z", value) is not None
+                and datetime.fromisoformat(value[:-1] + "+00:00").utcoffset().total_seconds() == 0)
     except (ValueError, TypeError, AttributeError):
         return False
 
@@ -241,7 +243,7 @@ class Journal:
     def __exit__(self, *exc):
         self.close()
 
-    def append(self, tx):
+    def append(self, tx, *, recorded_at=None):
         """Commit a staged native transaction and publish one new journal file.
 
         A candidate is validated before publication. The path is reserved
@@ -257,10 +259,14 @@ class Journal:
             raise InvalidMutation("empty transaction")
         if [e.digest for e in entries(self.directory)] != [e.digest for e in self._entries]:
             raise StaleHead("journal changed; reopen and rebase")
+        if recorded_at is None:
+            recorded_at = datetime.now(timezone.utc).isoformat().replace("+00:00", "Z")
+        if not _utc(recorded_at):
+            raise JournalError("recorded_at must be a UTC timestamp with at most microsecond precision")
         data = {"format": 2, "parent": self.digest, "expected_head": tx.expected_head,
                 "transaction_id": str(uuid4()),
                 "parent_id": self._entries[-1].transaction_id if self._entries else None,
-                "recorded_at": datetime.now(timezone.utc).isoformat().replace("+00:00", "Z"),
+                "recorded_at": recorded_at,
                 "legacy": None,
                 "actor": tx.actor, "reason": tx.reason,
                 "commands": [{"id": oid, "operation": cmd.operation, "kind": cmd.kind,

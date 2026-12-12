@@ -56,3 +56,28 @@ class JournalIdentityTests(unittest.TestCase):
             last.path.write_bytes(_bytes(data))
             with self.assertRaisesRegex(JournalError,"parent identity"):
                 entries(target)
+
+    def test_explicit_time_not_used_for_order_and_invalid_time_not_published(self):
+        # #86: sequence and parent, not wall-clock order, govern replay.
+        with tempfile.TemporaryDirectory() as tmp:
+            path = Path(tmp)
+            times = ["2026-12-11T12:00:00Z", "2026-12-11T12:00:00Z",
+                     "2026-12-10T12:00:00.123456Z"]
+            with Journal(path) as j:
+                for bad in ("2026-12-11", "2026-12-11T12:00:00",
+                            "2026-12-11T12:00:00+00:00", "2026-12-11T12:00:00.1234567Z"):
+                    tx = j.record.transaction(actor="fixture", reason="invalid")
+                    tx.create()
+                    with self.assertRaisesRegex(JournalError, "recorded_at"):
+                        j.append(tx, recorded_at=bad)
+                    self.assertEqual(j.record.head, 0)
+                    self.assertFalse(entries(path))
+                for timestamp in times:
+                    tx = j.record.transaction(actor="fixture", reason="explicit time")
+                    tx.create()
+                    j.append(tx, recorded_at=timestamp)
+            before = [(e.digest, e.data["recorded_at"]) for e in entries(path)]
+            self.assertEqual([t for _, t in before], times)
+            with Journal(path) as j:
+                self.assertEqual(j.record.head, 3)
+            self.assertEqual([(e.digest, e.data["recorded_at"]) for e in entries(path)], before)
