@@ -30,3 +30,8 @@ jobs:
         with:
           name: lineage-counterfactual-evidence
           path: /tmp/lineage-experiment
+      - name: Prepare coordinated native evidence
+        run: |
+          cp -a record/transactions /tmp/lineage-evidence
+          python -m project.prepare_lineage_evidence /tmp/lineage-evidence
+          python -m luria_substrate.project_record --journal /tmp/lineage-evidence check
