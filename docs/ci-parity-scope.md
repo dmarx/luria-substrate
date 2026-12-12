@@ -36,3 +36,37 @@ causal estimate. A same-revision full-suite control and targeted result
 should be compared using test counts and separate execution/job/workflow
 times. This CI-only change does not append a competing native journal
 transaction while #87 is in progress.
+
+## Measured comparison and adoption disposition
+
+Both arms used commit `c91a3f87985f39f1c3e7b7c95448acaa23b58b92`, Python 3.12,
+and upstream Luria `6a9d836918445dae08bdeeaad90b2daa9b8c6bb8`.
+The targeted PR job also performed the real sample import and reopen, while
+the branch-only control measured the original full pytest invocation.
+
+| Arm | Workflow | Job | Test step | Passed | Skipped |
+| --- | ---: | ---: | ---: | ---: | ---: |
+| Full control | 374 s | 371 s | 354 s | 175 | 3 |
+| Targeted | 34 s | 31 s | 10 s | 24 | 0 |
+
+- [Full control run 48948861877](https://github.com/dmarx/luria-substrate/actions/runs/48948861877), job 150551046887, JUnit artifact 16606077093; pytest reported 353.62 s.
+- [Targeted run 48948877920](https://github.com/dmarx/luria-substrate/actions/runs/48948877920), job 150551097640, sample and JUnit artifact 16606041122; pytest reported 9.16 s. Real upstream sample import and reopen both passed.
+- [Prototype run 48948877924](https://github.com/dmarx/luria-substrate/actions/runs/48948877924): standalone discovery found 178 tests, including 22 upstream-dependent unittest skips, all in the five registered modules. Full sharded matrix passed in 181 s elapsed. Human and columnar publication also passed.
+
+The measured test-step reduction is 97.2% and job-time reduction 91.6%
+relative to the same-commit control. Relative to the previous full parity
+workflow (268 s), targeted parity elapsed time decreased 87.3% in these
+observations. The ordinary PR critical path shifted to the prototype matrix
+(181 s). These are one run per arm on separate hosted runners with different
+orchestration and contention, not a statistical performance estimate.
+Counts and module registry were verified from logs; no independent exact
+JUnit case-by-case comparison was performed. The artifact IDs retain the
+original reports subject to Actions artifact retention.
+
+Adopt the bounded scope on PR/main after final CI. Keep the complete
+nightly/manual run to catch integration-environment interactions beyond
+the explicit skip convention. Remove the branch-only measurement workflow
+so it cannot become a permanent duplicate. Native evidence should be
+registered with the next coordinated journal update; no competing native
+head is authored here. The branch-protection API was unavailable to the
+integration; existing parity job name is retained.
