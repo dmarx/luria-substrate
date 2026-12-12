@@ -5,3 +5,45 @@ The current document is native **DOC-REQUIREMENTS**. [Browse the documentation](
     python -m luria_substrate.project_record document DOC-REQUIREMENTS
 
 The [historical version](https://github.com/dmarx/luria-substrate/blob/bcaac636f4286db4492f571d9ac8d6dc770353db/docs/requirements.md) remains available in Git. See [documentation and publication](documentation-publication.md).
+
+## Addressable goals and requirements
+
+The existing goal and requirement compositions are project-local native
+knowledge, not library concepts. Discover their authored material with
+`python -m luria_substrate.project_record publish PUB-GOALS-REQUIREMENTS --stdout`.
+Use ordinary `Journal` / `RealizationRecord` APIs to inspect standing,
+acceptance-criteria properties, origin and motivated-by-goal edges. The
+special-purpose requirement command has been retired; no independent
+computed satisfaction status is stored on the requirement.
+
+An assessment is an authored native annotation of type
+`REQUIREMENT-ASSESSMENT`, on layer `requirement-assessment-layer`, anchored to
+an exact requirement revision. Use `assessment-outcome` with one term from
+`assessment-outcomes`, a rationale and explicit `reasons` revision pins in
+the annotation value, and matching `assessment-evidence` edges. Add an
+`assesses-requirement` edge for identity-level discovery. These are authoring
+conventions; the existing generic review query detects pin/edge mismatch and
+stale anchors, but does not verify that a claim is true or that the anchor
+and discovery edge identify the same requirement.
+
+```python
+from luria_substrate.journal import Journal
+with Journal("record/transactions") as j:
+    r = j.record
+    for code in ("ASSESSMENTS-ALL", "ASSESSMENTS-FRESH", "ASSESSMENTS-REVIEW"):
+        print(code, r.query_result(r.resolve(code)))
+```
+
+No assessment means not assessed, not unsatisfied. A current anchor and
+current evidence pins do not prove satisfaction. A stale or blocked
+assessment is a review candidate; do not infer a fallback verdict from
+older or competing annotations. The three queries select live annotations;
+withdrawn assessments and earlier revisions remain in native history.
+When withdrawing an assessment, explicitly withdraw its live relation
+assertions in the same transaction. Native withdrawal does not cascade;
+leaving those assertions live produces ontology findings for retired sources.
+No new requirement-specific runtime enforcement, latest-result reducer,
+or automatic promotion. Native field contracts enforce list-of-string
+criteria and outcome vocabulary; nonempty criteria and semantic adequacy
+remain authoring review concerns. Existing DOC-REQUIREMENTS remains a
+separate reviewed document.
