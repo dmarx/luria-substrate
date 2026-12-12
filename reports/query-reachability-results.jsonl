@@ -1,0 +1,167 @@
+{"evaluated_per_engine": {"cycle": [0, 1, 1, 1], "diamond": [1, 1, 0, 0], "disconnected": [0, 0, 0, 0], "duplicate support": [0, 0, 0, 0], "empty": [1, 1, 1, 1], "empty again": [1, 1, 0, 0], "empty subtype": [1, 1, 0, 0], "first member": [1, 1, 0, 0], "last support": [1, 1, 0, 1], "nested edge": [0, 1, 0, 0], "non-type": [0, 0, 1, 1], "one support remains": [0, 0, 0, 0], "restore member": [1, 1, 0, 0], "restore predicate": [1, 1, 1, 1], "restore root": [1, 1, 1, 1], "restored": [1, 1, 0, 0], "retired": [1, 1, 0, 0], "unreachable member": [0, 0, 0, 0], "withdraw predicate": [1, 1, 1, 1], "withdraw root": [1, 1, 1, 1]}, "modes": [["incoming", false], ["incoming", true], ["outgoing", false], ["outgoing", true]], "rollback_and_reopen": "passed", "storage": "json"}
+{"evaluated_per_engine": {"cycle": [0, 1, 1, 1], "diamond": [1, 1, 0, 0], "disconnected": [0, 0, 0, 0], "duplicate support": [0, 0, 0, 0], "empty": [1, 1, 1, 1], "empty again": [1, 1, 0, 0], "empty subtype": [1, 1, 0, 0], "first member": [1, 1, 0, 0], "last support": [1, 1, 0, 1], "nested edge": [0, 1, 0, 0], "non-type": [0, 0, 1, 1], "one support remains": [0, 0, 0, 0], "restore member": [1, 1, 0, 0], "restore predicate": [1, 1, 1, 1], "restore root": [1, 1, 1, 1], "restored": [1, 1, 0, 0], "retired": [1, 1, 0, 0], "unreachable member": [0, 0, 0, 0], "withdraw predicate": [1, 1, 1, 1], "withdraw root": [1, 1, 1, 1]}, "modes": [["incoming", false], ["incoming", true], ["outgoing", false], ["outgoing", true]], "rollback_and_reopen": "passed", "storage": "compact"}
+{"evaluated_per_engine": {"cycle": [0, 1, 1, 1], "diamond": [1, 1, 0, 0], "disconnected": [0, 0, 0, 0], "duplicate support": [0, 0, 0, 0], "empty": [1, 1, 1, 1], "empty again": [1, 1, 0, 0], "empty subtype": [1, 1, 0, 0], "first member": [1, 1, 0, 0], "last support": [1, 1, 0, 1], "nested edge": [0, 1, 0, 0], "non-type": [0, 0, 1, 1], "one support remains": [0, 0, 0, 0], "restore member": [1, 1, 0, 0], "restore predicate": [1, 1, 1, 1], "restore root": [1, 1, 1, 1], "restored": [1, 1, 0, 0], "retired": [1, 1, 0, 0], "unreachable member": [0, 0, 0, 0], "withdraw predicate": [1, 1, 1, 1], "withdraw root": [1, 1, 1, 1]}, "modes": [["incoming", false], ["incoming", true], ["outgoing", false], ["outgoing", true]], "rollback_and_reopen": "passed", "storage": "interned"}
+{"head": 107, "journal": "25194b0666dc06361716fdbdd4b922fc7965fb5edecf13880ab2aa8523b4b711", "member_digest": "cb44c94e3f8b8910272bed35f5b3b9d9d8c6456d8858dffc23c35706a13eb3ff", "members": 32}
+{"clingo": "5.8.0", "files": {"query_reachability.py": "890ed081e324d575cece87fc0fd81fa193ab091afe7c51ff0e0f3393143d8bd5", "reachability_pilot.py": "45e9722c5a1743ccd921a88a5e6886423911b6107a795e1fd227da65bf51e4ea"}, "platform": "Linux-6.18.64-x86_64-with-glibc2.41", "python": "3.12.14", "rounds": 4, "sqlite": "3.53.1"}
+{"engine": "worklist", "keys": 9, "shape": "chain", "size": 2}
+{"engine": "cte", "keys": 9, "shape": "chain", "size": 2}
+{"engine": "clingo_ground", "keys": 9, "shape": "chain", "size": 2}
+{"engine": "worklist", "keys": 9, "shape": "star", "size": 2}
+{"engine": "cte", "keys": 9, "shape": "star", "size": 2}
+{"engine": "clingo_ground", "keys": 9, "shape": "star", "size": 2}
+{"engine": "worklist", "keys": 99, "shape": "chain", "size": 32}
+{"engine": "cte", "keys": 99, "shape": "chain", "size": 32}
+{"engine": "clingo_ground", "keys": 99, "shape": "chain", "size": 32}
+{"engine": "worklist", "keys": 99, "shape": "star", "size": 32}
+{"engine": "cte", "keys": 99, "shape": "star", "size": 32}
+{"engine": "clingo_ground", "keys": 99, "shape": "star", "size": 32}
+{"engine": "worklist", "keys": 771, "shape": "chain", "size": 256}
+{"engine": "cte", "keys": 771, "shape": "chain", "size": 256}
+{"engine": "clingo_ground", "keys": 771, "shape": "chain", "size": 256}
+{"engine": "worklist", "keys": 771, "shape": "star", "size": 256}
+{"engine": "cte", "keys": 771, "shape": "star", "size": 256}
+{"engine": "clingo_ground", "keys": 771, "shape": "star", "size": 256}
+{"block": 0, "ns": {"clingo_ground": 640790, "cte": 218240, "worklist": 97189}, "order": ["worklist", "cte", "clingo_ground"], "shape": "chain", "size": 2}
+{"block": 0, "ns": {"clingo_ground": 489283, "cte": 208769, "worklist": 85531}, "order": ["worklist", "cte", "clingo_ground"], "shape": "star", "size": 2}
+{"block": 0, "ns": {"clingo_ground": 1803348, "cte": 1010629, "worklist": 835964}, "order": ["worklist", "cte", "clingo_ground"], "shape": "chain", "size": 32}
+{"block": 0, "ns": {"clingo_ground": 1548548, "cte": 977846, "worklist": 797301}, "order": ["worklist", "cte", "clingo_ground"], "shape": "star", "size": 32}
+{"block": 0, "ns": {"clingo_ground": 14357228, "cte": 14817395, "worklist": 6281983}, "order": ["worklist", "cte", "clingo_ground"], "shape": "chain", "size": 256}
+{"block": 0, "ns": {"clingo_ground": 12262045, "cte": 15991349, "worklist": 11411964}, "order": ["worklist", "cte", "clingo_ground"], "shape": "star", "size": 256}
+{"block": 0, "ns": {"clingo_ground": 504514, "cte": 224910, "worklist": 107945}, "order": ["worklist", "clingo_ground", "cte"], "shape": "chain", "size": 2}
+{"block": 0, "ns": {"clingo_ground": 473538, "cte": 209425, "worklist": 239494}, "order": ["worklist", "clingo_ground", "cte"], "shape": "star", "size": 2}
+{"block": 0, "ns": {"clingo_ground": 1867517, "cte": 1424463, "worklist": 1084654}, "order": ["worklist", "clingo_ground", "cte"], "shape": "chain", "size": 32}
+{"block": 0, "ns": {"clingo_ground": 2147344, "cte": 1142381, "worklist": 1172600}, "order": ["worklist", "clingo_ground", "cte"], "shape": "star", "size": 32}
+{"block": 0, "ns": {"clingo_ground": 11060944, "cte": 8028464, "worklist": 6823693}, "order": ["worklist", "clingo_ground", "cte"], "shape": "chain", "size": 256}
+{"block": 0, "ns": {"clingo_ground": 10576308, "cte": 6839679, "worklist": 6471416}, "order": ["worklist", "clingo_ground", "cte"], "shape": "star", "size": 256}
+{"block": 0, "ns": {"clingo_ground": 431998, "cte": 290994, "worklist": 73124}, "order": ["cte", "worklist", "clingo_ground"], "shape": "chain", "size": 2}
+{"block": 0, "ns": {"clingo_ground": 410212, "cte": 202511, "worklist": 76858}, "order": ["cte", "worklist", "clingo_ground"], "shape": "star", "size": 2}
+{"block": 0, "ns": {"clingo_ground": 1638196, "cte": 1028587, "worklist": 734645}, "order": ["cte", "worklist", "clingo_ground"], "shape": "chain", "size": 32}
+{"block": 0, "ns": {"clingo_ground": 1568696, "cte": 956016, "worklist": 718173}, "order": ["cte", "worklist", "clingo_ground"], "shape": "star", "size": 32}
+{"block": 0, "ns": {"clingo_ground": 10866327, "cte": 7784751, "worklist": 6800395}, "order": ["cte", "worklist", "clingo_ground"], "shape": "chain", "size": 256}
+{"block": 0, "ns": {"clingo_ground": 9749231, "cte": 7789420, "worklist": 6694391}, "order": ["cte", "worklist", "clingo_ground"], "shape": "star", "size": 256}
+{"block": 0, "ns": {"clingo_ground": 489495, "cte": 249705, "worklist": 74523}, "order": ["cte", "clingo_ground", "worklist"], "shape": "chain", "size": 2}
+{"block": 0, "ns": {"clingo_ground": 412942, "cte": 203794, "worklist": 81729}, "order": ["cte", "clingo_ground", "worklist"], "shape": "star", "size": 2}
+{"block": 0, "ns": {"clingo_ground": 1703457, "cte": 1114065, "worklist": 810816}, "order": ["cte", "clingo_ground", "worklist"], "shape": "chain", "size": 32}
+{"block": 0, "ns": {"clingo_ground": 1814777, "cte": 1050478, "worklist": 1016109}, "order": ["cte", "clingo_ground", "worklist"], "shape": "star", "size": 32}
+{"block": 0, "ns": {"clingo_ground": 11103776, "cte": 7541383, "worklist": 7410236}, "order": ["cte", "clingo_ground", "worklist"], "shape": "chain", "size": 256}
+{"block": 0, "ns": {"clingo_ground": 10211490, "cte": 7236333, "worklist": 10966012}, "order": ["cte", "clingo_ground", "worklist"], "shape": "star", "size": 256}
+{"block": 0, "ns": {"clingo_ground": 499775, "cte": 1540686, "worklist": 82394}, "order": ["clingo_ground", "worklist", "cte"], "shape": "chain", "size": 2}
+{"block": 0, "ns": {"clingo_ground": 454263, "cte": 209373, "worklist": 145649}, "order": ["clingo_ground", "worklist", "cte"], "shape": "star", "size": 2}
+{"block": 0, "ns": {"clingo_ground": 3792526, "cte": 1179657, "worklist": 931316}, "order": ["clingo_ground", "worklist", "cte"], "shape": "chain", "size": 32}
+{"block": 0, "ns": {"clingo_ground": 2260927, "cte": 1079373, "worklist": 2242838}, "order": ["clingo_ground", "worklist", "cte"], "shape": "star", "size": 32}
+{"block": 0, "ns": {"clingo_ground": 19400331, "cte": 7564711, "worklist": 10884481}, "order": ["clingo_ground", "worklist", "cte"], "shape": "chain", "size": 256}
+{"block": 0, "ns": {"clingo_ground": 10385542, "cte": 6779780, "worklist": 5706373}, "order": ["clingo_ground", "worklist", "cte"], "shape": "star", "size": 256}
+{"block": 0, "ns": {"clingo_ground": 482804, "cte": 206455, "worklist": 69388}, "order": ["clingo_ground", "cte", "worklist"], "shape": "chain", "size": 2}
+{"block": 0, "ns": {"clingo_ground": 423501, "cte": 190087, "worklist": 69779}, "order": ["clingo_ground", "cte", "worklist"], "shape": "star", "size": 2}
+{"block": 0, "ns": {"clingo_ground": 3655183, "cte": 926381, "worklist": 713243}, "order": ["clingo_ground", "cte", "worklist"], "shape": "chain", "size": 32}
+{"block": 0, "ns": {"clingo_ground": 3762752, "cte": 948457, "worklist": 861566}, "order": ["clingo_ground", "cte", "worklist"], "shape": "star", "size": 32}
+{"block": 0, "ns": {"clingo_ground": 16296424, "cte": 9254402, "worklist": 10118012}, "order": ["clingo_ground", "cte", "worklist"], "shape": "chain", "size": 256}
+{"block": 0, "ns": {"clingo_ground": 18565635, "cte": 8844709, "worklist": 8246060}, "order": ["clingo_ground", "cte", "worklist"], "shape": "star", "size": 256}
+{"block": 1, "ns": {"clingo_ground": 473837, "cte": 232730, "worklist": 102590}, "order": ["worklist", "cte", "clingo_ground"], "shape": "chain", "size": 2}
+{"block": 1, "ns": {"clingo_ground": 421699, "cte": 218153, "worklist": 81465}, "order": ["worklist", "cte", "clingo_ground"], "shape": "star", "size": 2}
+{"block": 1, "ns": {"clingo_ground": 2925446, "cte": 2330785, "worklist": 833409}, "order": ["worklist", "cte", "clingo_ground"], "shape": "chain", "size": 32}
+{"block": 1, "ns": {"clingo_ground": 1680719, "cte": 1029955, "worklist": 3020085}, "order": ["worklist", "cte", "clingo_ground"], "shape": "star", "size": 32}
+{"block": 1, "ns": {"clingo_ground": 9958763, "cte": 7246379, "worklist": 6221314}, "order": ["worklist", "cte", "clingo_ground"], "shape": "chain", "size": 256}
+{"block": 1, "ns": {"clingo_ground": 11768038, "cte": 7058864, "worklist": 7206409}, "order": ["worklist", "cte", "clingo_ground"], "shape": "star", "size": 256}
+{"block": 1, "ns": {"clingo_ground": 517412, "cte": 233408, "worklist": 152054}, "order": ["worklist", "clingo_ground", "cte"], "shape": "chain", "size": 2}
+{"block": 1, "ns": {"clingo_ground": 407180, "cte": 262424, "worklist": 84787}, "order": ["worklist", "clingo_ground", "cte"], "shape": "star", "size": 2}
+{"block": 1, "ns": {"clingo_ground": 1896613, "cte": 1027643, "worklist": 1274030}, "order": ["worklist", "clingo_ground", "cte"], "shape": "chain", "size": 32}
+{"block": 1, "ns": {"clingo_ground": 1783275, "cte": 1120161, "worklist": 963671}, "order": ["worklist", "clingo_ground", "cte"], "shape": "star", "size": 32}
+{"block": 1, "ns": {"clingo_ground": 10684257, "cte": 7526541, "worklist": 7548993}, "order": ["worklist", "clingo_ground", "cte"], "shape": "chain", "size": 256}
+{"block": 1, "ns": {"clingo_ground": 9758904, "cte": 7383549, "worklist": 6307607}, "order": ["worklist", "clingo_ground", "cte"], "shape": "star", "size": 256}
+{"block": 1, "ns": {"clingo_ground": 639025, "cte": 293137, "worklist": 81431}, "order": ["cte", "worklist", "clingo_ground"], "shape": "chain", "size": 2}
+{"block": 1, "ns": {"clingo_ground": 410169, "cte": 264069, "worklist": 88227}, "order": ["cte", "worklist", "clingo_ground"], "shape": "star", "size": 2}
+{"block": 1, "ns": {"clingo_ground": 1572342, "cte": 1032225, "worklist": 886288}, "order": ["cte", "worklist", "clingo_ground"], "shape": "chain", "size": 32}
+{"block": 1, "ns": {"clingo_ground": 1565205, "cte": 1025470, "worklist": 739051}, "order": ["cte", "worklist", "clingo_ground"], "shape": "star", "size": 32}
+{"block": 1, "ns": {"clingo_ground": 11426525, "cte": 7128309, "worklist": 7035194}, "order": ["cte", "worklist", "clingo_ground"], "shape": "chain", "size": 256}
+{"block": 1, "ns": {"clingo_ground": 12614278, "cte": 7703057, "worklist": 6382442}, "order": ["cte", "worklist", "clingo_ground"], "shape": "star", "size": 256}
+{"block": 1, "ns": {"clingo_ground": 431164, "cte": 262670, "worklist": 75074}, "order": ["cte", "clingo_ground", "worklist"], "shape": "chain", "size": 2}
+{"block": 1, "ns": {"clingo_ground": 523766, "cte": 248608, "worklist": 76169}, "order": ["cte", "clingo_ground", "worklist"], "shape": "star", "size": 2}
+{"block": 1, "ns": {"clingo_ground": 1571493, "cte": 2891840, "worklist": 760471}, "order": ["cte", "clingo_ground", "worklist"], "shape": "chain", "size": 32}
+{"block": 1, "ns": {"clingo_ground": 3590602, "cte": 915234, "worklist": 731148}, "order": ["cte", "clingo_ground", "worklist"], "shape": "star", "size": 32}
+{"block": 1, "ns": {"clingo_ground": 11368621, "cte": 9801555, "worklist": 9605653}, "order": ["cte", "clingo_ground", "worklist"], "shape": "chain", "size": 256}
+{"block": 1, "ns": {"clingo_ground": 10932812, "cte": 9608178, "worklist": 10832164}, "order": ["cte", "clingo_ground", "worklist"], "shape": "star", "size": 256}
+{"block": 1, "ns": {"clingo_ground": 930309, "cte": 278468, "worklist": 89773}, "order": ["clingo_ground", "worklist", "cte"], "shape": "chain", "size": 2}
+{"block": 1, "ns": {"clingo_ground": 451404, "cte": 203343, "worklist": 83312}, "order": ["clingo_ground", "worklist", "cte"], "shape": "star", "size": 2}
+{"block": 1, "ns": {"clingo_ground": 3885045, "cte": 1111365, "worklist": 1959091}, "order": ["clingo_ground", "worklist", "cte"], "shape": "chain", "size": 32}
+{"block": 1, "ns": {"clingo_ground": 1733547, "cte": 4071053, "worklist": 845618}, "order": ["clingo_ground", "worklist", "cte"], "shape": "star", "size": 32}
+{"block": 1, "ns": {"clingo_ground": 11244437, "cte": 10959074, "worklist": 11637468}, "order": ["clingo_ground", "worklist", "cte"], "shape": "chain", "size": 256}
+{"block": 1, "ns": {"clingo_ground": 10459715, "cte": 12305756, "worklist": 10729914}, "order": ["clingo_ground", "worklist", "cte"], "shape": "star", "size": 256}
+{"block": 1, "ns": {"clingo_ground": 844942, "cte": 424017, "worklist": 337796}, "order": ["clingo_ground", "cte", "worklist"], "shape": "chain", "size": 2}
+{"block": 1, "ns": {"clingo_ground": 3570357, "cte": 204559, "worklist": 69458}, "order": ["clingo_ground", "cte", "worklist"], "shape": "star", "size": 2}
+{"block": 1, "ns": {"clingo_ground": 1620559, "cte": 1171086, "worklist": 837325}, "order": ["clingo_ground", "cte", "worklist"], "shape": "chain", "size": 32}
+{"block": 1, "ns": {"clingo_ground": 1794648, "cte": 2262371, "worklist": 913284}, "order": ["clingo_ground", "cte", "worklist"], "shape": "star", "size": 32}
+{"block": 1, "ns": {"clingo_ground": 12134763, "cte": 10469238, "worklist": 9258751}, "order": ["clingo_ground", "cte", "worklist"], "shape": "chain", "size": 256}
+{"block": 1, "ns": {"clingo_ground": 11566843, "cte": 6731773, "worklist": 6098261}, "order": ["clingo_ground", "cte", "worklist"], "shape": "star", "size": 256}
+{"block": 2, "ns": {"clingo_ground": 537296, "cte": 281220, "worklist": 103974}, "order": ["worklist", "cte", "clingo_ground"], "shape": "chain", "size": 2}
+{"block": 2, "ns": {"clingo_ground": 386386, "cte": 210491, "worklist": 123116}, "order": ["worklist", "cte", "clingo_ground"], "shape": "star", "size": 2}
+{"block": 2, "ns": {"clingo_ground": 1446679, "cte": 949959, "worklist": 793422}, "order": ["worklist", "cte", "clingo_ground"], "shape": "chain", "size": 32}
+{"block": 2, "ns": {"clingo_ground": 1567843, "cte": 2742476, "worklist": 779775}, "order": ["worklist", "cte", "clingo_ground"], "shape": "star", "size": 32}
+{"block": 2, "ns": {"clingo_ground": 9862563, "cte": 6582837, "worklist": 6247883}, "order": ["worklist", "cte", "clingo_ground"], "shape": "chain", "size": 256}
+{"block": 2, "ns": {"clingo_ground": 10032122, "cte": 7407782, "worklist": 7097850}, "order": ["worklist", "cte", "clingo_ground"], "shape": "star", "size": 256}
+{"block": 2, "ns": {"clingo_ground": 462940, "cte": 205543, "worklist": 94875}, "order": ["worklist", "clingo_ground", "cte"], "shape": "chain", "size": 2}
+{"block": 2, "ns": {"clingo_ground": 443100, "cte": 206029, "worklist": 79691}, "order": ["worklist", "clingo_ground", "cte"], "shape": "star", "size": 2}
+{"block": 2, "ns": {"clingo_ground": 1687950, "cte": 949628, "worklist": 831456}, "order": ["worklist", "clingo_ground", "cte"], "shape": "chain", "size": 32}
+{"block": 2, "ns": {"clingo_ground": 1771756, "cte": 1128008, "worklist": 829555}, "order": ["worklist", "clingo_ground", "cte"], "shape": "star", "size": 32}
+{"block": 2, "ns": {"clingo_ground": 11102298, "cte": 7979356, "worklist": 6755798}, "order": ["worklist", "clingo_ground", "cte"], "shape": "chain", "size": 256}
+{"block": 2, "ns": {"clingo_ground": 9838909, "cte": 7006733, "worklist": 6957618}, "order": ["worklist", "clingo_ground", "cte"], "shape": "star", "size": 256}
+{"block": 2, "ns": {"clingo_ground": 555603, "cte": 248458, "worklist": 78838}, "order": ["cte", "worklist", "clingo_ground"], "shape": "chain", "size": 2}
+{"block": 2, "ns": {"clingo_ground": 464454, "cte": 215625, "worklist": 79595}, "order": ["cte", "worklist", "clingo_ground"], "shape": "star", "size": 2}
+{"block": 2, "ns": {"clingo_ground": 1715873, "cte": 1146802, "worklist": 794112}, "order": ["cte", "worklist", "clingo_ground"], "shape": "chain", "size": 32}
+{"block": 2, "ns": {"clingo_ground": 1481261, "cte": 1178830, "worklist": 766253}, "order": ["cte", "worklist", "clingo_ground"], "shape": "star", "size": 32}
+{"block": 2, "ns": {"clingo_ground": 10982888, "cte": 6941615, "worklist": 6690132}, "order": ["cte", "worklist", "clingo_ground"], "shape": "chain", "size": 256}
+{"block": 2, "ns": {"clingo_ground": 13035066, "cte": 12848587, "worklist": 7735054}, "order": ["cte", "worklist", "clingo_ground"], "shape": "star", "size": 256}
+{"block": 2, "ns": {"clingo_ground": 494380, "cte": 262791, "worklist": 83031}, "order": ["cte", "clingo_ground", "worklist"], "shape": "chain", "size": 2}
+{"block": 2, "ns": {"clingo_ground": 742437, "cte": 488378, "worklist": 85442}, "order": ["cte", "clingo_ground", "worklist"], "shape": "star", "size": 2}
+{"block": 2, "ns": {"clingo_ground": 1872628, "cte": 1173470, "worklist": 2193065}, "order": ["cte", "clingo_ground", "worklist"], "shape": "chain", "size": 32}
+{"block": 2, "ns": {"clingo_ground": 3429124, "cte": 1042956, "worklist": 797905}, "order": ["cte", "clingo_ground", "worklist"], "shape": "star", "size": 32}
+{"block": 2, "ns": {"clingo_ground": 13255139, "cte": 9606408, "worklist": 10673884}, "order": ["cte", "clingo_ground", "worklist"], "shape": "chain", "size": 256}
+{"block": 2, "ns": {"clingo_ground": 12123677, "cte": 9475176, "worklist": 6682391}, "order": ["cte", "clingo_ground", "worklist"], "shape": "star", "size": 256}
+{"block": 2, "ns": {"clingo_ground": 534159, "cte": 229312, "worklist": 83629}, "order": ["clingo_ground", "worklist", "cte"], "shape": "chain", "size": 2}
+{"block": 2, "ns": {"clingo_ground": 515175, "cte": 216106, "worklist": 84860}, "order": ["clingo_ground", "worklist", "cte"], "shape": "star", "size": 2}
+{"block": 2, "ns": {"clingo_ground": 4716158, "cte": 2531007, "worklist": 1031270}, "order": ["clingo_ground", "worklist", "cte"], "shape": "chain", "size": 32}
+{"block": 2, "ns": {"clingo_ground": 1778707, "cte": 2889623, "worklist": 791925}, "order": ["clingo_ground", "worklist", "cte"], "shape": "star", "size": 32}
+{"block": 2, "ns": {"clingo_ground": 16687237, "cte": 6535412, "worklist": 11841373}, "order": ["clingo_ground", "worklist", "cte"], "shape": "chain", "size": 256}
+{"block": 2, "ns": {"clingo_ground": 11580409, "cte": 8788982, "worklist": 10489033}, "order": ["clingo_ground", "worklist", "cte"], "shape": "star", "size": 256}
+{"block": 2, "ns": {"clingo_ground": 565626, "cte": 208460, "worklist": 73416}, "order": ["clingo_ground", "cte", "worklist"], "shape": "chain", "size": 2}
+{"block": 2, "ns": {"clingo_ground": 436302, "cte": 194437, "worklist": 71866}, "order": ["clingo_ground", "cte", "worklist"], "shape": "star", "size": 2}
+{"block": 2, "ns": {"clingo_ground": 1609074, "cte": 1032479, "worklist": 840501}, "order": ["clingo_ground", "cte", "worklist"], "shape": "chain", "size": 32}
+{"block": 2, "ns": {"clingo_ground": 3859290, "cte": 1322915, "worklist": 802494}, "order": ["clingo_ground", "cte", "worklist"], "shape": "star", "size": 32}
+{"block": 2, "ns": {"clingo_ground": 15185403, "cte": 16239631, "worklist": 10181005}, "order": ["clingo_ground", "cte", "worklist"], "shape": "chain", "size": 256}
+{"block": 2, "ns": {"clingo_ground": 11919316, "cte": 9364419, "worklist": 6779865}, "order": ["clingo_ground", "cte", "worklist"], "shape": "star", "size": 256}
+{"block": 3, "ns": {"clingo_ground": 614740, "cte": 240003, "worklist": 128702}, "order": ["worklist", "cte", "clingo_ground"], "shape": "chain", "size": 2}
+{"block": 3, "ns": {"clingo_ground": 413324, "cte": 217423, "worklist": 96536}, "order": ["worklist", "cte", "clingo_ground"], "shape": "star", "size": 2}
+{"block": 3, "ns": {"clingo_ground": 1618033, "cte": 1113281, "worklist": 866750}, "order": ["worklist", "cte", "clingo_ground"], "shape": "chain", "size": 32}
+{"block": 3, "ns": {"clingo_ground": 1570202, "cte": 1039677, "worklist": 836765}, "order": ["worklist", "cte", "clingo_ground"], "shape": "star", "size": 32}
+{"block": 3, "ns": {"clingo_ground": 11235685, "cte": 6807142, "worklist": 6302078}, "order": ["worklist", "cte", "clingo_ground"], "shape": "chain", "size": 256}
+{"block": 3, "ns": {"clingo_ground": 9787801, "cte": 7860306, "worklist": 7577765}, "order": ["worklist", "cte", "clingo_ground"], "shape": "star", "size": 256}
+{"block": 3, "ns": {"clingo_ground": 537402, "cte": 227273, "worklist": 99966}, "order": ["worklist", "clingo_ground", "cte"], "shape": "chain", "size": 2}
+{"block": 3, "ns": {"clingo_ground": 467073, "cte": 208907, "worklist": 84995}, "order": ["worklist", "clingo_ground", "cte"], "shape": "star", "size": 2}
+{"block": 3, "ns": {"clingo_ground": 1794620, "cte": 1421181, "worklist": 1014556}, "order": ["worklist", "clingo_ground", "cte"], "shape": "chain", "size": 32}
+{"block": 3, "ns": {"clingo_ground": 1639952, "cte": 953619, "worklist": 743366}, "order": ["worklist", "clingo_ground", "cte"], "shape": "star", "size": 32}
+{"block": 3, "ns": {"clingo_ground": 10891003, "cte": 8033612, "worklist": 7427777}, "order": ["worklist", "clingo_ground", "cte"], "shape": "chain", "size": 256}
+{"block": 3, "ns": {"clingo_ground": 8855956, "cte": 6501507, "worklist": 5694592}, "order": ["worklist", "clingo_ground", "cte"], "shape": "star", "size": 256}
+{"block": 3, "ns": {"clingo_ground": 479884, "cte": 347516, "worklist": 71531}, "order": ["cte", "worklist", "clingo_ground"], "shape": "chain", "size": 2}
+{"block": 3, "ns": {"clingo_ground": 371939, "cte": 264695, "worklist": 73431}, "order": ["cte", "worklist", "clingo_ground"], "shape": "star", "size": 2}
+{"block": 3, "ns": {"clingo_ground": 1565422, "cte": 1068304, "worklist": 847095}, "order": ["cte", "worklist", "clingo_ground"], "shape": "chain", "size": 32}
+{"block": 3, "ns": {"clingo_ground": 1746736, "cte": 1112804, "worklist": 811137}, "order": ["cte", "worklist", "clingo_ground"], "shape": "star", "size": 32}
+{"block": 3, "ns": {"clingo_ground": 11675147, "cte": 7363147, "worklist": 6957213}, "order": ["cte", "worklist", "clingo_ground"], "shape": "chain", "size": 256}
+{"block": 3, "ns": {"clingo_ground": 10590963, "cte": 7789539, "worklist": 6911857}, "order": ["cte", "worklist", "clingo_ground"], "shape": "star", "size": 256}
+{"block": 3, "ns": {"clingo_ground": 526174, "cte": 256153, "worklist": 562945}, "order": ["cte", "clingo_ground", "worklist"], "shape": "chain", "size": 2}
+{"block": 3, "ns": {"clingo_ground": 487713, "cte": 235678, "worklist": 82788}, "order": ["cte", "clingo_ground", "worklist"], "shape": "star", "size": 2}
+{"block": 3, "ns": {"clingo_ground": 2086015, "cte": 1328251, "worklist": 818830}, "order": ["cte", "clingo_ground", "worklist"], "shape": "chain", "size": 32}
+{"block": 3, "ns": {"clingo_ground": 1698650, "cte": 1066197, "worklist": 791576}, "order": ["cte", "clingo_ground", "worklist"], "shape": "star", "size": 32}
+{"block": 3, "ns": {"clingo_ground": 10499214, "cte": 7124220, "worklist": 6855969}, "order": ["cte", "clingo_ground", "worklist"], "shape": "chain", "size": 256}
+{"block": 3, "ns": {"clingo_ground": 14983268, "cte": 7425488, "worklist": 10503738}, "order": ["cte", "clingo_ground", "worklist"], "shape": "star", "size": 256}
+{"block": 3, "ns": {"clingo_ground": 600891, "cte": 201869, "worklist": 82528}, "order": ["clingo_ground", "worklist", "cte"], "shape": "chain", "size": 2}
+{"block": 3, "ns": {"clingo_ground": 604905, "cte": 193719, "worklist": 79926}, "order": ["clingo_ground", "worklist", "cte"], "shape": "star", "size": 2}
+{"block": 3, "ns": {"clingo_ground": 2324787, "cte": 1140207, "worklist": 869851}, "order": ["clingo_ground", "worklist", "cte"], "shape": "chain", "size": 32}
+{"block": 3, "ns": {"clingo_ground": 1619669, "cte": 984154, "worklist": 877568}, "order": ["clingo_ground", "worklist", "cte"], "shape": "star", "size": 32}
+{"block": 3, "ns": {"clingo_ground": 13852310, "cte": 10726478, "worklist": 9710768}, "order": ["clingo_ground", "worklist", "cte"], "shape": "chain", "size": 256}
+{"block": 3, "ns": {"clingo_ground": 17764864, "cte": 8710177, "worklist": 8918022}, "order": ["clingo_ground", "worklist", "cte"], "shape": "star", "size": 256}
+{"block": 3, "ns": {"clingo_ground": 512807, "cte": 292909, "worklist": 79599}, "order": ["clingo_ground", "cte", "worklist"], "shape": "chain", "size": 2}
+{"block": 3, "ns": {"clingo_ground": 2361240, "cte": 232824, "worklist": 81261}, "order": ["clingo_ground", "cte", "worklist"], "shape": "star", "size": 2}
+{"block": 3, "ns": {"clingo_ground": 1720872, "cte": 1180088, "worklist": 989597}, "order": ["clingo_ground", "cte", "worklist"], "shape": "chain", "size": 32}
+{"block": 3, "ns": {"clingo_ground": 2205764, "cte": 1034922, "worklist": 810992}, "order": ["clingo_ground", "cte", "worklist"], "shape": "star", "size": 32}
+{"block": 3, "ns": {"clingo_ground": 12710244, "cte": 8474406, "worklist": 5896451}, "order": ["clingo_ground", "cte", "worklist"], "shape": "chain", "size": 256}
+{"block": 3, "ns": {"clingo_ground": 9487856, "cte": 7808676, "worklist": 6075501}, "order": ["clingo_ground", "cte", "worklist"], "shape": "star", "size": 256}
