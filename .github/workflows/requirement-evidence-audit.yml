@@ -1,0 +1,50 @@
+name: Native requirement evidence audit
+on:
+  push:
+    branches: [chatgpt/requirement-evidence-audit]
+permissions:
+  contents: read
+jobs:
+  audit:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: Verify core dependency independence in a clean environment
+        run: |
+          python -m venv --without-pip "$RUNNER_TEMP/core"
+          "$RUNNER_TEMP/core/bin/python" - <<'PY'
+          import importlib.util
+          import tomllib
+          from pathlib import Path
+          from tempfile import TemporaryDirectory
+          from luria_substrate import RealizationRecord, Placement
+          from luria_substrate.journal import Journal
+          metadata=tomllib.loads(Path("pyproject.toml").read_text())
+          assert not metadata["project"].get("dependencies", [])
+          for name in ("luria","clingo","pyarrow","duckdb","pytest","pip"):
+              assert importlib.util.find_spec(name) is None, name
+          with Journal("record/transactions") as j:
+              assert j.record.head==102
+              assert j.digest=="671eabd86927c814458ef67209f9454ad3fc7d0bb58695befe230fe8b44d00b2"
+          with TemporaryDirectory() as tmp:
+              p=Path(tmp)/"core.db"
+              with RealizationRecord(p) as r:
+                  t=r.transaction(actor="core smoke",reason="representative authoring")
+                  f=t.fragment("core-only text")
+                  c=t.composition([Placement.slice(f,0,14)],code="CORE")
+                  t.commit()
+                  assert r.realize(c).text=="core-only text"
+              with RealizationRecord(p) as r:
+                  assert r.realize(c).text=="core-only text"
+          print("CORE_ONLY_VERIFIED")
+          PY
+      - name: Verify native dictionary and linked membership
+        run: python -m unittest discover -s tests -p test_ontology_publication.py -v
+      - name: Author assessed candidate on private journal
+        run: |
+          cp -a record/transactions /tmp/assessed
+          python -m project.assess_requirements /tmp/assessed
+          python -m luria_substrate.project_record --journal /tmp/assessed check
