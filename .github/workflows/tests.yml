@@ -1,18 +1,61 @@
 name: Prototype tests
-on: [push, pull_request]
+on:
+  pull_request:
+  push:
+    branches: [main]
+  workflow_dispatch:
 permissions:
   contents: read
+concurrency:
+  group: prototype-${{ github.event.pull_request.number || github.ref }}
+  cancel-in-progress: true
 jobs:
   test:
     runs-on: ubuntu-latest
     strategy:
+      fail-fast: false
       matrix:
         python: ["3.11", "3.12", "3.13"]
+        shard: [0, 1, 2, 3]
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-python@v5
         with:
           python-version: ${{ matrix.python }}
-      - run: python -m unittest discover -s tests -v
+      - run: python -m project.ci_shards --count 4 --index ${{ matrix.shard }} --weights project/ci_weights.json --manifest "${{ runner.temp }}/manifest.json"
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: coverage-${{ matrix.python }}-${{ matrix.shard }}
+          path: ${{ runner.temp }}/manifest.json
+  verify:
+    if: always()
+    needs: test
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          pattern: coverage-*
+          path: coverage
+      - run: |
+          python - <<'PY'
+          import json
+          from pathlib import Path
+          for version in ("3.11", "3.12", "3.13"):
+              plans = [json.loads((Path("coverage") / f"coverage-{version}-{i}" / "manifest.json").read_text()) for i in range(4)]
+              assert all(p == plans[0] for p in plans)
+              plan = plans[0]
+              flat = [x for shard in plan["shards"] for x in shard]
+              assert sorted(flat) == plan["all"] and len(set(flat)) == len(flat)
+              print(version, len(flat), "tests in disjoint shards")
+          PY
+      - run: test "${{ needs.test.result }}" = success
+  native:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
       - run: python -m luria_substrate.demo
       - run: python -m luria_substrate.project_record check

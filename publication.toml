@@ -37,6 +37,7 @@ successors = "templates/successors.html"
 [assets]
 "style.css" = "templates/style.css"
 "search.js" = "templates/search.js"
+"ci-latency.json" = "templates/ci-latency-pilot.json"
 
 [site]
 title = "Luria substrate"
@@ -67,6 +68,14 @@ label = "Changes"
 [[site.navigation]]
 output = "documentation.html"
 label = "Documentation"
+
+[[site.navigation]]
+output = "ontology-evolution.html"
+label = "Ontology evolution"
+
+[[site.navigation]]
+output = "ci-latency.html"
+label = "CI latency"
 
 [[site.pages]]
 publication = "PUB-STYLE-GUIDE"

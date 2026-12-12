@@ -1,5 +1,7 @@
 # Luria substrate
 
+**[Browse the published project record and documentation](https://dmarx.github.io/luria-substrate/)**
+
 Experimental embedded kernel for Luria's versioned, incrementally maintained
 knowledge model. Native authoring, attributed text, reflective ontology and
 incremental realization are implemented prototypes; full native corpus import

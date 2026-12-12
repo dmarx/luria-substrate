@@ -9,6 +9,7 @@ description = "Experimental incremental knowledge kernel"
 requires-python = ">=3.11"
 
 [project.optional-dependencies]
+test = ["pytest==8.3.5", "pytest-xdist==3.6.1"]
 columnar = ["pyarrow==19.0.1", "duckdb==1.2.2"]
 
 [tool.setuptools.packages.find]

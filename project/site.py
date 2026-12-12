@@ -332,6 +332,11 @@ def render_site(journal, txs, documents, text_files, configured_views, *, source
         add(binding["output"], binding["title"], binding["role"], text=prose(selection.text),
             references=references, explanation=explanation, markdown_href=binding["markdown"],
             title=binding["title"], code=selection.code)
+    from .ontology_lineage import render_lineage
+    pages["ontology-evolution.html"] = page("Ontology evolution", render_lineage(r, tx_link))
+    from .ci_latency import render_ci_latency
+    ci_data = json.loads(presentation.assets["ci-latency.json"])
+    pages["ci-latency.html"] = page("CI latency", render_ci_latency(ci_data))
     pages.update(text_files)
     for name, data in presentation.assets.items():
         if name in pages:
