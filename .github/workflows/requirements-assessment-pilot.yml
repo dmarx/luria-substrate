@@ -27,3 +27,8 @@ jobs:
           python -m luria_substrate.project_record check
           python -m luria_substrate.project_record requirement REQ-001
           python -m luria_substrate.project_record requirement REQ-002
+      - name: Prepare native requirement evidence on a copy
+        run: |
+          cp -a record/transactions /tmp/requirement-evidence
+          python -m project.prepare_requirement_evidence /tmp/requirement-evidence
+          python -m luria_substrate.project_record --journal /tmp/requirement-evidence check
