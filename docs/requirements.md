@@ -9,7 +9,7 @@ The [historical version](https://github.com/dmarx/luria-substrate/blob/bcaac636f
 ## Addressable goals and requirements
 
 The existing goal and requirement compositions are project-local native
-knowledge, not library concepts. Discover their authored material with
+knowledge, not library concepts. Discover their authored material, including general commitments, with
 `python -m luria_substrate.project_record publish PUB-GOALS-REQUIREMENTS --stdout`.
 Use ordinary `Journal` / `RealizationRecord` APIs to inspect standing,
 acceptance-criteria properties, origin and motivated-by-goal edges. The
@@ -47,3 +47,13 @@ or automatic promotion. Native field contracts enforce list-of-string
 criteria and outcome vocabulary; nonempty criteria and semantic adequacy
 remain authoring review concerns. Existing DOC-REQUIREMENTS remains a
 separate reviewed document.
+
+The recovery of historical handoff requirements in native transaction 101
+preserves the established contract versus proposed acceptance-gate distinction.
+The original handoff requirements and roadmap remain pinned source material,
+not a parallel policy store. Use the native publication above or the data
+dictionary member pages for GOAL, REQUIREMENT and COMMITMENT. Consult native
+standing, acceptance criteria and origins before planning work; absence of
+an assessment is not a judgment of satisfaction. The existing reviewed prose
+documents remain explanatory; no wholesale prose rewrite or task prioritization
+is implied by this recovery.
