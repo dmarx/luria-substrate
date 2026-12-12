@@ -95,41 +95,33 @@ or subset of kinds. Descriptions are informative, not executable constraints.
 
 ## Manual site previews
 
-The Human record publication workflow continues to deploy GitHub Pages only
-from main, on a push or a manual dispatch with empty preview_ref. Pull
-requests and ordinary branch dispatches build and upload a static site
-artifact but never deploy the production site. Every successful build
-includes a download link in its run summary; extract the artifact and run
-`python -m http.server 8000` in that directory to browse it locally.
+The existing GitHub Pages site is also the opt-in preview target. No
+external hosting or credentials are needed. To publish a PR revision:
 
-For an isolated online preview, use a dedicated Cloudflare Pages Direct
-Upload project (not a production project or custom domain). One-time setup:
+1. Open Actions > Human record publication > Run workflow.
+2. Select main in the workflow branch dropdown. Enter a same-repository
+   PR branch, tag or commit SHA in the preview_ref input.
+3. Run the workflow. The read-only build checks out the selected revision,
+   runs the ordinary publication tests and builds the site with its exact
+   source SHA in the footer and manifest. A separate GitHub Pages deployment
+   job publishes the artifact to the normal public site.
+4. Open the Pages URL in the deployment summary. The summary identifies
+   the exact source and warns when it is a preview.
+5. To restore main, dispatch again from main with preview_ref empty.
+   A subsequent successful main push deployment also restores main.
 
-1. Create a separate Direct Upload Pages project with production branch
-   `main`; do not attach the production domain.
-2. In GitHub Settings > Environments, create `record-preview`, allow only
-   the main deployment branch, and optionally require owner approval.
-3. Add environment variable `RECORD_PREVIEW_PROJECT` with the project
-   name, and environment secrets `CLOUDFLARE_ACCOUNT_ID` and
-   `CLOUDFLARE_API_TOKEN` (Pages Write for the chosen account, ideally a
-   dedicated preview account). Do not put credentials in the repository.
-   Preview URLs are public unless separately access-controlled; publish
-   only material intended for that audience.
-4. Open Actions > Human record publication > Run workflow. Select main
-   as the workflow branch, and enter a same-repository PR branch name or
-   exact commit in preview_ref. The read-only build checks out that source,
-   tests it, publishes the exact SHA in the site footer and uploads its
-   artifact. A separate deployment job downloads only the static artifact
-   and deploys to a unique preview branch on the isolated host. Open the
-   preview URL in the run summary or environment link.
+Manual preview deployment intentionally replaces the entire production
+site. It is public and not a new governing record or journal adoption.
+Ordinary pull_request runs and manual dispatches from non-main workflow
+branches never deploy; an explicit preview_ref on a non-main workflow
+branch is rejected. Keep the github-pages environment restricted to
+main: the workflow ref, not the checked-out artifact source, determines
+the deployment branch. The deploy job has no checkout of the selected
+branch, and all deployment jobs share the existing Pages concurrency
+group. Deployment order follows GitHub Actions scheduling, not a guarantee
+that main is always the latest deployment; explicitly restore main when
+finished previewing. Only preview trusted, public content.
 
-The preview job has no production Pages permission and runs no code from
-the selected checkout with hosting credentials. Its flat static allowlist
-excludes Cloudflare server-side worker/function and control files. It does
-not modify the artifact or journal. Missing configuration fails only the
-preview deployment job; the downloadable site is retained. Use the
-environment branch restriction to prevent modified branch workflows from
-accessing preview secrets. The GitHub Pages production workflow and
-environment remain independent. Preview retention is managed by the preview
-host; no promise of permanent URLs. No preview service is configured by
-this repository itself.
+Every successful build still uploads the complete static site and links
+to its artifact in the run summary. For a private local inspection,
+extract it and run `python -m http.server 8000` in that directory.
