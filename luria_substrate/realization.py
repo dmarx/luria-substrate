@@ -106,7 +106,7 @@ def _query(key, r):
             except InvalidMutation as exc:
                 raise BlockedView(f"binding {oid} incompatible with query {query}@{qrev}: {exc}") from exc
             result = {"query": query, "query_revision": qrev, "binding_revision": number,
-                      **(members if identity_result(spec) else {"members": members})}
+                      **(members if identity_result(spec) or spec["version"] == 5 else {"members": members})}
             return {(oid, "ok", canonical(result))}
         if set(params) != _parameters(spec):
             raise BlockedView(f"binding {oid} incompatible with query {query}@{qrev}")
@@ -255,7 +255,7 @@ def _domain(kind):
 OPERATORS = (
     Operator("query_result", "query_result", ("current_of", "ontology_live_of", "type_members",
              "identity_of", "standing_of", "property_of", "realization_code_of", "outgoing", "incoming", "revision_of"),
-             _query, _domain("query_binding"), version="4"),
+             _query, _domain("query_binding"), version="5"),
     Operator("view_result", "view_result", ("current_of", "revision_of", "identity_of",
              "query_result_of"), _view, _domain("view")),
     Operator("view_text", "view_text", ("view_result_of",), _view_text, _domain("view")),
