@@ -99,28 +99,33 @@ The existing GitHub Pages site is also the opt-in preview target. No
 external hosting or credentials are needed. To publish a PR revision:
 
 1. Open Actions > Human record publication > Run workflow.
-2. Select main in the workflow branch dropdown. Enter a same-repository
-   PR branch, tag or commit SHA in the preview_ref input.
-3. Run the workflow. The read-only build checks out the selected revision,
+2. Select the desired PR branch or tag in the workflow ref dropdown,
+   not main. The selected ref must contain this workflow revision.
+3. Run the workflow. The read-only build checks out the exact event SHA,
    runs the ordinary publication tests and builds the site with its exact
    source SHA in the footer and manifest. A separate GitHub Pages deployment
    job publishes the artifact to the normal public site.
 4. Open the Pages URL in the deployment summary. The summary identifies
-   the exact source and warns when it is a preview.
-5. To restore main, dispatch again from main with preview_ref empty.
-   A subsequent successful main push deployment also restores main.
+   the source ref and SHA and warns when it is a preview.
+5. To restore main, dispatch again with main selected. A subsequent
+   successful main push deployment also restores main.
 
-Manual preview deployment intentionally replaces the entire production
-site. It is public and not a new governing record or journal adoption.
-Ordinary pull_request runs and manual dispatches from non-main workflow
-branches never deploy; an explicit preview_ref on a non-main workflow
-branch is rejected. Keep the github-pages environment restricted to
-main: the workflow ref, not the checked-out artifact source, determines
-the deployment branch. The deploy job has no checkout of the selected
-branch, and all deployment jobs share the existing Pages concurrency
-group. Deployment order follows GitHub Actions scheduling, not a guarantee
-that main is always the latest deployment; explicitly restore main when
-finished previewing. Only preview trusted, public content.
+Manual dispatch from a non-main ref intentionally replaces the entire
+public production site. It does not adopt that revision in the native
+record. Ordinary pull_request runs remain build-only, and automatic push
+deployment is limited to main. The deploy job does not check out source
+code, and all deployments share the Pages concurrency group.
+
+Repository administration: the github-pages environment must permit the
+selected deployment branch or tag. In Settings > Environments >
+github-pages, under Deployment branches and tags, allow the desired
+trusted preview refs (or choose No restriction if all refs are trusted).
+A main-only protection rule blocks non-main deployments even when the
+workflow permits them. Only repository admins can change this setting.
+Keep preview deployments limited to trusted, public content; permitting
+additional workflow refs broadens deployment authority. Deployment order
+follows Actions scheduling, not a guarantee that main is always the
+latest deployment; explicitly restore main when finished.
 
 Every successful build still uploads the complete static site and links
 to its artifact in the run summary. For a private local inspection,

@@ -4,12 +4,6 @@ on:
     branches: [main]
   pull_request:
   workflow_dispatch:
-    inputs:
-      preview_ref:
-        description: "Branch, tag or SHA to deploy to the live Pages site (run from main); empty restores main"
-        type: string
-        required: false
-        default: ""
 permissions:
   contents: read
 jobs:
@@ -18,14 +12,9 @@ jobs:
     outputs:
       source_sha: ${{ steps.source.outputs.sha }}
     steps:
-      - name: Require trusted workflow ref for explicit preview
-        if: github.event_name == 'workflow_dispatch' && inputs.preview_ref != '' && github.ref != 'refs/heads/main'
-        run: |
-          echo "::error::Select main in Run workflow, then enter the desired preview_ref."
-          exit 1
       - uses: actions/checkout@v4
         with:
-          ref: ${{ inputs.preview_ref || github.sha }}
+          ref: ${{ github.sha }}
           persist-credentials: false
       - name: Record exact checked-out revision
         id: source
@@ -53,11 +42,11 @@ jobs:
             echo "Open http://localhost:8000/."
           } >> "$GITHUB_STEP_SUMMARY"
       - uses: actions/upload-pages-artifact@v3
-        if: github.ref == 'refs/heads/main' && (github.event_name == 'push' || github.event_name == 'workflow_dispatch')
+        if: github.event_name == 'workflow_dispatch' || (github.event_name == 'push' && github.ref == 'refs/heads/main')
         with:
           path: _site
   deploy:
-    if: github.ref == 'refs/heads/main' && (github.event_name == 'push' || github.event_name == 'workflow_dispatch')
+    if: github.event_name == 'workflow_dispatch' || (github.event_name == 'push' && github.ref == 'refs/heads/main')
     needs: build
     runs-on: ubuntu-latest
     permissions:
@@ -77,14 +66,15 @@ jobs:
         env:
           SOURCE_SHA: ${{ needs.build.outputs.source_sha }}
           PAGE_URL: ${{ steps.deployment.outputs.page_url }}
-          PREVIEW_REF: ${{ inputs.preview_ref }}
+          PUBLISHED_REF: ${{ github.ref }}
         run: |
           {
             echo "### Live GitHub Pages deployment"
             echo "Source: \`$SOURCE_SHA\`"
-            if [[ -n "$PREVIEW_REF" ]]; then
+            echo "Ref: `$PUBLISHED_REF`"
+            if [[ "$PUBLISHED_REF" != "refs/heads/main" ]]; then
               echo "**Preview:** This deployment replaces the public site with the explicitly selected revision."
-              echo "Restore main by running this workflow from main with preview_ref empty."
+              echo "Restore main by selecting main in the Run workflow dropdown."
             else
               echo "Main publication."
             fi
