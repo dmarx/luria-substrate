@@ -19,6 +19,7 @@ IDENTITY_KINDS = frozenset(("annotation", "entity"))
 ANCHOR_STATES = ("current", "stale-mappable", "stale-unmapped", "blocked", "retired")
 PIN_STATES = ("current", "stale", "blocked", "retired")
 
+EXPRESSION_FIELDS = frozenset(("version", "kind", "types", "parameters", "where", "order"))
 PARAMETER_KINDS = frozenset(("type", "term", "json"))
 RELATIONAL_PARAMETERS = PARAMETER_KINDS | {"predicate", "identity"}
 
@@ -32,7 +33,7 @@ def identity_result(spec):
 
 
 def validate_expression(spec, expect, *, material):
-    if (set(spec) != {"version", "kind", "types", "parameters", "where", "order"}
+    if (set(spec) != EXPRESSION_FIELDS
             or type(spec["version"]) is not int or spec["version"] not in (2, 3, 4)
             or spec["kind"] is not None and (type(spec["kind"]) is not str or spec["kind"] not in (IDENTITY_KINDS if identity_result(spec) else material))
             or identity_result(spec) and spec["kind"] is None
@@ -115,7 +116,18 @@ def candidate_types(spec, params):
     Scope validators must reject unknown candidate domains, including
     incompatible revised bindings.
     """
-    names = spec["types"] if is_expression(spec) else ["type"]
+    # A future selector may treat a type as a traversal seed. Opt in to
+    # bounded scope separately from authoring support for each new version.
+    if (set(spec) == EXPRESSION_FIELDS and type(spec["version"]) is int
+            and spec["version"] in (2, 3, 4) and type(spec["types"]) is list
+            and spec["types"] and type(spec["parameters"]) is dict
+            and all(type(n) is str and spec["parameters"].get(n) == "type"
+                    for n in spec["types"])):
+        names = spec["types"]
+    elif set(spec) == {"kind", "standing", "field", "order"}:
+        names = ["type"]
+    else:
+        raise InvalidMutation("unknown query candidate type domain")
     try:
         return frozenset(_id(params[name]) for name in names)
     except (KeyError, TypeError, InvalidMutation) as exc:
