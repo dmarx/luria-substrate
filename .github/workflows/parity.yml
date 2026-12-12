@@ -32,7 +32,12 @@ jobs:
       - run: python -m pip install "luria @ git+https://github.com/dmarx/luria.git@6a9d836918445dae08bdeeaad90b2daa9b8c6bb8"
       - run: python -c "import luria, clingo"
       - run: python -m pip install '.[test]'
-      - run: python -m pytest tests -q -n 2 --dist loadfile --durations=20
+      - name: Targeted upstream parity tests
+        if: github.event_name == 'pull_request' || github.event_name == 'push'
+        run: python -m project.parity_scope run --junitxml "$RUNNER_TEMP/parity-tests.xml"
+      - name: Full integration-environment tests
+        if: github.event_name == 'schedule' || github.event_name == 'workflow_dispatch'
+        run: python -m pytest tests -q -n 2 --dist loadfile --durations=20 --junitxml "$RUNNER_TEMP/parity-tests.xml"
       - uses: actions/checkout@v4
         with:
           repository: dmarx/luria
@@ -66,3 +71,4 @@ jobs:
           path: |
             ${{ runner.temp }}/native-pilot.db
             ${{ runner.temp }}/native-pilot.json
+            ${{ runner.temp }}/parity-tests.xml

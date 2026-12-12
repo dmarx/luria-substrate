@@ -1,0 +1,21 @@
+name: Parity scope comparison
+on:
+  push:
+    branches: [chatgpt/targeted-parity-ci]
+permissions:
+  contents: read
+jobs:
+  full-control:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - run: python -m pip install "luria @ git+https://github.com/dmarx/luria.git@6a9d836918445dae08bdeeaad90b2daa9b8c6bb8"
+      - run: python -m pip install '.[test]'
+      - run: python -m pytest tests -q -n 2 --dist loadfile --durations=20 --junitxml "$RUNNER_TEMP/full-tests.xml"
+      - uses: actions/upload-artifact@v4
+        with:
+          name: full-parity-control
+          path: ${{ runner.temp }}/full-tests.xml
