@@ -1,0 +1,24 @@
+name: Requirements assessment pilot
+on:
+  push:
+    branches: [chatgpt/requirements-assessment-89]
+permissions:
+  contents: read
+jobs:
+  verify:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: Read native governing context and baseline requirements
+        run: |
+          python -m luria_substrate.project_record publish PUB-CONTRIBUTOR --stdout
+          python -m luria_substrate.project_record list
+          python -m luria_substrate.project_record publish PUB-STYLE-GUIDE --stdout
+          python -m luria_substrate.project_record requirement REQ-001
+          python -m luria_substrate.project_record requirement REQ-002
+      - name: Characterize assessment lifecycle
+        run: python -m unittest discover -s tests -p 'test_requirements.py' -v
