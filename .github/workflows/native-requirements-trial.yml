@@ -17,5 +17,11 @@ jobs:
         run: |
           python -m luria_substrate.project_record publish PUB-CONTRIBUTOR --stdout
           python -m luria_substrate.project_record list
-      - name: Trial existing generic facilities on disposable journal
-        run: python -m project.native_requirements_trial
+      - name: Prepare native representation on disposable journal
+        run: |
+          cp -a record/transactions /tmp/native-requirements
+          python -m project.prepare_native_requirements /tmp/native-requirements
+          python -m luria_substrate.project_record --journal /tmp/native-requirements check
+          python -m luria_substrate.project_record --journal /tmp/native-requirements publish PUB-GOALS-REQUIREMENTS --stdout
+      - name: Verify authored representation
+        run: python -m project.native_requirements_trial /tmp/native-requirements
