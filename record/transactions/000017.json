@@ -1,9 +1,20 @@
 {
-  "format": 1,
-  "parent": "4a1cc7946e849882974602777a48bba7473187a32aa1d206e5aa94fdcb87ca27",
+  "format": 2,
+  "parent": "240ff631b31811e0a0093ccd951a95ef197da3861e76d00e1fd9b437f95eec7e",
   "expected_head": 16,
   "actor": "Claude (Claude Code session, at dmarx's request)",
   "reason": "Adopt the owner-reviewed issue #16 field translation choices and record the follow-up evidence",
+  "transaction_id": "abe99e16-a5e0-5ff2-b97b-35992441f6dd",
+  "parent_id": "59238312-ede9-56d4-9923-9c28c244a8fc",
+  "recorded_at": null,
+  "legacy": {
+    "digest": "e85107956e3d6e75f1973461d4660e885b3f37714203b4a1f2a44a999731b597",
+    "git": {
+      "commit": "321561fbb6bcacde6a26c853ec24ab71f2b5b177",
+      "committed_at": "2026-12-11T03:27:50Z",
+      "path": "record/transactions/000017.json"
+    }
+  },
   "commands": [
     {"data":{"code":"SRC-ISSUE-16-REVIEW","properties":{"dca5e000-0000-4000-8000-000000000008":"https://claude.ai/code/session_01Hcmtbshoe2V7M6R4oqfY9w","dca5e000-0000-4000-8000-00000000000a":"Owner review of the issue #16 field mapping: defaults, undeclared keys, interpreted values, multivalued and null semantics"},"relation":null,"standing":null,"successors":[],"type_id":"dca5e000-0000-4000-8000-000000000010","withdrawn":false},"id":"c528acae-29df-4fb8-831f-3c79a22c056d","kind":"entity","operation":"create"},
     {"data":{"code":null,"properties":{},"relation":null,"standing":null,"successors":[],"text":{"authors":["Claude (Claude Code session, at dmarx's request)"],"content":"\n## Translate legacy fields without inventing values\n\nThe owner reviewed the issue #16 field mapping and adopted these choices\nfor translating legacy scheme fields.\n\nAbsence stays absent. A declared default is recorded on the field\ndefinition and is never written onto documents. Readers distinguish an\ninterpreted value, a nonblank value the native field cannot represent, an\nunset field with a declared default, and an unset field without one.\n\nFrontmatter keys outside a scheme's compiled contract become per-scheme\nnative fields marked undeclared, rather than living only in packed\nmetadata. This gives field groups and uniqueness rules something native\nto range over later; neither is enforced yet.\n\nNative fields hold interpreted values. Authored bytes and both authored\nand interpreted metadata remain recoverable. Multivalued fields keep\norder and duplicates. A null on a typed field is unset, not a finding.\n\nStanding roles (active, retires-on, successor, also-citable) remain\nevidence; their enforcement belongs to the governance work in issue #20.\n","source":null},"type_id":null,"withdrawn":false},"id":"89efbff5-8614-40e7-ba83-9d914e292f38","kind":"fragment","operation":"create"},

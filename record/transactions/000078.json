@@ -1,9 +1,20 @@
 {
-  "format": 1,
-  "parent": "92f6aaecafa95453cdece7a824242d64457d18314d694237456fc98752f40833",
+  "format": 2,
+  "parent": "512c26595a2b65b5543ddb7760fd09620b29ea61cd89f064205b16496a060bc6",
   "expected_head": 77,
   "actor": "ChatGPT",
   "reason": "Reconcile #72 source transaction 62 (160292191206e545fcc117982fdf7818403d05245069c90b746bee07b8a12f83)",
+  "transaction_id": "12dde2dc-0e23-5115-9981-c0d5909fc694",
+  "parent_id": "169c01d6-5b2d-5253-aa7f-36b7186236b6",
+  "recorded_at": null,
+  "legacy": {
+    "digest": "7f5d5cf1d93db0524c08de66e8ded227ae8c56a219592a007fd799e394947502",
+    "git": {
+      "commit": "00bf9d9d04a205d5c0fbaa409ac4380a9d9f19e8",
+      "committed_at": "2026-12-11T20:43:05Z",
+      "path": "record/transactions/000078.json"
+    }
+  },
   "commands": [
     {"data":{"code":"SRC-STYLE-GUIDE-AUDIT-ADOPTION","properties":{"dca5e000-0000-4000-8000-000000000008":"https://github.com/dmarx/luria-substrate/issues/69#issuecomment-7616170846","dca5e000-0000-4000-8000-00000000000a":"Owner approves all proposed guidelines from the style-guide coverage audit"},"relation":null,"standing":null,"successors":[],"type_id":"dca5e000-0000-4000-8000-000000000010","withdrawn":false},"id":"a0479e54-6169-4304-94bf-0639151583ba","kind":"entity","operation":"create"},
     {"data":{"properties":{"548d7cca-31de-4fe2-a9a9-a1892e16dc7b":true}},"id":"dca5e000-0000-4000-8000-000000000085","kind":null,"operation":"revise"},

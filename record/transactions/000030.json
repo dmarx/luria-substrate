@@ -1,9 +1,20 @@
 {
-  "format": 1,
-  "parent": "412862b0f68c37fb6db525893afa6fe0adc7b2e713c635567c6e3fb45bb44407",
+  "format": 2,
+  "parent": "26306565ab26cade1ba73eaa2236cf6aee446f26cc3f1b07caab2302c24aeb21",
   "expected_head": 29,
   "actor": "ChatGPT",
   "reason": "Record verified structured publication and analytical benchmarks (#42/#47)",
+  "transaction_id": "747376d8-3798-515d-8067-860ed6b7ecba",
+  "parent_id": "67721365-6811-563f-a50e-3d61b15c91f9",
+  "recorded_at": null,
+  "legacy": {
+    "digest": "708f92b3ff028672998954624164cb84116f980ce9e5a6adcb647589254da4d5",
+    "git": {
+      "commit": "c4c6a12fc55c1e8b6487993346f7f12f966c2195",
+      "committed_at": "2026-12-11T05:53:40Z",
+      "path": "record/transactions/000030.json"
+    }
+  },
   "commands": [
     {"data":{"code":"SRC-COLUMNAR-PILOT-CI","properties":{"dca5e000-0000-4000-8000-000000000008":"https://github.com/dmarx/luria-substrate/actions/runs/48720593972","dca5e000-0000-4000-8000-00000000000a":"Arrow and Parquet independent DuckDB tests and nine benchmark workers"},"relation":null,"standing":null,"successors":[],"type_id":"dca5e000-0000-4000-8000-000000000010","withdrawn":false},"id":"1544c2d5-790c-43ad-a658-b64746854d8d","kind":"entity","operation":"create"},
     {"data":{"code":null,"properties":{},"relation":null,"standing":null,"successors":[],"text":{"authors":["ChatGPT"],"content":"\n## Arrow and Parquet expose native logical history as derived publications\n\nThe optional adapter uses the common exact-byte publication writer and versioned scope/fidelity manifest. It exports 21 logical tables without physical handles, with exact canonical revision payloads, historical attributed text and captures, current relations/properties and documentation review dependencies. Four tests passed in CI, including complete PyArrow and DuckDB row comparisons, native history joins, historical text reconstruction, mixed JSON values and missing/null, tamper rejection and a real template-only change. A 49-output mixed bundle verified successfully. Arrow IPC and Zstd Parquet are derived read-only views, not a recovery or write authority; checkpoint and native materialization remain distinct.\n\nAt project head 29 (444 identities, 449 revisions), three fresh-process repetitions agreed on the full logical digest. Median analytical table size was 997786 bytes Arrow, 235009 bytes Parquet, and 1081344 bytes for a separate logical SQLite extract. Arrow encode/decode took 1.12/0.55 ms; Parquet 9.00/14.15 ms; source selection 86.71 ms. The simple warm history join was 3.22 ms native API, 1.73 Arrow, 1.46 Parquet, 0.40 SQLite extract. The separate SQLite projection is not the native physical layout. Six additional deterministic synthetic workers (128 and 512 compositions, 32 metadata revisions) agreed within each tier. See docs/columnar-publication.md and docs/columnar-benchmark-results.jsonl for raw results, versions, resource observations and limits.\n\nRecommendation: retain optional Arrow for typed process exchange and Parquet for compressed analytical snapshots. No new physical format is adopted; no full-corpus performance or recovery claim. General native publication specifications, scoped selection, streaming, schema evolution and evaluation of stronger recovery adapters remain open.\n","source":null},"type_id":null,"withdrawn":false},"id":"64f82049-95c1-4327-9770-b7d480eed1af","kind":"fragment","operation":"create"},

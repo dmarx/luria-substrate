@@ -9,7 +9,7 @@ from luria_substrate.interchange import (
     _receipt_id, _seal, apply_changeset, export_changeset, export_checkpoint,
     materialize_checkpoint, review_changeset,
 )
-from luria_substrate.journal import Journal, JournalError, entries
+from luria_substrate.journal import Journal, JournalError, entries, _bytes
 from luria_substrate.native import InvalidMutation
 
 
@@ -223,3 +223,20 @@ class InterchangeTests(unittest.TestCase):
         with self.assertRaisesRegex(JournalError, "parent"):
             materialize_checkpoint(_seal(changes), self.root / "bad.db")
         self.assertFalse((self.root / "bad.db").exists())
+
+    def test_same_transaction_identity_with_changed_content_is_rejected(self):
+        # #86/#87: a UUID is not proof of content integrity.
+        branch = self.fork("identity")
+        with Journal(branch) as journal:
+            tx = journal.record.transaction(actor="author", reason="original")
+            tx.create(code="ORIGINAL")
+            journal.append(tx)
+            bundle = export_changeset(branch, 2)
+            self.assertTrue(review_changeset(journal, bundle).already_applied)
+            data = json.loads(bundle["entry"])
+            data["reason"] = "counterfeit"
+            forged = _seal({**{k: v for k, v in bundle.items() if k != "sha256"},
+                            "entry": _bytes(data).decode("ascii")})
+            with self.assertRaisesRegex(JournalError, "conflicting transaction identity"):
+                review_changeset(journal, forged)
+            self.assertEqual(journal.record.head, 2)

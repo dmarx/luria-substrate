@@ -1,9 +1,20 @@
 {
-  "format": 1,
-  "parent": "adc763a9cd888111bd6b31ca10dcac590f10060f736a3f69605a3bfdfde44d60",
+  "format": 2,
+  "parent": "d9b07b39b301037f31708ace78586f4c47a391e0d0f053536f523a593cfd0b8c",
   "expected_head": 43,
   "actor": "ChatGPT",
   "reason": "Move style guide explanation into native documentation and record the requested span-level justification",
+  "transaction_id": "a8f50e90-15fa-5810-8a5b-30d67d7d7642",
+  "parent_id": "ac5201de-22bb-575b-bd0f-86274ebf56df",
+  "recorded_at": null,
+  "legacy": {
+    "digest": "089b3178de19b18be8c06d260e220ceadf88f58e3a1d2ae366df6defde9475dd",
+    "git": {
+      "commit": "98fe8666aa53946a724e0f08ed7578108731e5ae",
+      "committed_at": "2026-12-11T07:18:37Z",
+      "path": "record/transactions/000044.json"
+    }
+  },
   "commands": [
     {"data":{"code":"JUSTIFICATION-ANNOTATION","ontology":{"closed":true,"fields":[],"require_standing":false,"required":[],"standing_vocabulary":null,"transitions":null},"properties":{},"relation":null,"standing":null,"successors":[],"type_id":null,"withdrawn":false},"id":"4506fc70-ba6d-4282-bf97-94bb77ae4a28","kind":"type","operation":"create"},
     {"data":{"code":"justification","properties":{},"relation":null,"standing":null,"successors":[],"type_id":null,"withdrawn":false},"id":"d687d4c9-d640-4adb-9740-8168072e0817","kind":"term","operation":"create"},

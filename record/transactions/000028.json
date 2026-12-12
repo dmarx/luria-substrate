@@ -1,9 +1,20 @@
 {
-  "format": 1,
-  "parent": "78585616b8f7f542e187d5dcc4d26b65f0da2ae5a5842b34d9ba8b0e5c0924a4",
+  "format": 2,
+  "parent": "5188d952530c0f0f7370c25a9783ce8b6e2087cacf1942603de9ef675262047c",
   "expected_head": 27,
   "actor": "ChatGPT",
   "reason": "Record verified composable documentation pilot evidence (#23/#43/#44)",
+  "transaction_id": "9372dad9-cd73-56dc-b5ef-41ab16b0d98e",
+  "parent_id": "98a8072c-d42f-5ffc-9bdd-1a31cebff47b",
+  "recorded_at": null,
+  "legacy": {
+    "digest": "d0f9b44352c3b4cf6d89f814dab674e29ea6e7ea759d6111d339cdb874aef628",
+    "git": {
+      "commit": "0cedb8f348c07c2d75722ba443bca225c9bc031c",
+      "committed_at": "2026-12-11T05:06:43Z",
+      "path": "record/transactions/000028.json"
+    }
+  },
   "commands": [
     {"data":{"code":"SRC-PASSAGE-PILOT-CI","properties":{"dca5e000-0000-4000-8000-000000000008":"https://github.com/dmarx/luria-substrate/actions/runs/48716983575","dca5e000-0000-4000-8000-00000000000a":"Composable documentation migration, regression tests and publication build"},"relation":null,"standing":null,"successors":[],"type_id":"dca5e000-0000-4000-8000-000000000010","withdrawn":false},"id":"080f4e44-ea79-4e02-8d45-c1fe0492ff4f","kind":"entity","operation":"create"},
     {"data":{"code":null,"properties":{},"relation":null,"standing":null,"successors":[],"text":{"authors":["ChatGPT"],"content":"\n## Shared documentation passages propagate review requirements\n\nThe native project record now includes PASS-AUTHORITY, PASS-REALIZATION and PASS-ACCEPTANCE, independently authored and reviewed native compositions, reused by DOC-REQUIREMENTS and DOC-HANDOFF through separate publication views. Parent reliance views track their publication and included passage reliance views; the existing maintained capture freshness operator tracks transitive revisions and query membership. A parent cannot be reviewed before its children are fresh; reviewing a child does not acknowledge a parent.\n\nThe preparation run authored head 27 with 439 identities, zero contract findings and zero migration obligations. All 12 record/publication tests passed, including shared fragment identity and distinct occurrence paths, metadata-only premise changes, stale propagation to both parents, independent re-review, propagated text edits, rejection of missing review dependencies and replay. The generated site built successfully. The handoff includes a live query over Active observations; recording this observation should invalidate its review baseline while leaving unrelated documents fresh.\n\nThis bounded pilot does not provide general semantic inference, passage-level annotation projection or richer graph query compilation. Existing pinned selections remain historical. No new evaluator plan or policy standing is adopted.\n","source":null},"type_id":null,"withdrawn":false},"id":"02b20212-646f-4bec-9f11-a6267e13efff","kind":"fragment","operation":"create"},

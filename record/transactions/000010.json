@@ -1,9 +1,20 @@
 {
-  "format": 1,
-  "parent": "84fb8bb8b9f5e20f4db77d50e6f1b6fd9019bf81d3ca505fc45dbb7e9852dd84",
+  "format": 2,
+  "parent": "adb9b524152cd2d9b92bfb27d6b29acd16c95e3dd134df212ec96466f65eae13",
   "expected_head": 9,
   "actor": "Codex",
   "reason": "Adopt ADR-009 at the owner's explicit direction after the issue 16 pilot",
+  "transaction_id": "e47fb105-2171-5cd4-834c-8ed3080395b3",
+  "parent_id": "b5422ccd-edf9-5789-bd17-c1b9859e891b",
+  "recorded_at": null,
+  "legacy": {
+    "digest": "2de1cae86f8b36f89b95d9af015d98e208757e6465bc0cda24e36eb00cf81e36",
+    "git": {
+      "commit": "4c75df1cf8c054a4e2c39c31c9aff5a12173c3d5",
+      "committed_at": "2026-12-10T23:08:59Z",
+      "path": "record/transactions/000010.json"
+    }
+  },
   "commands": [
     {"data":{"standing":"dca5e000-0000-4000-8000-000000000001"},"id":"dca5e002-0000-4000-8000-000000000013","kind":null,"operation":"revise"},
     {"data":{"code":null,"properties":{},"relation":["dca5e002-0000-4000-8000-000000000013","dca5e000-0000-4000-8000-000000000012","98b2ebc9-e93e-4783-96ce-1ac23bfa2f3e"],"standing":null,"successors":[],"type_id":null,"withdrawn":false},"id":"f420d83f-6cda-45e5-a947-05960d300bcc","kind":"relation","operation":"create"}

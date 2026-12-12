@@ -1,9 +1,20 @@
 {
-  "format": 1,
-  "parent": "e16f057a1103c53e9149d85bfbba15fadff6b2c7b8021df103253729612bfe45",
+  "format": 2,
+  "parent": "b851f1d01bf48c39accf491ed95cd31680201bc449d28af42716eab16f74f262",
   "expected_head": 13,
   "actor": "Codex",
   "reason": "File issue 20 scoped governance parity and cost evidence",
+  "transaction_id": "c042f118-968b-5620-95c0-a72c6cdd546d",
+  "parent_id": "476429a4-eaea-5966-a797-580b3ae9f5f9",
+  "recorded_at": null,
+  "legacy": {
+    "digest": "0368aedd10328c74ce4616336c4315c11cc99afb7519740e765cb154c8aa8c49",
+    "git": {
+      "commit": "21edb6956ab75d58eef2fb560c1ce608ff375e80",
+      "committed_at": "2026-12-10T23:50:35Z",
+      "path": "record/transactions/000014.json"
+    }
+  },
   "commands": [
     {"data":{"code":null,"properties":{},"relation":null,"standing":null,"successors":[],"text":{"authors":["Codex"],"content":"\n## Scoped imported field findings match the upstream contract evaluator\n\nIssue #20 added an opt-in governed import plan. It maintains conditional\nrequiredness and prohibition, and integer shape, type and bounds, as\nfindings over interpreted metadata and current standing. Missing\ninterpretation or unavailable standing yields explicit unknown rows.\nStructural checks, legacy findings and human discretion remain separate.\nThe default preserves evidence. A caller can opt into a candidate veto.\n\nAt the pinned Luria and Nucleation source revisions, eight and 24 imported\ndocuments matched the complete scoped upstream finding sets, both empty.\nThe samples had eight and 26 conditional readings and matched Clingo on\nthree and 13 held rows. An adversarial fixture matched six nonempty\nupstream findings and verified original byte recovery, veto rollback,\nunknown rows and exact copy rebuild. Supplying the absent rationale\nevaluated one document. Changing an integer bound evaluated the three\nmembers of its scheme. Explicit copy migration from the issue #18 import\nretained both commits. All 96 integration tests passed.\n\nOn Nucleation 44ca87077b4f7766f425fb6334bf59cd4f77aa4b the pinned reader\nspent 3.24 s checking contracts, 4.34 s checking frontmatter and 0.57 s\nchecking unique fields. Bare-reference checking and shared view rendering\ndid not complete within their respective 45 s process limits. These\nisolated timings justify profiling the expensive prose and view passes\nseparately. The field slice was chosen for local inputs, independent\nchecking and observable missing data.\n\nThe acceptance matrix and remaining comparisons are documented in\ndocs/native-governance-pilot.md. Full legacy lint and corpus replay remain\noutside the verified scope. Adoption of ADR-008 requires owner review and\nrepresentative checked measurements.\n","source":null},"type_id":null,"withdrawn":false},"id":"d38a8adf-3ae0-412a-9bfa-4c974be64d62","kind":"fragment","operation":"create"},
     {"data":{"code":"OBS-015","properties":{},"relation":null,"standing":"dca5e000-0000-4000-8000-000000000001","successors":[],"text":{"pieces":[["3215b34b-81f2-4d7e-9317-732d8f2651e7","d38a8adf-3ae0-412a-9bfa-4c974be64d62",0,1840]]},"type_id":"dca5e000-0000-4000-8000-00000000000e","withdrawn":false},"id":"1c9894ed-9aca-4a5b-a9dc-78f8e001e055","kind":"composition","operation":"create"},

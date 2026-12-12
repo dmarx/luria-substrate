@@ -11,12 +11,12 @@ from .native import canonical
 from .documentation import inspect_all
 from .publication import sha
 
-SCHEMA_VERSION = 1
+SCHEMA_VERSION = 2
 SCHEMAS = {
     "identity": "id:s kind:s",
     "revision": "id:s number:i commit_id:i payload_json:s",
     "event": "commit_id:i id:s operation:s before_revision:i after_revision:i",
-    "commit": "commit_id:i actor:s reason:s journal_digest:s",
+    "commit": "commit_id:i actor:s reason:s journal_digest:s recorded_at:s",
     "object_head": "id:s number:i",
     "current": "id:s kind:s number:i commit_id:i code:s type_id:s standing:s withdrawn:b",
     "property": "id:s field:s value_json:s value_kind:s",
@@ -64,7 +64,7 @@ def rows(record, *, transactions=(), documents=None):
         for n in range(1, head+1):
             info = record.commit_info(n)
             out["commit"].append([n, info.actor, info.reason,
-                                  transactions[n-1].digest if transactions else None])
+                                  transactions[n-1].digest if transactions else None, info.recorded_at])
         out["object_head"] = [list(row) for row in sorted(record.facts("object_head"))]
         for oid, kind, number, commit, payload in sorted(record.facts("current")):
             data = json.loads(payload)
@@ -128,7 +128,7 @@ def tables(data, *, head, journal_digest, schemas=SCHEMAS, scope="record"):
     for name in schemas:
         cols = fields(name, schemas)
         schema = pa.schema([pa.field(key, types[typ]) for key, typ in cols],
-            metadata={b"schema_version": str(SCHEMA_VERSION).encode(),
+            metadata={b"schema_version": str(SCHEMA_VERSION if scope == "record" else 1).encode(),
                       b"table": name.encode(), b"head": str(head).encode(),
                       b"journal_digest": (journal_digest or "").encode(),
                       b"fidelity": b"derived-read-only", **({b"scope": scope.encode()} if scope != "record" else {})})

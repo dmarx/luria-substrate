@@ -1,9 +1,20 @@
 {
-  "format": 1,
-  "parent": "42360dc03c41f11ab8fdbf6f71ba03965b278fecb0d39effff1c79b3839b3807",
+  "format": 2,
+  "parent": "20272b496088d8b6caca217daa860af293dad29e37102231ecc0459efe166ee0",
   "expected_head": 49,
   "actor": "ChatGPT",
   "reason": "Record verified composable native predicate expressions and plan boundary (#55; DP-013)",
+  "transaction_id": "4bf53171-bf12-5638-80dc-cbba800c86ab",
+  "parent_id": "dd5da21c-4501-5811-a9f1-69f49f226edc",
+  "recorded_at": null,
+  "legacy": {
+    "digest": "a152be18d64db6431376547f71211b84e8d62ac323db0df55f230a7aded87c74",
+    "git": {
+      "commit": "02bf8220cff806c430df25a13c05726c9529c62d",
+      "committed_at": "2026-12-11T09:11:16Z",
+      "path": "record/transactions/000050.json"
+    }
+  },
   "commands": [
     {"data":{"code":"SRC-QUERY-EXPRESSION-PR62","properties":{"dca5e000-0000-4000-8000-000000000008":"https://github.com/dmarx/luria-substrate/actions/runs/48742521273","dca5e000-0000-4000-8000-00000000000a":"Passing focused expression, realization and migration tests on the final code; evidence append rejected separately"},"relation":null,"standing":null,"successors":[],"type_id":"dca5e000-0000-4000-8000-000000000010","withdrawn":false},"id":"bcbfedb9-7bbe-4e85-ae88-502f5b128903","kind":"entity","operation":"create"},
     {"data":{"code":null,"properties":{},"relation":null,"standing":null,"successors":[],"text":{"authors":["ChatGPT"],"content":"\n## Composable native predicates make missing properties queryable\n\nVersion 2 query definitions declare a finite union of structural type partitions, typed named binding parameters, and Boolean expressions over type, standing, exact canonical JSON equality, property presence and absence. Negation complements that declared universe, not epistemic truth. Every referenced schema input must be available even for empty candidate sets and logically irrelevant branches. All predicate branches read tracked partitions, including empty property lookups. Invalid new definitions and bindings reject; incompatible unchanged bindings block until repaired. Scope validators check declared candidate types instead of current matching members.\n\nThe first focused run (48742149237) exposed a test-oracle mistake: fragment text was read through the composition-only realize API. The corrected oracle reconstructs fragment/composition text directly from native revisions; mutation fixtures use mutable compositions rather than attempting to revise immutable fragments. Independent revision-scan oracle tests compare membership, order, realization and source correspondence through mutations, including absent/null/false/zero/empty distinctions, classification, standing, code, withdrawal/restore, negative membership, rollback and reopen on JSON, compact and interned. In the tested two-binding fixture a missing-to-present edit recomputed one binding and one view; an unrelated untyped entity edit recomputed neither. No general scale claim: evaluation is per binding over its candidate partitions. Existing legacy realization and migration tests passed. The query_result operator version is bumped; explicit verified copy migration recognizes the preceding exact built-in manifest and preserves legacy capture digests, source history and query results. The migration regression constructs the prior signature using the unchanged legacy branch, not a full previous executable. The first evidence append after passing tests was rejected by the project's governing-only depends-on source contract; the corrected observation uses origin and refers to DP-013 in prose instead. No new physical index, runtime dependency, relation traversal or non-text result type. This enables DP-013's justification-gap queries; relational and review facts remain #56/#57.\n","source":null},"type_id":null,"withdrawn":false},"id":"2a0f4dd5-3ea4-4641-9200-c796f4d50e10","kind":"fragment","operation":"create"},

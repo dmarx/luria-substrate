@@ -1,9 +1,20 @@
 {
-  "format": 1,
-  "parent": "dff84a9a4bda82270f038ec08f8fb87ca6a076ad746f00b4c61968fb788b01e7",
+  "format": 2,
+  "parent": "a894f871f239b9131f4b2652d614243459c64ee27425afa57dbe1f4b47a0a6d9",
   "expected_head": 11,
   "actor": "Codex",
   "reason": "File issue 18 reconciliation evidence and limits",
+  "transaction_id": "395c6c68-f8e6-54f2-bb35-2bcd4416d2f9",
+  "parent_id": "1b79f862-12d7-5014-8436-eb653a9645a8",
+  "recorded_at": null,
+  "legacy": {
+    "digest": "c49c5908f28c4f0b3e9891fe6611fee77133843ed0ce1f77a7e598b322d93a62",
+    "git": {
+      "commit": "37364b60d70ecc796f33027ff95e67c0ff7cb6a9",
+      "committed_at": "2026-12-10T23:30:00Z",
+      "path": "record/transactions/000012.json"
+    }
+  },
   "commands": [
     {"data":{"code":null,"properties":{},"relation":null,"standing":null,"successors":[],"text":{"authors":["Codex"],"content":"\n## Reviewed source renames preserve identity across two observations\n\nIssue #18 records exhaustive snapshot lineage and preserves immutable source\noccurrences. Same-identity continuity is limited to explicit continue and\nrename mappings within a scheme. Reuse, removal, supersession, split and\nmerge preserve the previous revisions and record source lineage without\ninventing native supersession. Ambiguity prevents the transaction. Explicit\nexpected-head leases protect updates and a matching ref, digest and mapping\nmakes re-import idempotent.\n\nThe bounded Nucleation pilot used 0a811991cd7bf27cca1cc8dc6c166011baa18139\nand 44ca87077b4f7766f425fb6334bf59cd4f77aa4b. GitHub's three rename entries\nagreed with the successor files' formerly values: ARG-tmpiypc1 to ARG-319,\nCLAIM-tmpu0paj to CLAIM-1993 and THEORY-tmp6yl09 to THEORY-2641. Each\nobservation matched Clingo on all six held rows and preserved three direct\nassertions and six outside-sample references. After reopening, all six\nsource occurrences matched their original bytes, the three identities\nmatched across the manifests, and retry left the head at revision 2.\n\nAll 94 integration tests passed, including a review veto, stale lease,\nchanged input under a reused source ref, deterministic replay with reordered\nlineage, reference re-resolution, and explicit reuse, split, merge and\nsupersession. An initial proposed mapping assumed two permanent codes\nalready existed in the earlier checkout. The pinned reader rejected that\nselection, and the checked GitHub renames supplied the correct temporary codes.\n\nThe pilot requires an importer-owned database with a ledger created by this\nversion. Each reconciliation builds a disposable checked observation and\nrefreshes reference assertions as observation evidence. This establishes\nbounded continuity, with independent native edits, older ledger migration\nand corpus-scale cost left for future evaluation. The owner can review the\nevidence and mapping in docs/native-import-pilot.md under Q-001.\n","source":null},"type_id":null,"withdrawn":false},"id":"7b17c187-c34c-427e-a593-1a027faaa76d","kind":"fragment","operation":"create"},
     {"data":{"code":"OBS-013","properties":{},"relation":null,"standing":"dca5e000-0000-4000-8000-000000000001","successors":[],"text":{"pieces":[["2373f9d6-d7c4-436c-a81a-f9727b7496ab","7b17c187-c34c-427e-a593-1a027faaa76d",0,2009]]},"type_id":"dca5e000-0000-4000-8000-00000000000e","withdrawn":false},"id":"f211018d-68ae-4a8a-a89c-cda8433091e2","kind":"composition","operation":"create"},

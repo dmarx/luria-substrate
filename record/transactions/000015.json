@@ -1,9 +1,20 @@
 {
-  "format": 1,
-  "parent": "0368aedd10328c74ce4616336c4315c11cc99afb7519740e765cb154c8aa8c49",
+  "format": 2,
+  "parent": "fc74ca696b2a4aff51617fa6f9251f69fc284ef4f71883b017d6879b503e3ab8",
   "expected_head": 14,
   "actor": "Codex",
   "reason": "File issue 21 reclamation and layout evidence",
+  "transaction_id": "b7788f83-d007-577b-b829-f94faa6058f1",
+  "parent_id": "c042f118-968b-5620-95c0-a72c6cdd546d",
+  "recorded_at": null,
+  "legacy": {
+    "digest": "64d49f45c9a2416fc037219a826cd9fe07d6a9e260a3f464a72863ff4efc4414",
+    "git": {
+      "commit": "6519e58545c749f4d77edbf996b17c5db1a693ec",
+      "committed_at": "2026-12-11T00:14:28Z",
+      "path": "record/transactions/000015.json"
+    }
+  },
   "commands": [
     {"data":{"code":null,"properties":{},"relation":null,"standing":null,"successors":[],"text":{"authors":["Codex"],"content":"\n## Offline pool reachability preserves dependencies and canonical history\n\nIssue #21 measured nine runs of 48 text edits with alternating assertion\nwithdrawal and restoration on six pinned Nucleation documents. Same-plan\ncopy rebuild and the scratch reachability sweep preserved exact logical\nstate, FTS text and ordered history. Captures and empty tracked reads\nsurvived. Collision, corruption, unknown-root and veto fixtures exercised\nthe containment boundaries. A reopened swept copy accepted a further edit.\n\nEach pooled run grew from 4,894 to 5,855 tuple handles. The sweep removed\n288 in each format and removed 144 interned atoms. The surviving counts\nmatched rebuild. Median churned compact and interned files were 6.21 and\n3.71 MiB. Sweep plus VACUUM yielded 4.43 and 3.14 MiB, versus 4.50 and\n3.24 MiB for copy rebuild. Those times and sizes include different physical\nwork. Neither comparison establishes an online collection policy.\n\nA static two-axis layout experiment measured a 3.50 MiB raw-atom baseline.\nBounded atom compression and uncompressed commit tuple references each\nreduced its size independently, to 2.81 and 2.58 MiB. The combination\noccupied 1.89 MiB, and every variant reconstructed exact ordered commit\ntext. The static variants do not support incremental writes. Runtime\ncodec costs and compatible packed-history reachability remain open.\n\nAcross benchmark processes the capture API generated different placement\nIDs. The comparison digest normalizes only those IDs, with no normalization\nin exact within-run commit and state checks. See docs/storage-churn.md and\nits raw runs for resource limits, timings, WAL and memory observations.\nCopy rebuild remains the production reclamation path. ADR-010 remains\nproposed.\n","source":null},"type_id":null,"withdrawn":false},"id":"1e2a4cc5-1dbd-4af4-b152-b28d30ce8852","kind":"fragment","operation":"create"},
     {"data":{"code":"OBS-016","properties":{},"relation":null,"standing":"dca5e000-0000-4000-8000-000000000001","successors":[],"text":{"pieces":[["864c8b83-49a0-4e79-9db2-8fde3b67cf55","1e2a4cc5-1dbd-4af4-b152-b28d30ce8852",0,1749]]},"type_id":"dca5e000-0000-4000-8000-00000000000e","withdrawn":false},"id":"5b1d81b2-42d1-4123-8d57-d3e25faffe67","kind":"composition","operation":"create"},

@@ -1,9 +1,20 @@
 {
-  "format": 1,
-  "parent": "7040ec2260ed8d6ce32c8322fc21c8d3610bfe28ecf2d57b9265fd08f0c96c1d",
+  "format": 2,
+  "parent": "e137c54a61d8da3bc2169bc968bbe772e1256c61206fab647c650ce4b7a5fdd1",
   "expected_head": 41,
   "actor": "ChatGPT",
   "reason": "Record verified explicit annotation review lifecycle (#23)",
+  "transaction_id": "e6bf4a2e-7053-5ee7-8091-38c11512eb62",
+  "parent_id": "ab33fce6-543c-5dc1-b8ed-8dd497989eab",
+  "recorded_at": null,
+  "legacy": {
+    "digest": "5bcaa8badea4e63bc30dd66761ec62e7c287af354197177aa598fd975a74b978",
+    "git": {
+      "commit": "15fe41564df9bf0aa072ce95f530e2f7abd21c5b",
+      "committed_at": "2026-12-11T07:18:37Z",
+      "path": "record/transactions/000042.json"
+    }
+  },
   "commands": [
     {"data":{"code":"SRC-ANNOTATION-REVIEW-PR51","properties":{"dca5e000-0000-4000-8000-000000000008":"https://github.com/dmarx/luria-substrate/pull/51","dca5e000-0000-4000-8000-00000000000a":"Explicit revision-pinned annotation review workflow and regression tests"},"relation":null,"standing":null,"successors":[],"type_id":"dca5e000-0000-4000-8000-000000000010","withdrawn":false},"id":"9f586c89-5af9-457d-8980-6bf85a91769c","kind":"entity","operation":"create"},
     {"data":{"code":null,"properties":{},"relation":null,"standing":null,"successors":[],"text":{"authors":["ChatGPT"],"content":"\n## Annotation review makes stale anchors explicit without implicit semantic reanchoring\n\nAnnotationReview assesses a current annotation revision against a coherent committed head: current, stale-mappable, stale-unmapped, blocked or retired. Exact retained placement continuity yields only a candidate. An explicit reviewer transaction accepts it or manually supplies current bounds on the same target, checking the base head and exact assessment. Actor and reason are recorded; native identity, layer, value, relations, original anchor and source attribution survive in history. Target-scoped enumeration uses the existing revision index; it is not a global maintained review inbox.\n\nThree focused tests passed, including JSON/compact/interned reopen, overlapping/discontinuous Unicode selections, provenance-only change with identical text, manual review, blocked/retired states, forged and stale assessments, concurrent writer rejection, and base semantics when another target edit is staged. Existing text regression tests also passed. No new plan or runtime dependency, no fuzzy quote matching, no implicit mutation or semantic approval. The API is trusted and opt-in, not an authorization boundary; the low-level revision API remains available. Richer query plans, live/historical search and representative-scale evaluation remain open in #23.\n","source":null},"type_id":null,"withdrawn":false},"id":"3c9c0096-c0d7-4041-ab6f-68c3baebea88","kind":"fragment","operation":"create"},

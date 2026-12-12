@@ -6,6 +6,8 @@ from contextlib import contextmanager
 import os
 import hashlib
 import json
+import re
+from datetime import datetime
 import sqlite3
 from dataclasses import dataclass
 from pathlib import Path
@@ -18,6 +20,30 @@ Scalar = str | int
 Row = tuple[Scalar, ...]
 Fact = tuple[str, Row]
 Key = tuple[str, Row]
+
+
+def valid_recorded_at(value):
+    try:
+        return (type(value) is str
+                and re.fullmatch(r"[0-9]{4}-[0-9]{2}-[0-9]{2}T[0-9]{2}:[0-9]{2}:[0-9]{2}(?:\.[0-9]{1,6})?Z", value) is not None
+                and datetime.fromisoformat(value[:-1] + "+00:00").utcoffset().total_seconds() == 0)
+    except (ValueError, TypeError, AttributeError):
+        return False
+
+# The optional, revision-keyed table leaves the five-column semantic commit
+# log intact for legacy readers and packed-history experiments.
+COMMIT_TIME_SCHEMA = """
+CREATE TABLE IF NOT EXISTS commit_time (
+    revision INTEGER PRIMARY KEY, recorded_at TEXT NOT NULL
+)
+"""
+
+
+def commit_times(db):
+    """Read the recorded times without writing to a legacy database."""
+    if not db.execute("SELECT 1 FROM sqlite_master WHERE type='table' AND name='commit_time'").fetchone():
+        return []
+    return list(db.execute("SELECT revision,recorded_at FROM commit_time ORDER BY revision"))
 
 
 def encode(row: Row) -> str:
@@ -319,6 +345,7 @@ class Store:
                     self.db.executemany("INSERT INTO symbol_pool VALUES (?,?)", enumerate(names, 1))
                 else:
                     self.db.execute("INSERT INTO metadata VALUES ('plan', ?)", (manifest,))
+            self.db.execute(COMMIT_TIME_SCHEMA)
             self.logical_manifest = manifest
             self._symbols = (dict(self.db.execute("SELECT name,id FROM symbol_pool"))
                              if storage != "json" else {})
@@ -624,7 +651,7 @@ class Store:
     def apply(self, *, added: Iterable[Fact] = (), removed: Iterable[Fact] = (),
               actor: str, reason: str, expected_head: int | None = None,
               validate: Callable[[Store], None] | None = None,
-              trace_limit: int = 0) -> Commit:
+              trace_limit: int = 0, recorded_at: str | None = None) -> Commit:
         """Apply a batch atomically; validation may raise to reject the whole batch.
 
         Duplicate insertions and absent removals are no-ops. A fact may not
@@ -634,6 +661,8 @@ class Store:
         commit, with an omitted-event count. Zero disables tracing. Traces
         are ephemeral diagnostics and do not enter the authoritative log.
         """
+        if recorded_at is not None and not valid_recorded_at(recorded_at):
+            raise ValueError("recorded_at must be a UTC timestamp with at most microsecond precision")
         if type(trace_limit) is not int or trace_limit < 0:
             raise ValueError("trace_limit must be a nonnegative integer")
         trace = _Trace(trace_limit) if trace_limit else None
@@ -669,6 +698,8 @@ class Store:
             self.db.execute("INSERT INTO commits VALUES (?,?,?,?,?)", (
                 revision, actor, reason, json.dumps(actual_add), json.dumps(actual_remove)
             ))
+            if recorded_at is not None:
+                self.db.execute("INSERT INTO commit_time VALUES (?,?)", (revision, recorded_at))
             if validate is not None:
                 validate(self)
             self.db.commit()

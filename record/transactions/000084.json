@@ -1,9 +1,20 @@
 {
-  "format": 1,
-  "parent": "d9c0161602a0fe585b4db3992aebf00532fb4aec27ce9e8cf7383f7429a5ccb7",
+  "format": 2,
+  "parent": "ba1031cb0f42aed49a972c23cfec478ee90fbfb828e20a2bff0589760c3f2d99",
   "expected_head": 83,
   "actor": "ChatGPT",
   "reason": "Owner requests general commitment scheme; preserve existing specialized commitment identities",
+  "transaction_id": "60f181b0-3f0b-5403-a887-504f0ff6bcac",
+  "parent_id": "1b9e50dc-789b-5662-a36a-cfd8b0fb6a0a",
+  "recorded_at": null,
+  "legacy": {
+    "digest": "e2dd7d2ef845674a4616996521042c15d159dc4b62e8cd83aef8ba82e215be11",
+    "git": {
+      "commit": "3c9ceb9daf110c471d2b6210b758514afec54b7d",
+      "committed_at": "2026-12-11T23:13:02Z",
+      "path": "record/transactions/000084.json"
+    }
+  },
   "commands": [
     {"data":{"code":"COMMITMENT","ontology":{"closed":true,"fields":["dca5e000-0000-4000-8000-000000000007"],"require_standing":true,"required":[],"standing_vocabulary":"dca5e000-0000-4000-8000-000000000006","transitions":null},"properties":{"2c58eb5f-d90c-4206-814e-d5aac828f399":"An independently addressable undertaking not better represented by a specialized commitment type. Standing is not fulfillment."},"relation":null,"standing":null,"successors":[],"type_id":null,"withdrawn":false},"id":"0e27814c-7511-4b13-80ca-a8319396f35f","kind":"type","operation":"create"},
     {"data":{"code":"commitment-origin","ontology":{"source_types":["0e27814c-7511-4b13-80ca-a8319396f35f"],"target_types":["dca5e000-0000-4000-8000-000000000010"]},"properties":{"2c58eb5f-d90c-4206-814e-d5aac828f399":"Attributed source of a general undertaking."},"relation":null,"standing":null,"successors":[],"type_id":null,"withdrawn":false},"id":"4ea0b505-cfa7-4969-a40a-8e29132ef8f0","kind":"predicate","operation":"create"},

@@ -1,9 +1,20 @@
 {
-  "format": 1,
-  "parent": "8fdadbebf13790a458d75c2b45d5edcb1ed83028848ab8bcdc84992d253906de",
+  "format": 2,
+  "parent": "6dc10357ac7811172b258afdd08b57986eff29962d43b110e27a623c4fc3a2bc",
   "expected_head": 68,
   "actor": "ChatGPT",
   "reason": "Install bounded goal and requirement ontology (#89), owner authorized pilot",
+  "transaction_id": "3d68e5e7-329a-5543-934b-0b4e419c063c",
+  "parent_id": "58a9e95a-856d-55f1-81d6-2a0b403f8085",
+  "recorded_at": null,
+  "legacy": {
+    "digest": "a0085a93e32fb452621276eea19f1b9af163ffdd002620794d840a49aac0efae",
+    "git": {
+      "commit": "dd0c4c1fc504ade58a5edd002eefce37a39b404c",
+      "committed_at": "2026-12-11T19:42:35Z",
+      "path": "record/transactions/000069.json"
+    }
+  },
   "commands": [
     {"data":{"code":"acceptance-criteria","ontology":{"many":false,"target_kind":null,"value_type":"json","vocabulary":null},"properties":{"2c58eb5f-d90c-4206-814e-d5aac828f399":"Nonempty list of assessable acceptance criteria for the requirement."},"relation":null,"standing":null,"successors":[],"type_id":null,"withdrawn":false},"id":"eecbb517-aefc-4c59-bc1a-cfb191467a67","kind":"field","operation":"create"},
     {"data":{"code":"satisfaction-assessment","ontology":{"many":false,"target_kind":null,"value_type":"json","vocabulary":null},"properties":{"2c58eb5f-d90c-4206-814e-d5aac828f399":"Exact requirement and observation revision pins, assessed outcome and rationale."},"relation":null,"standing":null,"successors":[],"type_id":null,"withdrawn":false},"id":"3d7928e2-71db-4c3f-a888-e519ced2fc37","kind":"field","operation":"create"},

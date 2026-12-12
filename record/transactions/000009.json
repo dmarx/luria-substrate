@@ -1,9 +1,20 @@
 {
-  "format": 1,
-  "parent": "6b643c39d1fa34c3d6a4fffcaacb7395f7c609752a766f5eb12044c0d978e283",
+  "format": 2,
+  "parent": "ff1fc761db3e1ab08d0d4382a3dd4169694c189ddf5f32c4249763322856cea1",
   "expected_head": 8,
   "actor": "Codex",
   "reason": "File issue 16 pilot evidence and review boundaries",
+  "transaction_id": "b5422ccd-edf9-5789-bd17-c1b9859e891b",
+  "parent_id": "35f6bfb9-2fe5-5103-b815-0a7377c49db7",
+  "recorded_at": null,
+  "legacy": {
+    "digest": "84fb8bb8b9f5e20f4db77d50e6f1b6fd9019bf81d3ca505fc45dbb7e9852dd84",
+    "git": {
+      "commit": "989e3ad06c0b4475ca595f04cc4350393fc0c147",
+      "committed_at": "2026-12-10T22:57:46Z",
+      "path": "record/transactions/000009.json"
+    }
+  },
   "commands": [
     {"data":{"code":null,"properties":{},"relation":null,"standing":null,"successors":[],"text":{"authors":["Codex"],"content":"\n## Bounded field and standing translation preserves six Nucleation documents\n\nIssue #16 piloted scheme-scoped native fields, vocabulary members including\nunobserved terms, and interpreted assignments alongside exact authored bytes.\nClosed vocabulary values bind to native terms. Open values remain strings.\nReference fields hold interpreted spellings and separate assertions hold\nnormalized references. The pinned reader exposes no allowed-transition\ncontract. The importer retains standing roles and transition declarations\nas evidence and leaves native transition policy unset.\n\nAt Nucleation 44ca87077b4f7766f425fb6334bf59cd4f77aa4b with Luria reader\n6a9d836918445dae08bdeeaad90b2daa9b8c6bb8, six documents yielded 39,139\nrecovered bytes, 81 exact normalized rows, six matching conditional\nreadings, two direct assertions and three held rows matching Clingo.\nThere were zero native findings or projection gaps. LEAD priority bounds\nand defaults and LIT field groups remain unsupported by native enforcement.\nThe pinned eight-document Luria pilot passed with 83 normalized rows,\neight conditional readings and three held rows. All 90 integration tests\npassed. A counterfeit normalized readback vetoed the import. The pinned\nreader kept the original formerly spelling unresolved during initial\nfixture development. The regression exercises a configured rendered alias.\n\nReproduce both samples with docs/native-import-pilot.md. Owner review\nunder ADR-009 and Q-001 should address the missing enforcement cases and\nthe separation of authored and interpreted assignments before broadening\nthe corpus scope.\n","source":null},"type_id":null,"withdrawn":false},"id":"b4a2f8a7-f22d-4306-9b85-9f12a23941ec","kind":"fragment","operation":"create"},
     {"data":{"code":"OBS-011","properties":{},"relation":null,"standing":"dca5e000-0000-4000-8000-000000000001","successors":[],"text":{"pieces":[["bd5b7eee-5d12-4cef-93bb-e5066f81c00a","b4a2f8a7-f22d-4306-9b85-9f12a23941ec",0,1606]]},"type_id":"dca5e000-0000-4000-8000-00000000000e","withdrawn":false},"id":"98b2ebc9-e93e-4783-96ce-1ac23bfa2f3e","kind":"composition","operation":"create"},

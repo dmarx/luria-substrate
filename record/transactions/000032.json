@@ -1,9 +1,20 @@
 {
-  "format": 1,
-  "parent": "4f7dfef1a625de87c22bf5c394feb9bb2c63f1f4062e1dece21572068d7dbefa",
+  "format": 2,
+  "parent": "b78f40af9289daa9efe32555cbd7753a1c415b2cadf8fd05c0afbf98d41f6ad4",
   "expected_head": 31,
   "actor": "ChatGPT",
   "reason": "Owner explicitly authorized recording repository organization and tidiness as an Active project design principle",
+  "transaction_id": "016b8f39-b078-509f-8c9c-da46f52df7ac",
+  "parent_id": "e52655d5-1482-584c-8596-c9101c197f37",
+  "recorded_at": null,
+  "legacy": {
+    "digest": "2639941b5200aef3ce8443597a10a8936d85bfdaad00653227aab0de88d7943c",
+    "git": {
+      "commit": "754baab077b5275c15caa0ee1690421c3e2f57c3",
+      "committed_at": "2026-12-11T05:53:40Z",
+      "path": "record/transactions/000032.json"
+    }
+  },
   "commands": [
     {"data":{"code":"SRC-REPOSITORY-ORGANIZATION","properties":{"dca5e000-0000-4000-8000-000000000008":"https://github.com/dmarx/luria-substrate/pull/48#issuecomment-7611301441","dca5e000-0000-4000-8000-00000000000a":"Owner direction on repository organization, recorded in PR #48"},"relation":null,"standing":null,"successors":[],"type_id":"dca5e000-0000-4000-8000-000000000010","withdrawn":false},"id":"7d34bb1e-ecca-4f93-a06a-ccb195fa0033","kind":"entity","operation":"create"},
     {"data":{"code":null,"properties":{},"relation":null,"standing":null,"successors":[],"text":{"authors":["ChatGPT"],"content":"\n## Keep the repository organized, tidy and easy to change\n\nA coherent, navigable working tree is a project priority, not optional polish. Contributors should feel empowered to move, rename, consolidate or delete files and obsolete implementation artifacts when doing so improves organization, clarity or maintainability. Treat repository cleanup as normal development, and leave the working tree better organized than before.\n\nSeparate maintained documentation and guides (docs/) from empirical investigations, reports and supporting measurements (reports/), and keep authoritative knowledge and history in the native record. Avoid stale copies, redundant indexes, temporary scaffolding and compatibility artifacts without a real requirement. Update current references and consumers as part of a move or deletion. Do not retain forwarding pages or obsolete paths solely to preserve old links. Git history preserves prior repository states; use commit-pinned references for historical evidence rather than making the current tree an archive of past layouts.\n\nPreserve actual supported interfaces, reproducibility and evidence; handle migrations or compatibility deliberately where a genuine consumer or contract warrants it. This principle does not authorize rewriting immutable native history, erasing evidence, or bypassing review. Prefer a clean current structure over speculative backward compatibility.\n","source":"Owner-authorized repository convention; PR #48 discussion"},"type_id":null,"withdrawn":false},"id":"b95db0b5-e4bb-4c32-9181-0fe65dde9b4c","kind":"fragment","operation":"create"},

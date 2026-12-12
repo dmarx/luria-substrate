@@ -1,9 +1,20 @@
 {
-  "format": 1,
-  "parent": "e84eb9ae9c8f4899dd61714706f16741bef68762acb31d77f8d0c11dc200e658",
+  "format": 2,
+  "parent": "66f820d143a558cadccd1e8ba3f93b5524eccd7d9188467b02bfdcf5180b6d8b",
   "expected_head": 75,
   "actor": "ChatGPT",
   "reason": "Reconcile #72 source transaction 60 (ec4c7f4474a21f6b4b3c25ccaa7da9df1f7b6e49bc7a6725aca5ea7ba7246c89)",
+  "transaction_id": "fc54cd85-d4e3-5e4f-8f17-79beebe795cb",
+  "parent_id": "d67f1b44-98bc-5d04-9c25-727560b18356",
+  "recorded_at": null,
+  "legacy": {
+    "digest": "70ccb17385b11e1a1b53182d57d40b7a9bfd6c0b9e5404cfd1b8647e96885dc5",
+    "git": {
+      "commit": "00bf9d9d04a205d5c0fbaa409ac4380a9d9f19e8",
+      "committed_at": "2026-12-11T20:43:05Z",
+      "path": "record/transactions/000076.json"
+    }
+  },
   "commands": [
     {"data":{"code":"SRC-TESTS-AS-DOCUMENTATION","properties":{"dca5e000-0000-4000-8000-000000000008":"https://github.com/dmarx/luria-substrate/pull/68#issuecomment-7615997591","dca5e000-0000-4000-8000-00000000000a":"Owner requests tests as documentation guideline and traceable DP-013 influence"},"relation":null,"standing":null,"successors":[],"type_id":"dca5e000-0000-4000-8000-000000000010","withdrawn":false},"id":"ea7b9b14-08c6-481b-904f-82690fd5d752","kind":"entity","operation":"create"},
     {"data":{"code":"SRC-EXPLANATORY-QUERY-TESTS","properties":{"dca5e000-0000-4000-8000-000000000008":"https://github.com/dmarx/luria-substrate/commit/6a6daf9c2f68fb2b60c61fc4ad0d9cfea584d458","dca5e000-0000-4000-8000-00000000000a":"Commentary on independent query and ontology test contracts"},"relation":null,"standing":null,"successors":[],"type_id":"dca5e000-0000-4000-8000-000000000010","withdrawn":false},"id":"3172dbdf-33b3-4522-916a-950c02499cac","kind":"entity","operation":"create"},

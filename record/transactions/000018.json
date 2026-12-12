@@ -1,9 +1,20 @@
 {
-  "format": 1,
-  "parent": "e85107956e3d6e75f1973461d4660e885b3f37714203b4a1f2a44a999731b597",
+  "format": 2,
+  "parent": "bedab527eab99ed2d68c44cc41a36e0024285306c0bd058bc6c806dc1c70f764",
   "expected_head": 17,
   "actor": "dmarx",
   "reason": "Owner explicitly authorized adoption of all four proposed entries (Q-001, Q-002, ADR-008, ADR-010); adoption does not assert completion of their research or replacement gates.",
+  "transaction_id": "77579fe9-4943-536e-b915-557682a4e5a9",
+  "parent_id": "abe99e16-a5e0-5ff2-b97b-35992441f6dd",
+  "recorded_at": null,
+  "legacy": {
+    "digest": "1e857c16f41f279cf911033ec97157de33c089a63854532d9d01b47d85640ea0",
+    "git": {
+      "commit": "f3e7482a40a9f2dd1ba5d7040bc8ec97c58a2cdb",
+      "committed_at": "2026-12-11T04:04:04Z",
+      "path": "record/transactions/000018.json"
+    }
+  },
   "commands": [
     {"data":{"standing":"dca5e000-0000-4000-8000-000000000001"},"id":"dca5e000-0000-4000-8000-0000000000e5","kind":null,"operation":"revise"},
     {"data":{"standing":"dca5e000-0000-4000-8000-000000000001"},"id":"dca5e000-0000-4000-8000-0000000000ec","kind":null,"operation":"revise"},

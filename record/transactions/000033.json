@@ -1,9 +1,20 @@
 {
-  "format": 1,
-  "parent": "2639941b5200aef3ce8443597a10a8936d85bfdaad00653227aab0de88d7943c",
+  "format": 2,
+  "parent": "07cfeecceae9abad5f3373f809cf7510fb7c4bb161344510faf654cea546dca6",
   "expected_head": 32,
   "actor": "ChatGPT",
   "reason": "Author bounded native publication specifications (#47), no governing policy adoption",
+  "transaction_id": "3fa92f53-8dca-5117-95e2-79736a5c05f5",
+  "parent_id": "016b8f39-b078-509f-8c9c-da46f52df7ac",
+  "recorded_at": null,
+  "legacy": {
+    "digest": "5585576d26102cd39f6429c5f5ed53b1c9102c70783cdbfa8ca0e18c32387e0c",
+    "git": {
+      "commit": "f29707d1ce6b47ec0cefaccfd9abef82144f9ccf",
+      "committed_at": "2026-12-11T06:17:13Z",
+      "path": "record/transactions/000033.json"
+    }
+  },
   "commands": [
     {"data":{"code":"publication-definition","ontology":{"many":false,"target_kind":null,"value_type":"json","vocabulary":null},"properties":{},"relation":null,"standing":null,"successors":[],"type_id":null,"withdrawn":false},"id":"4b288e78-ab76-4915-95ab-43509d3813ed","kind":"field","operation":"create"},
     {"data":{"code":"PUBLICATION-SPECIFICATION","ontology":{"closed":true,"fields":["4b288e78-ab76-4915-95ab-43509d3813ed"],"require_standing":false,"required":["4b288e78-ab76-4915-95ab-43509d3813ed"],"standing_vocabulary":null,"transitions":null},"properties":{},"relation":null,"standing":null,"successors":[],"type_id":null,"withdrawn":false},"id":"0dbf9900-63a2-46f3-8e5f-17e430ad4d02","kind":"type","operation":"create"},

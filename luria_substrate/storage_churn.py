@@ -12,7 +12,7 @@ import tempfile
 from time import perf_counter
 
 from .import_projection import ImportRecord
-from .kernel import FORMATS, encode, physical_manifest
+from .kernel import FORMATS, encode, physical_manifest, commit_times
 from .value_pool import ValuePool
 from .migration import migrate
 from .native_import import _id, import_sample, native_held, read_sample
@@ -45,6 +45,7 @@ def logical_state(db):
                         for row in rows] for table, rows in data.items()}
     return {**{table: sorted(rows) for table, rows in data.items()},
             "commits": list(db.execute("SELECT * FROM commits ORDER BY revision")),
+            "commit_time": commit_times(db),
             "text": list(db.execute(
                 "SELECT k.object_id,s.body FROM text_search_key k JOIN text_search s "
                 "ON k.rowid=s.rowid ORDER BY k.object_id"))}

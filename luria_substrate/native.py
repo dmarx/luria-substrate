@@ -160,6 +160,7 @@ class CommitInfo:
     actor: str
     reason: str
     events: tuple[SemanticEvent, ...]
+    recorded_at: str | None = None
 
 
 class Record:
@@ -255,14 +256,15 @@ class Record:
 
     def commit_info(self, revision: int) -> CommitInfo:
         row = self._store.db.execute(
-            "SELECT actor, reason FROM commits WHERE revision=?", (revision,)
+            "SELECT c.actor, c.reason, t.recorded_at FROM commits c "
+            "LEFT JOIN commit_time t USING(revision) WHERE c.revision=?", (revision,)
         ).fetchone()
         if row is None:
             raise ValueError("unknown commit")
         events = tuple(SemanticEvent(c, oid, op, before or None, after)
                        for c, oid, op, before, after in sorted(
                            self._store.lookup("events_at", (revision,))))
-        return CommitInfo(revision, *row, events)
+        return CommitInfo(revision, row[0], row[1], events, row[2])
 
     def transaction(self, *, actor: str, reason: str, expected_head: int | None = None):
         return Transaction(self, actor, reason, self.head if expected_head is None else expected_head)
@@ -291,6 +293,7 @@ class Transaction:
         self.expected_head = expected_head
         self._commands: dict[str, Command] = {}
         self._closed = False
+        self._recorded_at = None
 
     def _stage(self, oid, op, kind, data):
         if self._closed:
@@ -428,7 +431,13 @@ class Transaction:
         if any(rev.kind not in KINDS for rev in after.values()):
             raise InvalidMutation("unsupported native kind")
 
-    def commit(self, *, validate: Callable[[Record], None] | None = None) -> Commit:
+    def commit(self, *, validate: Callable[[Record], None] | None = None,
+               recorded_at: str | None = None) -> Commit:
+        # Direct callers may supply a time; absent evidence remains unknown.
+        # Journal replay supplies the original timestamp, never a new clock reading.
+        if self._recorded_at is not None and recorded_at not in (None, self._recorded_at):
+            raise InvalidMutation("cannot replace a staged recording time")
+        recorded_at = self._recorded_at if self._recorded_at is not None else recorded_at
         if self._closed or not self._commands:
             raise InvalidMutation("transaction closed or empty")
         self._closed = True
@@ -458,4 +467,5 @@ class Transaction:
             })
         return store.apply(added=added, removed=removed, actor=self.actor,
                            reason=self.reason, expected_head=self.expected_head,
+                           recorded_at=recorded_at,
                            validate=(lambda _: validate(record)) if validate else None)

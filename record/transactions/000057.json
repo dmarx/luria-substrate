@@ -1,9 +1,20 @@
 {
-  "format": 1,
-  "parent": "55447c940d8492dd056d94859dccf1e1032b15fdc79ecacf74e28f8a60c48699",
+  "format": 2,
+  "parent": "18b679258aa84d53cc144e7d9cb6bb4ac534604954abed264ac05d385b92cbd0",
   "expected_head": 56,
   "actor": "ChatGPT",
   "reason": "Owner explicitly authorizes adoption of DP-014 and related rationale refinement; preserve original authorship and distinguish Nucleation standing from local policy",
+  "transaction_id": "a624ab66-57f7-5f40-b552-0273f4c1edae",
+  "parent_id": "871bf650-3309-5b70-a5ad-fa0c3df9bb5e",
+  "recorded_at": null,
+  "legacy": {
+    "digest": "d70e1e50c4faa385ceda0aec0360ed8e75f23f0d43915c9836ce063026e8bdca",
+    "git": {
+      "commit": "e2f8f8f17bb5e678111fd28832bdfb76377fe60c",
+      "committed_at": "2026-12-11T15:59:11Z",
+      "path": "record/transactions/000057.json"
+    }
+  },
   "commands": [
     {"data":{"code":"NU-CLAIM-182","properties":{"dca5e000-0000-4000-8000-000000000008":"https://github.com/dmarx/Nucleation/blob/44ca87077b4f7766f425fb6334bf59cd4f77aa4b/record/claims.d/CLAIM-182.md","dca5e000-0000-4000-8000-00000000000a":"Addressability, not storage, anchors (Active v5)"},"relation":null,"standing":null,"successors":[],"type_id":"dca5e000-0000-4000-8000-000000000010","withdrawn":false},"id":"835da906-88f4-445e-ac9f-bc67b592420f","kind":"entity","operation":"create"},
     {"data":{"code":"NU-CLAIM-185","properties":{"dca5e000-0000-4000-8000-000000000008":"https://github.com/dmarx/Nucleation/blob/44ca87077b4f7766f425fb6334bf59cd4f77aa4b/record/claims.d/CLAIM-185.md","dca5e000-0000-4000-8000-00000000000a":"Nucleation threshold is persistence (Active v6)"},"relation":null,"standing":null,"successors":[],"type_id":"dca5e000-0000-4000-8000-000000000010","withdrawn":false},"id":"c0d3c0d1-b54e-48f3-948c-65147078299c","kind":"entity","operation":"create"},

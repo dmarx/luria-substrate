@@ -1,9 +1,20 @@
 {
-  "format": 1,
-  "parent": "c49c5908f28c4f0b3e9891fe6611fee77133843ed0ce1f77a7e598b322d93a62",
+  "format": 2,
+  "parent": "a673b1d7206bedc8ed2ce7817b7b36451217d31efee0e9d36e80750a4e21b35f",
   "expected_head": 12,
   "actor": "Codex",
   "reason": "File issue 19 native benchmark evidence and scope",
+  "transaction_id": "476429a4-eaea-5966-a797-580b3ae9f5f9",
+  "parent_id": "395c6c68-f8e6-54f2-bb35-2bcd4416d2f9",
+  "recorded_at": null,
+  "legacy": {
+    "digest": "e16f057a1103c53e9149d85bfbba15fadff6b2c7b8021df103253729612bfe45",
+    "git": {
+      "commit": "81ef01909f135c5fd897802021c1e8ca67dfe55f",
+      "committed_at": "2026-12-10T23:40:29Z",
+      "path": "record/transactions/000013.json"
+    }
+  },
   "commands": [
     {"data":{"code":null,"properties":{},"relation":null,"standing":null,"successors":[],"text":{"authors":["Codex"],"content":"\n## Native Nucleation pilot measures format and cache costs on bounded samples\n\nIssue #19 compared JSON, compact and interned storage on nested eight-\nand 24-document samples at Nucleation 44ca87077b4f7766f425fb6334bf59cd4f77aa4b\nwith the pinned Luria reader 6a9d836918445dae08bdeeaad90b2daa9b8c6bb8.\nTwenty-one serial fresh-process measurements include three expanded interned\ncache ablations. The raw measurements and reproduction commands are in\ndocs/native-nucleation-benchmark.md and its linked JSONL. The 24-document\nsample spans 12 schemes and retains dense and sparse relationships and\nvaried source text. The other 13,984 documents stay outside the native\nimport. Neither tier includes unresolved targets or explicit null metadata.\n\nEvery repetition agreed on the source and complete initial and final\nlogical digests within its tier. Clingo verified 3 and 13 induced held\ntuples and matched the complete set after assertion withdrawal and\nrestoration. The independent source scan matched 598 and 2,502 FTS spans.\nTwo commits by an external writer per pinned read retained the original\nbody and search view until release. Each local edit evaluated 26 native\noperator partitions and no held partitions. A deliberately counterfeit\nexpected source digest failed before measurements were accepted.\n\nOn the expanded sample the median initial database sizes were 49.2 MiB\nJSON, 13.1 MiB compact and 9.0 MiB interned. Median edit commits were\n77.85, 85.15 and 49.68 ms. With the interned cache disabled the median was\n106.62 ms. Median expanded cumulative churn WAL was 8.77, 5.14 and\n4.93 MiB respectively. The selected input's read phase took 3.34\u20134.13 s\nacross both tiers, and measured peak process RSS was about 282\u2013283 MiB.\nThese memory readings include upstream source parsing and do not isolate\nstorage costs.\n\nBoth read working sets fit the interned cache. This measures a useful\nregime for cache and physical format comparisons with existing data.\nEviction pressure, longer churn, native ontology edits, reconciliation\nlatency, and representative full-corpus replay remain unmeasured in this\npilot. Review sample fidelity and resource limits before scaling the\nnative run. Proposed ADR-008 and ADR-010 remain proposed.\n","source":null},"type_id":null,"withdrawn":false},"id":"dcfbe098-d868-41ec-b2b2-f0c6a06308ca","kind":"fragment","operation":"create"},
     {"data":{"code":"OBS-014","properties":{},"relation":null,"standing":"dca5e000-0000-4000-8000-000000000001","successors":[],"text":{"pieces":[["b95babe1-9169-480e-93e0-7d73fb557a1a","dcfbe098-d868-41ec-b2b2-f0c6a06308ca",0,2230]]},"type_id":"dca5e000-0000-4000-8000-00000000000e","withdrawn":false},"id":"4bcd73aa-6e95-4604-a875-e05c2ea5bfb1","kind":"composition","operation":"create"},

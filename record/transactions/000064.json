@@ -1,9 +1,20 @@
 {
-  "format": 1,
-  "parent": "6837a7ff97760f72d0722192ce3c47dde921e931aef02363ad17945176d912ff",
+  "format": 2,
+  "parent": "31afc1ceb3ce45f1e18a542a9c03e2eee193891ba890c51c02a7be23435d1dde",
   "expected_head": 63,
   "actor": "ChatGPT",
   "reason": "Owner explicitly authorizes adoption of GL-007 in conversation; paired measurements replicated, protocol pilot validated",
+  "transaction_id": "023cc4d4-deaa-5116-8161-5ba6f56d5892",
+  "parent_id": "774746b1-4e3e-5971-b79b-f102c977ef76",
+  "recorded_at": null,
+  "legacy": {
+    "digest": "75f244436ec21c12917b90954260805b108d5368a2a9602a6c13f90085159a2b",
+    "git": {
+      "commit": "5afd64cb87930bc5948d0f982a172f84697ab05b",
+      "committed_at": "2026-12-11T18:27:43Z",
+      "path": "record/transactions/000064.json"
+    }
+  },
   "commands": [
     {"data":{"standing":"dca5e000-0000-4000-8000-000000000001"},"id":"9b7e064d-8812-40be-9d29-0e715f0f73a5","kind":null,"operation":"revise"}
   ]

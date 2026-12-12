@@ -1,9 +1,20 @@
 {
-  "format": 1,
-  "parent": "75f244436ec21c12917b90954260805b108d5368a2a9602a6c13f90085159a2b",
+  "format": 2,
+  "parent": "3ba32947720ed1926c294a0fa88601c3837b88cef58f7796c813dbbc9ed63ef4",
   "expected_head": 64,
   "actor": "ChatGPT",
   "reason": "Retrospectively register native replay design implementing adopted GL-007",
+  "transaction_id": "7f6db672-b181-562f-9e45-5ca67c67a11f",
+  "parent_id": "023cc4d4-deaa-5116-8161-5ba6f56d5892",
+  "recorded_at": null,
+  "legacy": {
+    "digest": "c23cb813471123a5607faaf3fdebe55f3d2aa255078df16854b63a3628135288",
+    "git": {
+      "commit": "c1aad25d4e000bf65d9a886bda90ca673a4bdb2b",
+      "committed_at": "2026-12-11T18:41:57Z",
+      "path": "record/transactions/000065.json"
+    }
+  },
   "commands": [
     {"data":{"code":null,"properties":{},"relation":null,"standing":null,"successors":[],"text":{"authors":["ChatGPT"],"content":"\n## Paired native journal replay\n\nPinned project journal head 60; fresh file and process per arm, same worker, six uninstrumented pairs per storage format with balanced AB/BA ordering and seeded format-order shuffle (83), one instrumented pair per format. Time staged native transaction resolution and maintenance across 60 transactions, excluding input parsing and final state verification. Compare total replay latency within each pair; exact decoded logical facts, partitions, dependencies, contributions and history digest across arms and formats, per-transaction evaluated counts, contract findings, migration obligations and reopen. Trace SQL separately. Process and file size ceilings are pilot containment, not kernel policy. Native project history is not representative full Nucleation. No independent-host inference or preregistration claim.\n","source":null},"type_id":null,"withdrawn":false},"id":"db2bef5e-b1fb-4cf4-94ba-0f234ce687d3","kind":"fragment","operation":"create"},
     {"data":{"code":"PROTO-002","properties":{},"relation":null,"standing":null,"successors":[],"text":{"pieces":[["504f97b2-4598-4011-b883-b8a6dbfaf7cf","db2bef5e-b1fb-4cf4-94ba-0f234ce687d3",0,852]]},"type_id":"47fb8adb-85e8-40bb-b18b-23b5c4c5d8c4","withdrawn":false},"id":"a6f9268b-6f6d-441e-808f-47f2eb99fae2","kind":"composition","operation":"create"}

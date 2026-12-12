@@ -1,0 +1,1078 @@
+{
+  "format": 1,
+  "source_commit": "be024960976f046a03e71f146d70579989c9a78f",
+  "source_archive": "refs/heads/archive/history-pre-v2-89",
+  "tool_commit": "0dcaf33171fe40c84383e9079d3d1c7cb848aac2",
+  "source_head": 89,
+  "source_digest": "7bfcc8f493e74aabe00d19e785a28e7e55317a0009335afa3864dff5fc1d62cc",
+  "successor_digest": "09a071e0064aef86bc588e7b4d0791da24d3f3cbf11cf90fdbd1ae9c85821b51",
+  "selection": "First reachable Git commit containing exact original entry bytes in reverse Git log order; committer time is a publication proxy, not native time.",
+  "verified_logical_digests": {
+    "json": "59b038e941d617ac4c8eccc36fea1805d68c4bb2c6fbc373866a6375f69595d7",
+    "compact": "59b038e941d617ac4c8eccc36fea1805d68c4bb2c6fbc373866a6375f69595d7",
+    "interned": "59b038e941d617ac4c8eccc36fea1805d68c4bb2c6fbc373866a6375f69595d7"
+  },
+  "entries": [
+    {
+      "sequence": 1,
+      "id": "30b03138-0419-52c9-aa99-7fc9db5c4a31",
+      "original_digest": "0eb18c1de98ee5dd589cbf615ade0f3e1c519fd8256e75cec283fd9cc8666b12",
+      "migrated_digest": "57276d2440e79338bf7bd92795407378d7694b3abf90bbdc8fe005d62b95c150",
+      "command_encoding_changed": true,
+      "git": {
+        "commit": "fa8fa3cf27dd2642c1ed86c56646f4b4a8fae042",
+        "committed_at": "2026-12-10T20:59:24Z",
+        "path": "record/transactions/000001.json"
+      }
+    },
+    {
+      "sequence": 2,
+      "id": "efc3096a-e3ab-5b20-b482-5fc184c23ba0",
+      "original_digest": "279157cb0a38f84f0da683fcac71aa193614b4de8bff7b0fd5cc82261f420abe",
+      "migrated_digest": "d1c32f05225e7778651bf5e39c484dfb7944be70a155a02469ac0d309826df4e",
+      "command_encoding_changed": true,
+      "git": {
+        "commit": "fa8fa3cf27dd2642c1ed86c56646f4b4a8fae042",
+        "committed_at": "2026-12-10T20:59:24Z",
+        "path": "record/transactions/000002.json"
+      }
+    },
+    {
+      "sequence": 3,
+      "id": "0af7d66e-255a-539a-a1ff-0cf31a7e50a5",
+      "original_digest": "3fd83490c19a97d8e63885ab3a26aaa19852e122ec974e795714e8a6c01777e3",
+      "migrated_digest": "1eeff9bb17661a67b4ede8f5b0f0b3796fc98257a8f27315eac206a66bce52f6",
+      "command_encoding_changed": true,
+      "git": {
+        "commit": "500192f119a540939979a24d30bcb89ecd82dd92",
+        "committed_at": "2026-12-10T21:16:41Z",
+        "path": "record/transactions/000003.json"
+      }
+    },
+    {
+      "sequence": 4,
+      "id": "2727bfdf-5cda-5fc9-99f1-319a6d617c0b",
+      "original_digest": "9687e0760334382931fb0964457853e8fbd90e658799c8a9ceb0f364ca1fb716",
+      "migrated_digest": "6ec518aba9ce448be556f4efe1ab610eedbfe161245873a4e21014c8cf1866d1",
+      "command_encoding_changed": true,
+      "git": {
+        "commit": "d21bdfae2d5d842c181f12e3e161e22a67bc11a3",
+        "committed_at": "2026-12-10T21:30:30Z",
+        "path": "record/transactions/000004.json"
+      }
+    },
+    {
+      "sequence": 5,
+      "id": "64377aa5-c5aa-52b8-93ce-675413d14534",
+      "original_digest": "f88365da09eab360e15fbfc36e946e78b99843c13e77c57e3472fa6974be7cc2",
+      "migrated_digest": "fc628d951cac3b34b0d9a14fd6f44c230f0463396c47093cbbc472ba234d1114",
+      "command_encoding_changed": true,
+      "git": {
+        "commit": "547460cb44ffd9348b3e8cca0b096e8b3c8fe0d7",
+        "committed_at": "2026-12-10T22:06:01Z",
+        "path": "record/transactions/000005.json"
+      }
+    },
+    {
+      "sequence": 6,
+      "id": "f21b1813-1c3c-597f-b417-4d3a56ee9cb8",
+      "original_digest": "6712770a8867736c0150f942f814e1b9242f3559449bccd07551fd243a756d0f",
+      "migrated_digest": "33479d8dcb290e16807a8dec96c48165f2889541a5b791199302946846ac9cb2",
+      "command_encoding_changed": true,
+      "git": {
+        "commit": "5c30c6bab3c1a717bc65c3b17b69b19e3f6b7dfe",
+        "committed_at": "2026-12-10T22:16:02Z",
+        "path": "record/transactions/000006.json"
+      }
+    },
+    {
+      "sequence": 7,
+      "id": "eaaec81e-845d-5ee9-a89a-5628c8ea96d4",
+      "original_digest": "dd1db28d1c52a72a9f1e1d08d2b5f67342376a6280ace37be856893c5534aae0",
+      "migrated_digest": "cfd1a43480306c8ad530c4265b883d2aa744154a9e559415b79e01c68424008f",
+      "command_encoding_changed": true,
+      "git": {
+        "commit": "6e2700b88aa1a9a55f71ad1cc8e2dbc37abe4b8b",
+        "committed_at": "2026-12-10T22:27:42Z",
+        "path": "record/transactions/000007.json"
+      }
+    },
+    {
+      "sequence": 8,
+      "id": "35f6bfb9-2fe5-5103-b815-0a7377c49db7",
+      "original_digest": "6b643c39d1fa34c3d6a4fffcaacb7395f7c609752a766f5eb12044c0d978e283",
+      "migrated_digest": "ff1fc761db3e1ab08d0d4382a3dd4169694c189ddf5f32c4249763322856cea1",
+      "command_encoding_changed": true,
+      "git": {
+        "commit": "5e9b363b7191390533fca64683903211c04eb5c1",
+        "committed_at": "2026-12-10T22:48:36Z",
+        "path": "record/transactions/000008.json"
+      }
+    },
+    {
+      "sequence": 9,
+      "id": "b5422ccd-edf9-5789-bd17-c1b9859e891b",
+      "original_digest": "84fb8bb8b9f5e20f4db77d50e6f1b6fd9019bf81d3ca505fc45dbb7e9852dd84",
+      "migrated_digest": "adb9b524152cd2d9b92bfb27d6b29acd16c95e3dd134df212ec96466f65eae13",
+      "command_encoding_changed": false,
+      "git": {
+        "commit": "989e3ad06c0b4475ca595f04cc4350393fc0c147",
+        "committed_at": "2026-12-10T22:57:46Z",
+        "path": "record/transactions/000009.json"
+      }
+    },
+    {
+      "sequence": 10,
+      "id": "e47fb105-2171-5cd4-834c-8ed3080395b3",
+      "original_digest": "2de1cae86f8b36f89b95d9af015d98e208757e6465bc0cda24e36eb00cf81e36",
+      "migrated_digest": "e60317ac0371481fe6a3b5a5c535c746aee971b4c2e8219c2bf0917f7bb73d00",
+      "command_encoding_changed": false,
+      "git": {
+        "commit": "4c75df1cf8c054a4e2c39c31c9aff5a12173c3d5",
+        "committed_at": "2026-12-10T23:08:59Z",
+        "path": "record/transactions/000010.json"
+      }
+    },
+    {
+      "sequence": 11,
+      "id": "1b79f862-12d7-5014-8436-eb653a9645a8",
+      "original_digest": "dff84a9a4bda82270f038ec08f8fb87ca6a076ad746f00b4c61968fb788b01e7",
+      "migrated_digest": "a894f871f239b9131f4b2652d614243459c64ee27425afa57dbe1f4b47a0a6d9",
+      "command_encoding_changed": false,
+      "git": {
+        "commit": "7142b0ddf8b0b3cf4f5ea1eb2ae19f5f8f31eb27",
+        "committed_at": "2026-12-10T23:08:59Z",
+        "path": "record/transactions/000011.json"
+      }
+    },
+    {
+      "sequence": 12,
+      "id": "395c6c68-f8e6-54f2-bb35-2bcd4416d2f9",
+      "original_digest": "c49c5908f28c4f0b3e9891fe6611fee77133843ed0ce1f77a7e598b322d93a62",
+      "migrated_digest": "a673b1d7206bedc8ed2ce7817b7b36451217d31efee0e9d36e80750a4e21b35f",
+      "command_encoding_changed": false,
+      "git": {
+        "commit": "37364b60d70ecc796f33027ff95e67c0ff7cb6a9",
+        "committed_at": "2026-12-10T23:30:00Z",
+        "path": "record/transactions/000012.json"
+      }
+    },
+    {
+      "sequence": 13,
+      "id": "476429a4-eaea-5966-a797-580b3ae9f5f9",
+      "original_digest": "e16f057a1103c53e9149d85bfbba15fadff6b2c7b8021df103253729612bfe45",
+      "migrated_digest": "b851f1d01bf48c39accf491ed95cd31680201bc449d28af42716eab16f74f262",
+      "command_encoding_changed": false,
+      "git": {
+        "commit": "81ef01909f135c5fd897802021c1e8ca67dfe55f",
+        "committed_at": "2026-12-10T23:40:29Z",
+        "path": "record/transactions/000013.json"
+      }
+    },
+    {
+      "sequence": 14,
+      "id": "c042f118-968b-5620-95c0-a72c6cdd546d",
+      "original_digest": "0368aedd10328c74ce4616336c4315c11cc99afb7519740e765cb154c8aa8c49",
+      "migrated_digest": "fc74ca696b2a4aff51617fa6f9251f69fc284ef4f71883b017d6879b503e3ab8",
+      "command_encoding_changed": false,
+      "git": {
+        "commit": "21edb6956ab75d58eef2fb560c1ce608ff375e80",
+        "committed_at": "2026-12-10T23:50:35Z",
+        "path": "record/transactions/000014.json"
+      }
+    },
+    {
+      "sequence": 15,
+      "id": "b7788f83-d007-577b-b829-f94faa6058f1",
+      "original_digest": "64d49f45c9a2416fc037219a826cd9fe07d6a9e260a3f464a72863ff4efc4414",
+      "migrated_digest": "726f1f818433afe86edb06ca8fc471d8f64847ad5ba8c6d0eef53884b0def713",
+      "command_encoding_changed": false,
+      "git": {
+        "commit": "6519e58545c749f4d77edbf996b17c5db1a693ec",
+        "committed_at": "2026-12-11T00:14:28Z",
+        "path": "record/transactions/000015.json"
+      }
+    },
+    {
+      "sequence": 16,
+      "id": "59238312-ede9-56d4-9923-9c28c244a8fc",
+      "original_digest": "4a1cc7946e849882974602777a48bba7473187a32aa1d206e5aa94fdcb87ca27",
+      "migrated_digest": "240ff631b31811e0a0093ccd951a95ef197da3861e76d00e1fd9b437f95eec7e",
+      "command_encoding_changed": false,
+      "git": {
+        "commit": "6c452236f4aa1e5c00c24a5e4344f993bd6934c0",
+        "committed_at": "2026-12-11T00:33:48Z",
+        "path": "record/transactions/000016.json"
+      }
+    },
+    {
+      "sequence": 17,
+      "id": "abe99e16-a5e0-5ff2-b97b-35992441f6dd",
+      "original_digest": "e85107956e3d6e75f1973461d4660e885b3f37714203b4a1f2a44a999731b597",
+      "migrated_digest": "bedab527eab99ed2d68c44cc41a36e0024285306c0bd058bc6c806dc1c70f764",
+      "command_encoding_changed": false,
+      "git": {
+        "commit": "321561fbb6bcacde6a26c853ec24ab71f2b5b177",
+        "committed_at": "2026-12-11T03:27:50Z",
+        "path": "record/transactions/000017.json"
+      }
+    },
+    {
+      "sequence": 18,
+      "id": "77579fe9-4943-536e-b915-557682a4e5a9",
+      "original_digest": "1e857c16f41f279cf911033ec97157de33c089a63854532d9d01b47d85640ea0",
+      "migrated_digest": "bc6a008df3be72c8e4078662f3b5cb95dfab1b231466a87167d8ae2b477b8605",
+      "command_encoding_changed": false,
+      "git": {
+        "commit": "f3e7482a40a9f2dd1ba5d7040bc8ec97c58a2cdb",
+        "committed_at": "2026-12-11T04:04:04Z",
+        "path": "record/transactions/000018.json"
+      }
+    },
+    {
+      "sequence": 19,
+      "id": "414d1eff-991f-556e-81f4-00ed35d7c0b1",
+      "original_digest": "a633b90dd849051c989a531c08bbf1279b7d983a94b307adcc96c6bfb173e4cc",
+      "migrated_digest": "91c1d47e403b97009517b2885873bd4bdb7c988a4f1b6c8365cae0bfcfab1110",
+      "command_encoding_changed": false,
+      "git": {
+        "commit": "bcaac636f4286db4492f571d9ac8d6dc770353db",
+        "committed_at": "2026-12-11T04:48:04Z",
+        "path": "record/transactions/000019.json"
+      }
+    },
+    {
+      "sequence": 20,
+      "id": "b2cde17d-b1e2-58a0-b0de-4aa1366abc7f",
+      "original_digest": "460b17f46976f0c72e0a5aca9683b224877c3b1aca3f9122571a20075d7a4e23",
+      "migrated_digest": "eedbe39fe2f7aa9bc8852948834671cacd295c4dafb1ef94a7b31602a41f6a83",
+      "command_encoding_changed": false,
+      "git": {
+        "commit": "bcaac636f4286db4492f571d9ac8d6dc770353db",
+        "committed_at": "2026-12-11T04:48:04Z",
+        "path": "record/transactions/000020.json"
+      }
+    },
+    {
+      "sequence": 21,
+      "id": "c9da2501-945a-5cf5-ad77-75145fa031cc",
+      "original_digest": "11bc4e5506b38393e34a4703fe531d6daeda65ada7375e184cbcb05856faeecd",
+      "migrated_digest": "4d2be3cef7a4492e31679a4daab95f438f28a207d3e9ddc91dab3cea5430283e",
+      "command_encoding_changed": false,
+      "git": {
+        "commit": "bcaac636f4286db4492f571d9ac8d6dc770353db",
+        "committed_at": "2026-12-11T04:48:04Z",
+        "path": "record/transactions/000021.json"
+      }
+    },
+    {
+      "sequence": 22,
+      "id": "0229878c-e876-5f7e-b000-caf8fe336ef6",
+      "original_digest": "b71bbd90d8456fb90c7884d60f8dc4ba2bd221266227cc71ca6d415308590e8e",
+      "migrated_digest": "61502ae379752ebf3d073ab8c3c8abdf652303ec32022a0d2b86c828002865f6",
+      "command_encoding_changed": false,
+      "git": {
+        "commit": "f00eed4afc2d55a42600ddc20a15787584365488",
+        "committed_at": "2026-12-11T05:06:43Z",
+        "path": "record/transactions/000022.json"
+      }
+    },
+    {
+      "sequence": 23,
+      "id": "cde8bab5-590c-5339-baac-2a879529a47c",
+      "original_digest": "9decdfd0f159bb3e8c99bc5fb0267b8373d889a519702f12e1b2eb3c0734a359",
+      "migrated_digest": "21deace6de92e13ab24256dc0e83ad5122a1b5b6483bec39c9827d39fb5b0a7f",
+      "command_encoding_changed": false,
+      "git": {
+        "commit": "f00eed4afc2d55a42600ddc20a15787584365488",
+        "committed_at": "2026-12-11T05:06:43Z",
+        "path": "record/transactions/000023.json"
+      }
+    },
+    {
+      "sequence": 24,
+      "id": "aa81787b-1ebb-56fb-b015-5bcf587136d8",
+      "original_digest": "ce34c61eb2629d843f692e88af7212bbd07c737958d9273d4131a430faa04b1d",
+      "migrated_digest": "9a79eef04d7753db80eba3f2f5910fb20ff31ecd424e10dcd10bddbb33c88ebc",
+      "command_encoding_changed": false,
+      "git": {
+        "commit": "f00eed4afc2d55a42600ddc20a15787584365488",
+        "committed_at": "2026-12-11T05:06:43Z",
+        "path": "record/transactions/000024.json"
+      }
+    },
+    {
+      "sequence": 25,
+      "id": "9e7d57f5-1823-547c-8818-ad21b74df2c6",
+      "original_digest": "9cf8add929a52e4dfcf0e27c673fd75c71e6c6880d88dc92725eb3b763715b96",
+      "migrated_digest": "4b7fe08a803665cd48b6100e9fe3e980353e5ad9f73faa17acde4f863537ecb5",
+      "command_encoding_changed": false,
+      "git": {
+        "commit": "f00eed4afc2d55a42600ddc20a15787584365488",
+        "committed_at": "2026-12-11T05:06:43Z",
+        "path": "record/transactions/000025.json"
+      }
+    },
+    {
+      "sequence": 26,
+      "id": "bc861b13-07a7-5aaf-a286-abe8d05df013",
+      "original_digest": "485601f729cf444558531d7cf6971702969952d83cf0f839334e52aa97161794",
+      "migrated_digest": "d215f29b54500c6bbda92d632ef6fd12876449d55a8a589b6e586c32501da5d8",
+      "command_encoding_changed": false,
+      "git": {
+        "commit": "f00eed4afc2d55a42600ddc20a15787584365488",
+        "committed_at": "2026-12-11T05:06:43Z",
+        "path": "record/transactions/000026.json"
+      }
+    },
+    {
+      "sequence": 27,
+      "id": "98a8072c-d42f-5ffc-9bdd-1a31cebff47b",
+      "original_digest": "78585616b8f7f542e187d5dcc4d26b65f0da2ae5a5842b34d9ba8b0e5c0924a4",
+      "migrated_digest": "5188d952530c0f0f7370c25a9783ce8b6e2087cacf1942603de9ef675262047c",
+      "command_encoding_changed": false,
+      "git": {
+        "commit": "f00eed4afc2d55a42600ddc20a15787584365488",
+        "committed_at": "2026-12-11T05:06:43Z",
+        "path": "record/transactions/000027.json"
+      }
+    },
+    {
+      "sequence": 28,
+      "id": "9372dad9-cd73-56dc-b5ef-41ab16b0d98e",
+      "original_digest": "d0f9b44352c3b4cf6d89f814dab674e29ea6e7ea759d6111d339cdb874aef628",
+      "migrated_digest": "5a6e9cbebf190226313a915e6bee47b23b02805037c8e27e80d0fdbc5c569a35",
+      "command_encoding_changed": false,
+      "git": {
+        "commit": "0cedb8f348c07c2d75722ba443bca225c9bc031c",
+        "committed_at": "2026-12-11T05:06:43Z",
+        "path": "record/transactions/000028.json"
+      }
+    },
+    {
+      "sequence": 29,
+      "id": "67721365-6811-563f-a50e-3d61b15c91f9",
+      "original_digest": "412862b0f68c37fb6db525893afa6fe0adc7b2e713c635567c6e3fb45bb44407",
+      "migrated_digest": "26306565ab26cade1ba73eaa2236cf6aee446f26cc3f1b07caab2302c24aeb21",
+      "command_encoding_changed": false,
+      "git": {
+        "commit": "0cedb8f348c07c2d75722ba443bca225c9bc031c",
+        "committed_at": "2026-12-11T05:06:43Z",
+        "path": "record/transactions/000029.json"
+      }
+    },
+    {
+      "sequence": 30,
+      "id": "747376d8-3798-515d-8067-860ed6b7ecba",
+      "original_digest": "708f92b3ff028672998954624164cb84116f980ce9e5a6adcb647589254da4d5",
+      "migrated_digest": "ffbb4b68cf73d55edb3d187385514e71f6d394da8550b870beef64c939c10835",
+      "command_encoding_changed": false,
+      "git": {
+        "commit": "c4c6a12fc55c1e8b6487993346f7f12f966c2195",
+        "committed_at": "2026-12-11T05:53:40Z",
+        "path": "record/transactions/000030.json"
+      }
+    },
+    {
+      "sequence": 31,
+      "id": "e52655d5-1482-584c-8596-c9101c197f37",
+      "original_digest": "4f7dfef1a625de87c22bf5c394feb9bb2c63f1f4062e1dece21572068d7dbefa",
+      "migrated_digest": "b78f40af9289daa9efe32555cbd7753a1c415b2cadf8fd05c0afbf98d41f6ad4",
+      "command_encoding_changed": false,
+      "git": {
+        "commit": "c4c6a12fc55c1e8b6487993346f7f12f966c2195",
+        "committed_at": "2026-12-11T05:53:40Z",
+        "path": "record/transactions/000031.json"
+      }
+    },
+    {
+      "sequence": 32,
+      "id": "016b8f39-b078-509f-8c9c-da46f52df7ac",
+      "original_digest": "2639941b5200aef3ce8443597a10a8936d85bfdaad00653227aab0de88d7943c",
+      "migrated_digest": "07cfeecceae9abad5f3373f809cf7510fb7c4bb161344510faf654cea546dca6",
+      "command_encoding_changed": false,
+      "git": {
+        "commit": "754baab077b5275c15caa0ee1690421c3e2f57c3",
+        "committed_at": "2026-12-11T05:53:40Z",
+        "path": "record/transactions/000032.json"
+      }
+    },
+    {
+      "sequence": 33,
+      "id": "3fa92f53-8dca-5117-95e2-79736a5c05f5",
+      "original_digest": "5585576d26102cd39f6429c5f5ed53b1c9102c70783cdbfa8ca0e18c32387e0c",
+      "migrated_digest": "8e0d9223c62b1d1089db25af9835178f4cf888c7185e58645da21e8fb2b7069b",
+      "command_encoding_changed": false,
+      "git": {
+        "commit": "f29707d1ce6b47ec0cefaccfd9abef82144f9ccf",
+        "committed_at": "2026-12-11T06:17:13Z",
+        "path": "record/transactions/000033.json"
+      }
+    },
+    {
+      "sequence": 34,
+      "id": "03af76e0-f0d9-5080-a629-144132aa376f",
+      "original_digest": "f8bbd9e8196d6db43293f32cb5dbec5a69f851d3a7f3e811546d6354a90d029e",
+      "migrated_digest": "54359b48655547418de1bfd9598bb2b5e934bb3941d84c6eda7a499d664f4dd1",
+      "command_encoding_changed": false,
+      "git": {
+        "commit": "574a708f5f283f01994b2c3db3f1435ef5f0857a",
+        "committed_at": "2026-12-11T06:17:13Z",
+        "path": "record/transactions/000034.json"
+      }
+    },
+    {
+      "sequence": 35,
+      "id": "129d75e0-927f-5af3-ba6c-508192423536",
+      "original_digest": "62b91681c795aadbe340c22274b5b7d93eec86aff77da2b7943883cbfd68f9f3",
+      "migrated_digest": "3cfa70e9cdaaefb2e0b03141956fedd9f87f4947a1754b323bd9f339a2fa1a23",
+      "command_encoding_changed": false,
+      "git": {
+        "commit": "574a708f5f283f01994b2c3db3f1435ef5f0857a",
+        "committed_at": "2026-12-11T06:17:13Z",
+        "path": "record/transactions/000035.json"
+      }
+    },
+    {
+      "sequence": 36,
+      "id": "64314418-c346-55db-a46b-d22bdf7e3208",
+      "original_digest": "8c8fdc46eb3c5bb44fcfbc908db74421f6bad0d0fc7e664127a49ef1c881a601",
+      "migrated_digest": "370ac7f453a679db4cd80ebf294300959ac79ff7143d0ece3adec1d430b8d45e",
+      "command_encoding_changed": false,
+      "git": {
+        "commit": "de1069b0940b3790e543fb345bf5fca13e1f1e8e",
+        "committed_at": "2026-12-11T06:17:13Z",
+        "path": "record/transactions/000036.json"
+      }
+    },
+    {
+      "sequence": 37,
+      "id": "50f25850-774a-5bcf-ad84-64f75abceb7d",
+      "original_digest": "2475b3c6ad3b5b9865ec3d5aa7ff6b8e49c2e2fbe31425ef242d7284b8d71923",
+      "migrated_digest": "2c4b153321a2989ce34aa9691dcde5ccbd03a465fdb1a12e96ea4b711663f490",
+      "command_encoding_changed": false,
+      "git": {
+        "commit": "de1069b0940b3790e543fb345bf5fca13e1f1e8e",
+        "committed_at": "2026-12-11T06:17:13Z",
+        "path": "record/transactions/000037.json"
+      }
+    },
+    {
+      "sequence": 38,
+      "id": "f5052713-334c-5c7f-8b88-c3aebcf74c90",
+      "original_digest": "b6693ae5ed2d137fa5009dc41ab80c5fd3d9594f6f9ee7d48f67dbcf23626af8",
+      "migrated_digest": "56ad5ea97888fd2fa143d418283cf31feef9dc69bbdfb67b4c9b68280b09d410",
+      "command_encoding_changed": false,
+      "git": {
+        "commit": "495ba9d07d16b7e54cb96ffc7ee9d973b2873bc0",
+        "committed_at": "2026-12-11T06:51:01Z",
+        "path": "record/transactions/000038.json"
+      }
+    },
+    {
+      "sequence": 39,
+      "id": "06360fed-b8ea-585e-a40f-58c128595765",
+      "original_digest": "c982877d742cc2867ca0d10cf4f2218d21080800c7befe8707f1c66211a0784d",
+      "migrated_digest": "b1841da536e738e0f5c47aabb09c61adcbd7c95067a9088168eeed4a41ae5598",
+      "command_encoding_changed": false,
+      "git": {
+        "commit": "4a57b76956b7e6b2d19459464d1083755a8cd54c",
+        "committed_at": "2026-12-11T06:51:01Z",
+        "path": "record/transactions/000039.json"
+      }
+    },
+    {
+      "sequence": 40,
+      "id": "fd6a7bc9-59b9-5b4a-9938-a3cd812bf387",
+      "original_digest": "489bf1854d44a33ba2ef98074ef8db2457e03bde65f00712e66ebc8b01e311f0",
+      "migrated_digest": "d0c7a3d39ef87186ad1b57eb56b7ad5ba8fb3f047d85ada4613be5b709a2990a",
+      "command_encoding_changed": false,
+      "git": {
+        "commit": "4a57b76956b7e6b2d19459464d1083755a8cd54c",
+        "committed_at": "2026-12-11T06:51:01Z",
+        "path": "record/transactions/000040.json"
+      }
+    },
+    {
+      "sequence": 41,
+      "id": "ab33fce6-543c-5dc1-b8ed-8dd497989eab",
+      "original_digest": "7040ec2260ed8d6ce32c8322fc21c8d3610bfe28ecf2d57b9265fd08f0c96c1d",
+      "migrated_digest": "e137c54a61d8da3bc2169bc968bbe772e1256c61206fab647c650ce4b7a5fdd1",
+      "command_encoding_changed": false,
+      "git": {
+        "commit": "4c892f0df0bab022aa500d1842bd3e4eeb910bb3",
+        "committed_at": "2026-12-11T06:51:01Z",
+        "path": "record/transactions/000041.json"
+      }
+    },
+    {
+      "sequence": 42,
+      "id": "e6bf4a2e-7053-5ee7-8091-38c11512eb62",
+      "original_digest": "5bcaa8badea4e63bc30dd66761ec62e7c287af354197177aa598fd975a74b978",
+      "migrated_digest": "f814f3db1e2c2bf58949fb9e46e2b7053ab9960b20f49586d60715b9f1dc7ee0",
+      "command_encoding_changed": false,
+      "git": {
+        "commit": "15fe41564df9bf0aa072ce95f530e2f7abd21c5b",
+        "committed_at": "2026-12-11T07:18:37Z",
+        "path": "record/transactions/000042.json"
+      }
+    },
+    {
+      "sequence": 43,
+      "id": "ac5201de-22bb-575b-bd0f-86274ebf56df",
+      "original_digest": "adc763a9cd888111bd6b31ca10dcac590f10060f736a3f69605a3bfdfde44d60",
+      "migrated_digest": "d9b07b39b301037f31708ace78586f4c47a391e0d0f053536f523a593cfd0b8c",
+      "command_encoding_changed": false,
+      "git": {
+        "commit": "15fe41564df9bf0aa072ce95f530e2f7abd21c5b",
+        "committed_at": "2026-12-11T07:18:37Z",
+        "path": "record/transactions/000043.json"
+      }
+    },
+    {
+      "sequence": 44,
+      "id": "a8f50e90-15fa-5810-8a5b-30d67d7d7642",
+      "original_digest": "089b3178de19b18be8c06d260e220ceadf88f58e3a1d2ae366df6defde9475dd",
+      "migrated_digest": "99d57105cb6160336f5b6bbaff360bfee123f1fa2be8d6e18750fe83a1edfdc5",
+      "command_encoding_changed": false,
+      "git": {
+        "commit": "98fe8666aa53946a724e0f08ed7578108731e5ae",
+        "committed_at": "2026-12-11T07:18:37Z",
+        "path": "record/transactions/000044.json"
+      }
+    },
+    {
+      "sequence": 45,
+      "id": "4c658c0f-8b26-5c8c-b340-93f20a3f66bb",
+      "original_digest": "2b30f0f31573f2850e646431da015d88417bf2dc3c62697fb16f29a8cfe6eeaf",
+      "migrated_digest": "48f6be84040ca5c3e85eb899367ce9845c08292dbde535d6da04bb6efee58a78",
+      "command_encoding_changed": false,
+      "git": {
+        "commit": "98fe8666aa53946a724e0f08ed7578108731e5ae",
+        "committed_at": "2026-12-11T07:18:37Z",
+        "path": "record/transactions/000045.json"
+      }
+    },
+    {
+      "sequence": 46,
+      "id": "ab36628a-db90-581d-8b2d-b762d4620027",
+      "original_digest": "d3d77734cc1a336988ddfbca1770629f606d4d235f353bc5a8e15d70869075b5",
+      "migrated_digest": "fa91c94626fe62a0997c8c9dc4a52256dc75cbf23fc3af21bbc05a784b554b3f",
+      "command_encoding_changed": false,
+      "git": {
+        "commit": "fe75dad9fdab34f30e4f39ef4d6d55aeba59278e",
+        "committed_at": "2026-12-11T07:33:19Z",
+        "path": "record/transactions/000046.json"
+      }
+    },
+    {
+      "sequence": 47,
+      "id": "09812ddf-4a73-516d-a5ce-ea58bccbca7f",
+      "original_digest": "a369762da158a1a1d0d92a914db7fcaa1e13e0c42012411dc9f16a3242668ba4",
+      "migrated_digest": "bc709e57d30aaaf69aef45cc42620dcb3ff3a75d9cf4b8fba69084fc6466afd9",
+      "command_encoding_changed": false,
+      "git": {
+        "commit": "fe75dad9fdab34f30e4f39ef4d6d55aeba59278e",
+        "committed_at": "2026-12-11T07:33:19Z",
+        "path": "record/transactions/000047.json"
+      }
+    },
+    {
+      "sequence": 48,
+      "id": "c425099f-d2c2-5b00-bd61-bcf20c5b26cf",
+      "original_digest": "c5dff833627a3c085e92b5aef99fc9af4c8d375098202d57273cf62dba73f1f5",
+      "migrated_digest": "b062941d10e8114b82aa56ab64ca2be0a666551a980bebd62bca9117877b5620",
+      "command_encoding_changed": false,
+      "git": {
+        "commit": "1520a85b334bfc03e9e69aaf52492de338c9c92a",
+        "committed_at": "2026-12-11T08:03:10Z",
+        "path": "record/transactions/000048.json"
+      }
+    },
+    {
+      "sequence": 49,
+      "id": "dd5da21c-4501-5811-a9f1-69f49f226edc",
+      "original_digest": "42360dc03c41f11ab8fdbf6f71ba03965b278fecb0d39effff1c79b3839b3807",
+      "migrated_digest": "20272b496088d8b6caca217daa860af293dad29e37102231ecc0459efe166ee0",
+      "command_encoding_changed": false,
+      "git": {
+        "commit": "1520a85b334bfc03e9e69aaf52492de338c9c92a",
+        "committed_at": "2026-12-11T08:03:10Z",
+        "path": "record/transactions/000049.json"
+      }
+    },
+    {
+      "sequence": 50,
+      "id": "4bf53171-bf12-5638-80dc-cbba800c86ab",
+      "original_digest": "a152be18d64db6431376547f71211b84e8d62ac323db0df55f230a7aded87c74",
+      "migrated_digest": "988ca56a9417c4c05066bf5d7190fd70630fe4d5512b2378109ff66e30ae741e",
+      "command_encoding_changed": false,
+      "git": {
+        "commit": "02bf8220cff806c430df25a13c05726c9529c62d",
+        "committed_at": "2026-12-11T09:11:16Z",
+        "path": "record/transactions/000050.json"
+      }
+    },
+    {
+      "sequence": 51,
+      "id": "b8b35d59-d5d3-5cbc-8c77-cd6f0dcbe15d",
+      "original_digest": "e4aba1a73b6212bc71863d4a3f1d3ad28e0a6fdf6c8d9085fe55d0ff84fac673",
+      "migrated_digest": "7712f5881dfdcc409eb5fabded87593003a4fb859aed1eaec46d98ee57904ab9",
+      "command_encoding_changed": false,
+      "git": {
+        "commit": "02bf8220cff806c430df25a13c05726c9529c62d",
+        "committed_at": "2026-12-11T09:11:16Z",
+        "path": "record/transactions/000051.json"
+      }
+    },
+    {
+      "sequence": 52,
+      "id": "ed8a291e-8b84-56d5-8712-cb0d02b7ae61",
+      "original_digest": "f8dc775fba0030da5fc5c501e405789b2d4435421996bd10ffe3105e7aba3358",
+      "migrated_digest": "2ea8fbec136eeecf34de77d14db644bb02b0bc9f01c71ef15eda5443549c366b",
+      "command_encoding_changed": false,
+      "git": {
+        "commit": "499727a869fa003ef404478accfe3f0524a4199c",
+        "committed_at": "2026-12-11T09:11:16Z",
+        "path": "record/transactions/000052.json"
+      }
+    },
+    {
+      "sequence": 53,
+      "id": "d7db69c3-5689-5eca-b8e5-0e630fae2f55",
+      "original_digest": "84ca999dbf15120193be5487a398120f8c737c6d6bca277ceb06a39d42bd9478",
+      "migrated_digest": "13b53587fc8d7e15f883ee0bec33463cfa3cef89185a3afd9208c89388a32068",
+      "command_encoding_changed": false,
+      "git": {
+        "commit": "499727a869fa003ef404478accfe3f0524a4199c",
+        "committed_at": "2026-12-11T09:11:16Z",
+        "path": "record/transactions/000053.json"
+      }
+    },
+    {
+      "sequence": 54,
+      "id": "78019460-f07b-5574-981e-3cb22c2224fc",
+      "original_digest": "9048a5d301974dd7bbc10192070cfa22e6b5632177b915ff016de08992a5315d",
+      "migrated_digest": "8ba452d194d0ed3f2e92c84859d13cf607b3de5f0900f5f7948e0602e8187380",
+      "command_encoding_changed": false,
+      "git": {
+        "commit": "fd10d3af08ceeca358fe6a5028494e36bfc6ceb0",
+        "committed_at": "2026-12-11T09:11:16Z",
+        "path": "record/transactions/000054.json"
+      }
+    },
+    {
+      "sequence": 55,
+      "id": "d586318f-d04e-51fb-8fc4-3ef64c449e9f",
+      "original_digest": "e905cf3460a876debfdb8912c050dbfdc5130c356e5bbcc4b08e0142c1996b26",
+      "migrated_digest": "c653017f1da7232c7432cb49d82a0615edee4d7fc471e49978579cc9d2a29603",
+      "command_encoding_changed": false,
+      "git": {
+        "commit": "fd10d3af08ceeca358fe6a5028494e36bfc6ceb0",
+        "committed_at": "2026-12-11T09:11:16Z",
+        "path": "record/transactions/000055.json"
+      }
+    },
+    {
+      "sequence": 56,
+      "id": "871bf650-3309-5b70-a5ad-fa0c3df9bb5e",
+      "original_digest": "55447c940d8492dd056d94859dccf1e1032b15fdc79ecacf74e28f8a60c48699",
+      "migrated_digest": "18b679258aa84d53cc144e7d9cb6bb4ac534604954abed264ac05d385b92cbd0",
+      "command_encoding_changed": false,
+      "git": {
+        "commit": "2a0955b287f89dd67c41fdfe28f87b86d1bbe658",
+        "committed_at": "2026-12-11T15:42:26Z",
+        "path": "record/transactions/000056.json"
+      }
+    },
+    {
+      "sequence": 57,
+      "id": "a624ab66-57f7-5f40-b552-0273f4c1edae",
+      "original_digest": "d70e1e50c4faa385ceda0aec0360ed8e75f23f0d43915c9836ce063026e8bdca",
+      "migrated_digest": "c98faddf409193a9cc63ab98468207c3878b93dff6c7f9c08aea786f53baf4bb",
+      "command_encoding_changed": false,
+      "git": {
+        "commit": "e2f8f8f17bb5e678111fd28832bdfb76377fe60c",
+        "committed_at": "2026-12-11T15:59:11Z",
+        "path": "record/transactions/000057.json"
+      }
+    },
+    {
+      "sequence": 58,
+      "id": "ab4a1591-a19e-5805-9178-8274dc382be3",
+      "original_digest": "d4502602ecd1cab466fc8ce2c14209d892cab106e1275a180a0e392af122d716",
+      "migrated_digest": "3cee80296cfc775279500bd286dbaf7da49ec90df629bcf8521dd7a5234822dd",
+      "command_encoding_changed": false,
+      "git": {
+        "commit": "532cc6c0211509b93a7929d8356ac2f2402f5780",
+        "committed_at": "2026-12-11T16:10:48Z",
+        "path": "record/transactions/000058.json"
+      }
+    },
+    {
+      "sequence": 59,
+      "id": "e3d0d9be-6ee2-5f19-8a40-5fc3d1cb41e5",
+      "original_digest": "87527e8bfa20f83f808fed1b0bac2da4a52f685e383064d000834d98b2667ce3",
+      "migrated_digest": "c332767a236fb8e6a939e956fd3cc1e1c394db046b378a9c5baa1d2d01e85ba6",
+      "command_encoding_changed": false,
+      "git": {
+        "commit": "b8333fb67354beaa7f3a38eae1542497f2b58525",
+        "committed_at": "2026-12-11T16:10:50Z",
+        "path": "record/transactions/000059.json"
+      }
+    },
+    {
+      "sequence": 60,
+      "id": "efd0b3f6-a0b1-583b-845b-7067d635368e",
+      "original_digest": "f1d893cec5341944842ac9d50f0e554b6c489e5aa999463c8290f8528be4cf19",
+      "migrated_digest": "896149dfa8a8060826935bfe577728a2dbae71ae7dc0e86344e76424fea927f4",
+      "command_encoding_changed": false,
+      "git": {
+        "commit": "c4199eae851f7b87dd78c2941a71a811136b7fca",
+        "committed_at": "2026-12-11T16:10:52Z",
+        "path": "record/transactions/000060.json"
+      }
+    },
+    {
+      "sequence": 61,
+      "id": "b86d3ad5-5b8a-5172-a540-72e37f006ecf",
+      "original_digest": "57db6b33cc1deaf753339e7d3258997b9ca139ba8a714de98e7cca9c490d38d3",
+      "migrated_digest": "95a3a7917e6bcd008034cc3b9ac2a3aa9293ce86ae237e90701a9ac8ee053901",
+      "command_encoding_changed": false,
+      "git": {
+        "commit": "b6fb21cd35158d10f0b0ae2971cecb3322967e10",
+        "committed_at": "2026-12-11T17:53:33Z",
+        "path": "record/transactions/000061.json"
+      }
+    },
+    {
+      "sequence": 62,
+      "id": "88546a6a-d2f3-5938-afa9-e684d1be28f3",
+      "original_digest": "0854c91003976de94fcd73292aa83d3c382c3cb97dbc44093199f974892ab21e",
+      "migrated_digest": "ed2a927854d1206d1cab6e471f530698df06edaffb00f7c4973be6daf4b8f796",
+      "command_encoding_changed": false,
+      "git": {
+        "commit": "78d13a3ed4d154413aefe6693a6ccff0ac27a841",
+        "committed_at": "2026-12-11T17:53:35Z",
+        "path": "record/transactions/000062.json"
+      }
+    },
+    {
+      "sequence": 63,
+      "id": "774746b1-4e3e-5971-b79b-f102c977ef76",
+      "original_digest": "6837a7ff97760f72d0722192ce3c47dde921e931aef02363ad17945176d912ff",
+      "migrated_digest": "31afc1ceb3ce45f1e18a542a9c03e2eee193891ba890c51c02a7be23435d1dde",
+      "command_encoding_changed": false,
+      "git": {
+        "commit": "31b542c93e067ccc2125e6a6962ec6cf98b7767b",
+        "committed_at": "2026-12-11T17:53:38Z",
+        "path": "record/transactions/000063.json"
+      }
+    },
+    {
+      "sequence": 64,
+      "id": "023cc4d4-deaa-5116-8161-5ba6f56d5892",
+      "original_digest": "75f244436ec21c12917b90954260805b108d5368a2a9602a6c13f90085159a2b",
+      "migrated_digest": "3ba32947720ed1926c294a0fa88601c3837b88cef58f7796c813dbbc9ed63ef4",
+      "command_encoding_changed": false,
+      "git": {
+        "commit": "5afd64cb87930bc5948d0f982a172f84697ab05b",
+        "committed_at": "2026-12-11T18:27:43Z",
+        "path": "record/transactions/000064.json"
+      }
+    },
+    {
+      "sequence": 65,
+      "id": "7f6db672-b181-562f-9e45-5ca67c67a11f",
+      "original_digest": "c23cb813471123a5607faaf3fdebe55f3d2aa255078df16854b63a3628135288",
+      "migrated_digest": "50efb2594030c660e37f2a53ef9ffa26420acb168032ceb82938351edb6d2b0d",
+      "command_encoding_changed": false,
+      "git": {
+        "commit": "c1aad25d4e000bf65d9a886bda90ca673a4bdb2b",
+        "committed_at": "2026-12-11T18:41:57Z",
+        "path": "record/transactions/000065.json"
+      }
+    },
+    {
+      "sequence": 66,
+      "id": "ab2beff3-3306-5019-aa0d-a723b51b0389",
+      "original_digest": "d53a66b8e9c90336966ea1129fa40e3f15a7581eafd045526aaaa1d85afd193a",
+      "migrated_digest": "c71549a28b521a29e3a78d1560b82bcb51959b88194b8e8048a1f57226908bff",
+      "command_encoding_changed": false,
+      "git": {
+        "commit": "6c42a82dc04315dc2b98c68028068e96fbe28e87",
+        "committed_at": "2026-12-11T18:41:59Z",
+        "path": "record/transactions/000066.json"
+      }
+    },
+    {
+      "sequence": 67,
+      "id": "b03570a2-4f6e-5795-83d3-9bad126e5bab",
+      "original_digest": "f0ef7e7a10ca695b67662dd7710a916d1e76cd928f98f8d9a6122e80134139db",
+      "migrated_digest": "af854f38569d5c73cc7a0d945482c40381c1938f7fdb73382055e4ae5266752f",
+      "command_encoding_changed": false,
+      "git": {
+        "commit": "b7a4e9839752945d69df93eab53ad9d795ba4905",
+        "committed_at": "2026-12-11T18:42:02Z",
+        "path": "record/transactions/000067.json"
+      }
+    },
+    {
+      "sequence": 68,
+      "id": "58a9e95a-856d-55f1-81d6-2a0b403f8085",
+      "original_digest": "8fdadbebf13790a458d75c2b45d5edcb1ed83028848ab8bcdc84992d253906de",
+      "migrated_digest": "6dc10357ac7811172b258afdd08b57986eff29962d43b110e27a623c4fc3a2bc",
+      "command_encoding_changed": false,
+      "git": {
+        "commit": "3cf6947191273d14530f5bd820570b69ef1f610a",
+        "committed_at": "2026-12-11T19:27:18Z",
+        "path": "record/transactions/000068.json"
+      }
+    },
+    {
+      "sequence": 69,
+      "id": "3d68e5e7-329a-5543-934b-0b4e419c063c",
+      "original_digest": "a0085a93e32fb452621276eea19f1b9af163ffdd002620794d840a49aac0efae",
+      "migrated_digest": "8d07e00343a7450fb68a0d6b36f105ead0d3e3bf13d8fd834b8bd63489d89803",
+      "command_encoding_changed": false,
+      "git": {
+        "commit": "dd0c4c1fc504ade58a5edd002eefce37a39b404c",
+        "committed_at": "2026-12-11T19:42:35Z",
+        "path": "record/transactions/000069.json"
+      }
+    },
+    {
+      "sequence": 70,
+      "id": "14dfaea0-9e4f-55af-b521-d1aef79e9e93",
+      "original_digest": "2c68daa6a60e47ef35c58e7c486e9e349ceaca36901cd3ac9327201cb9b1a95e",
+      "migrated_digest": "1b8a60deb4462fe637eba0d9ae2a600667c4e621db0aeccaac850eb044e9a960",
+      "command_encoding_changed": false,
+      "git": {
+        "commit": "8daea7ff591b242070456f6dbcfe759c18186900",
+        "committed_at": "2026-12-11T19:42:37Z",
+        "path": "record/transactions/000070.json"
+      }
+    },
+    {
+      "sequence": 71,
+      "id": "3161f411-ab8e-536f-a5f9-43ded70f8859",
+      "original_digest": "fde3540d9630fc1f7b5fbd0187dacb42682e199dad6c64f805862fcff0856546",
+      "migrated_digest": "19544a5bb9bb01aa2225478361d1f5cd0b6f9ea33e67abba4aa20213d4906e40",
+      "command_encoding_changed": false,
+      "git": {
+        "commit": "eaa6ab569a45302d80ee3156c8ea4701921ef47a",
+        "committed_at": "2026-12-11T19:53:13Z",
+        "path": "record/transactions/000071.json"
+      }
+    },
+    {
+      "sequence": 72,
+      "id": "0ba5d7d9-1c2e-54de-98e7-a76167b411a4",
+      "original_digest": "f619ba4531d8f46152094fa2f6d5911cdb6c05bd6e438a7823510f4a3b0f653b",
+      "migrated_digest": "fab0822c5d2c2d193f96e4032112f9890a83e9cd042fe011dc71d46eaece1adf",
+      "command_encoding_changed": false,
+      "git": {
+        "commit": "00bf9d9d04a205d5c0fbaa409ac4380a9d9f19e8",
+        "committed_at": "2026-12-11T20:43:05Z",
+        "path": "record/transactions/000072.json"
+      }
+    },
+    {
+      "sequence": 73,
+      "id": "8c7ce6f7-e771-5398-a19d-5e5001929ae9",
+      "original_digest": "8a2c4e7f64c3e47d0bbc2429672478749beabdad1ac80c6ee59d81bd9dae0768",
+      "migrated_digest": "af0228a10ee544d7c023584f37200b8ef0b8771b22f345ee23fe68a4925586ac",
+      "command_encoding_changed": false,
+      "git": {
+        "commit": "00bf9d9d04a205d5c0fbaa409ac4380a9d9f19e8",
+        "committed_at": "2026-12-11T20:43:05Z",
+        "path": "record/transactions/000073.json"
+      }
+    },
+    {
+      "sequence": 74,
+      "id": "7cd5dc19-d8db-560f-b8a0-afbbd03dce8b",
+      "original_digest": "f0a88200f85c0b3db1afaa6138dfc5f4c70ae0ccdeb1aebf9fc835d4109494f3",
+      "migrated_digest": "50a76914cb1d6c0a81207cb13761e8a209451ccd1600cd9dd3caa4c82dee52b8",
+      "command_encoding_changed": false,
+      "git": {
+        "commit": "00bf9d9d04a205d5c0fbaa409ac4380a9d9f19e8",
+        "committed_at": "2026-12-11T20:43:05Z",
+        "path": "record/transactions/000074.json"
+      }
+    },
+    {
+      "sequence": 75,
+      "id": "d67f1b44-98bc-5d04-9c25-727560b18356",
+      "original_digest": "e84eb9ae9c8f4899dd61714706f16741bef68762acb31d77f8d0c11dc200e658",
+      "migrated_digest": "66f820d143a558cadccd1e8ba3f93b5524eccd7d9188467b02bfdcf5180b6d8b",
+      "command_encoding_changed": false,
+      "git": {
+        "commit": "00bf9d9d04a205d5c0fbaa409ac4380a9d9f19e8",
+        "committed_at": "2026-12-11T20:43:05Z",
+        "path": "record/transactions/000075.json"
+      }
+    },
+    {
+      "sequence": 76,
+      "id": "fc54cd85-d4e3-5e4f-8f17-79beebe795cb",
+      "original_digest": "70ccb17385b11e1a1b53182d57d40b7a9bfd6c0b9e5404cfd1b8647e96885dc5",
+      "migrated_digest": "d6db4e2058c3ad9b23f9ba6b4a652bbcf38ef64f888f7b8b08e820816180528c",
+      "command_encoding_changed": false,
+      "git": {
+        "commit": "00bf9d9d04a205d5c0fbaa409ac4380a9d9f19e8",
+        "committed_at": "2026-12-11T20:43:05Z",
+        "path": "record/transactions/000076.json"
+      }
+    },
+    {
+      "sequence": 77,
+      "id": "169c01d6-5b2d-5253-aa7f-36b7186236b6",
+      "original_digest": "92f6aaecafa95453cdece7a824242d64457d18314d694237456fc98752f40833",
+      "migrated_digest": "512c26595a2b65b5543ddb7760fd09620b29ea61cd89f064205b16496a060bc6",
+      "command_encoding_changed": false,
+      "git": {
+        "commit": "00bf9d9d04a205d5c0fbaa409ac4380a9d9f19e8",
+        "committed_at": "2026-12-11T20:43:05Z",
+        "path": "record/transactions/000077.json"
+      }
+    },
+    {
+      "sequence": 78,
+      "id": "12dde2dc-0e23-5115-9981-c0d5909fc694",
+      "original_digest": "7f5d5cf1d93db0524c08de66e8ded227ae8c56a219592a007fd799e394947502",
+      "migrated_digest": "d8ff312be7a2e4cc9c7c00e1a231a3a1b3a299437508245d8fbd6c50e05034b7",
+      "command_encoding_changed": false,
+      "git": {
+        "commit": "00bf9d9d04a205d5c0fbaa409ac4380a9d9f19e8",
+        "committed_at": "2026-12-11T20:43:05Z",
+        "path": "record/transactions/000078.json"
+      }
+    },
+    {
+      "sequence": 79,
+      "id": "c7e6bb00-c1d8-5908-8b54-93006bec63c0",
+      "original_digest": "a88c393d85b68b05ca1de6c1f374a6648861bcc682a54ea232ddee93e92fbb98",
+      "migrated_digest": "dd40d3e8862ac76dee8ff748136f2c8262c75a4f81e6903a624948d6b1a3bead",
+      "command_encoding_changed": false,
+      "git": {
+        "commit": "00bf9d9d04a205d5c0fbaa409ac4380a9d9f19e8",
+        "committed_at": "2026-12-11T20:43:05Z",
+        "path": "record/transactions/000079.json"
+      }
+    },
+    {
+      "sequence": 80,
+      "id": "a55838c0-a459-5d71-965c-0056a8bff1eb",
+      "original_digest": "b4c32a5265519e0424b10a693bb27227411a9505f5ef6d6451ad8fe9d5c6f3ab",
+      "migrated_digest": "64b95154d5305f9b5cb6eb30330bb6e24d260497bc5b92e91b4b9246866fef98",
+      "command_encoding_changed": false,
+      "git": {
+        "commit": "f69ccd66cb2ab1ed77052fc7e45215cdf2d2e98a",
+        "committed_at": "2026-12-11T20:56:10Z",
+        "path": "record/transactions/000080.json"
+      }
+    },
+    {
+      "sequence": 81,
+      "id": "f240f07c-259b-5dbf-a4a0-9beba5bc8925",
+      "original_digest": "42cd07a8aff0bcad44cd9e6348ca08926a2938bc7e0da3a995459f8426cb2472",
+      "migrated_digest": "f20d6fc5037dc33b7bf02a4a76533c73281c3651244c775f45702c2f778432dc",
+      "command_encoding_changed": false,
+      "git": {
+        "commit": "f69ccd66cb2ab1ed77052fc7e45215cdf2d2e98a",
+        "committed_at": "2026-12-11T20:56:10Z",
+        "path": "record/transactions/000081.json"
+      }
+    },
+    {
+      "sequence": 82,
+      "id": "f4169807-4a1a-514e-9be1-cdb4e467e8df",
+      "original_digest": "9cbde0eadd2fb22b244285389ccf12d3fe6917c89fefc5d3b4a259872b3de41f",
+      "migrated_digest": "0a4f73dc18c4eef2f0e827f3f9587d5ea3ccfce50ef9d7bb68528f2960d894ec",
+      "command_encoding_changed": false,
+      "git": {
+        "commit": "f69ccd66cb2ab1ed77052fc7e45215cdf2d2e98a",
+        "committed_at": "2026-12-11T20:56:10Z",
+        "path": "record/transactions/000082.json"
+      }
+    },
+    {
+      "sequence": 83,
+      "id": "1b9e50dc-789b-5662-a36a-cfd8b0fb6a0a",
+      "original_digest": "d9c0161602a0fe585b4db3992aebf00532fb4aec27ce9e8cf7383f7429a5ccb7",
+      "migrated_digest": "ba1031cb0f42aed49a972c23cfec478ee90fbfb828e20a2bff0589760c3f2d99",
+      "command_encoding_changed": false,
+      "git": {
+        "commit": "2d00618d2efdf38b7e487fad4e4b269e665f0579",
+        "committed_at": "2026-12-11T22:36:04Z",
+        "path": "record/transactions/000083.json"
+      }
+    },
+    {
+      "sequence": 84,
+      "id": "60f181b0-3f0b-5403-a887-504f0ff6bcac",
+      "original_digest": "e2dd7d2ef845674a4616996521042c15d159dc4b62e8cd83aef8ba82e215be11",
+      "migrated_digest": "aba51f9cc60e8a2b535b03fc75b31191e7e9979f90c5a1f8eee0713569922b81",
+      "command_encoding_changed": false,
+      "git": {
+        "commit": "3c9ceb9daf110c471d2b6210b758514afec54b7d",
+        "committed_at": "2026-12-11T23:13:02Z",
+        "path": "record/transactions/000084.json"
+      }
+    },
+    {
+      "sequence": 85,
+      "id": "bc1fe0c2-38d5-5394-b7fd-9961673cfb7b",
+      "original_digest": "f84b0c38519422b149ef9c32ed91b0e82aba555d4ff80f8ff5f668af2093bf40",
+      "migrated_digest": "6a4040502098dbfbd23c53607333278ce91431cbb57d02a955a35c549f2721fb",
+      "command_encoding_changed": false,
+      "git": {
+        "commit": "45be2ebd2022673ef64e5e072edff6e0a4570a15",
+        "committed_at": "2026-12-11T23:39:08Z",
+        "path": "record/transactions/000085.json"
+      }
+    },
+    {
+      "sequence": 86,
+      "id": "8b1acde9-066a-5dce-bb2f-c89f9bc3503b",
+      "original_digest": "eae5e60a1077207e079348eacc3d7c0a40370aad1cc100e80483955beff9fdfc",
+      "migrated_digest": "4b56e7bb6ce4430735997f68d4b65dbc257f6e487282c146c055f96d17a51ae3",
+      "command_encoding_changed": false,
+      "git": {
+        "commit": "9d3d58ef7f0bbe335a61eda16d4c9852bb287538",
+        "committed_at": "2026-12-12T00:07:16Z",
+        "path": "record/transactions/000086.json"
+      }
+    },
+    {
+      "sequence": 87,
+      "id": "d272da72-b37d-5ced-a91d-7902d7068c3b",
+      "original_digest": "0b554463d0a4ab5c1959a290d55d25ece38efe5dfc7f270667eaa60057ddf9b6",
+      "migrated_digest": "35731e7bd57cdd4d555774b139b305e433e043d2fe497ee2bc4e8db2d1895cbd",
+      "command_encoding_changed": false,
+      "git": {
+        "commit": "866c45c224c3ebfeef0e323ca1ca5216943cf06d",
+        "committed_at": "2026-12-12T00:40:14Z",
+        "path": "record/transactions/000087.json"
+      }
+    },
+    {
+      "sequence": 88,
+      "id": "5f9477ab-4f51-48bc-9db3-53b83c85effe",
+      "original_digest": "0e9f80e177983b3800ed33966d1b71f26cdee8467d79cddce73d3c33f7b15635",
+      "migrated_digest": "e336de636c2ff504982471368003bc4e931769b91089d52768c25257582520b0",
+      "command_encoding_changed": false,
+      "git": null
+    },
+    {
+      "sequence": 89,
+      "id": "c1bb3a1a-71e1-4337-a401-751f3fda635d",
+      "original_digest": "7bfcc8f493e74aabe00d19e785a28e7e55317a0009335afa3864dff5fc1d62cc",
+      "migrated_digest": "09a071e0064aef86bc588e7b4d0791da24d3f3cbf11cf90fdbd1ae9c85821b51",
+      "command_encoding_changed": false,
+      "git": null
+    }
+  ],
+  "verification_run": "https://github.com/dmarx/luria-substrate/actions/runs/48943152337"
+}

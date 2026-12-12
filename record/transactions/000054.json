@@ -1,9 +1,20 @@
 {
-  "format": 1,
-  "parent": "84ca999dbf15120193be5487a398120f8c737c6d6bca277ceb06a39d42bd9478",
+  "format": 2,
+  "parent": "13b53587fc8d7e15f883ee0bec33463cfa3cef89185a3afd9208c89388a32068",
   "expected_head": 53,
   "actor": "ChatGPT",
   "reason": "Owner-approved GL-006 adoption; describe native ontology and declare reflective publication",
+  "transaction_id": "78019460-f07b-5574-981e-3cb22c2224fc",
+  "parent_id": "d7db69c3-5689-5eca-b8e5-0e630fae2f55",
+  "recorded_at": null,
+  "legacy": {
+    "digest": "9048a5d301974dd7bbc10192070cfa22e6b5632177b915ff016de08992a5315d",
+    "git": {
+      "commit": "fd10d3af08ceeca358fe6a5028494e36bfc6ceb0",
+      "committed_at": "2026-12-11T09:11:16Z",
+      "path": "record/transactions/000054.json"
+    }
+  },
   "commands": [
     {"data":{"code":"SRC-GL006-ADOPTION","properties":{"dca5e000-0000-4000-8000-000000000008":"https://github.com/dmarx/luria-substrate/pull/50#issuecomment-7614653222","dca5e000-0000-4000-8000-00000000000a":"Owner explicitly adopts GL-006 in collaboration chat"},"relation":null,"standing":null,"successors":[],"type_id":"dca5e000-0000-4000-8000-000000000010","withdrawn":false},"id":"d4071d4a-e38f-41f5-a7d6-f7b4614b04fe","kind":"entity","operation":"create"},
     {"data":{"code":"SRC-DATA-DICTIONARY-REQUEST","properties":{"dca5e000-0000-4000-8000-000000000008":"https://github.com/dmarx/luria-substrate/issues/65","dca5e000-0000-4000-8000-00000000000a":"Owner requests authored schema descriptions and data dictionary"},"relation":null,"standing":null,"successors":[],"type_id":"dca5e000-0000-4000-8000-000000000010","withdrawn":false},"id":"936b1c5d-4c5c-45a7-9de7-e3ee5555ec5c","kind":"entity","operation":"create"},

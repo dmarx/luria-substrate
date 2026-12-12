@@ -669,11 +669,12 @@ class TextTransaction(Transaction):
                 if lookup(payload["layer"]).kind != "term":
                     raise InvalidMutation("annotation layer must be a term identity")
 
-    def commit(self, *, validate: Callable[[Record], None] | None = None):
+    def commit(self, *, validate: Callable[[Record], None] | None = None,
+               recorded_at: str | None = None):
         def maintain_and_validate(record):
             # Kernel invokes this after staging the commit row, but before
             # publishing. Search and candidate policy see the same revision.
             record._update_search(self._commands)
             if validate is not None:
                 validate(record)
-        return super().commit(validate=maintain_and_validate)
+        return super().commit(validate=maintain_and_validate, recorded_at=recorded_at)

@@ -1,9 +1,20 @@
 {
-  "format": 1,
-  "parent": "2475b3c6ad3b5b9865ec3d5aa7ff6b8e49c2e2fbe31425ef242d7284b8d71923",
+  "format": 2,
+  "parent": "2c4b153321a2989ce34aa9691dcde5ccbd03a465fdb1a12e96ea4b711663f490",
   "expected_head": 37,
   "actor": "ChatGPT",
   "reason": "Unify native publication specifications and enable scoped structured rendering (#47)",
+  "transaction_id": "f5052713-334c-5c7f-8b88-c3aebcf74c90",
+  "parent_id": "50f25850-774a-5bcf-ad84-64f75abceb7d",
+  "recorded_at": null,
+  "legacy": {
+    "digest": "b6693ae5ed2d137fa5009dc41ab80c5fd3d9594f6f9ee7d48f67dbcf23626af8",
+    "git": {
+      "commit": "495ba9d07d16b7e54cb96ffc7ee9d973b2873bc0",
+      "committed_at": "2026-12-11T06:51:01Z",
+      "path": "record/transactions/000038.json"
+    }
+  },
   "commands": [
     {"data":{"code":"PUB-RECORD","properties":{"4b288e78-ab76-4915-95ab-43509d3813ed":{"defaults":["native-text-v1"],"purpose":"Whole project record; read-only logical publication and history","renderers":["native-text-v1","project-html-v3","record-arrow-v1","record-parquet-v1"],"scope":"record","version":2}},"relation":null,"standing":null,"successors":[],"type_id":"0dbf9900-63a2-46f3-8e5f-17e430ad4d02","withdrawn":false},"id":"8081fc47-e280-46bb-959d-f4f237bfaebb","kind":"entity","operation":"create"},
     {"data":{"properties":{"4b288e78-ab76-4915-95ab-43509d3813ed":{"defaults":["context-text-v1","context-html-v1"],"documents":["224a250b-9b25-4fd1-b372-8c2b2de4fa9f"],"evidence_view":"120a610c-ca65-4ce3-adfa-cff53b33921f","max_bytes":65536,"purpose":"Investigate interchange and structured publication using selected evidence and authority guidance.","renderers":["context-text-v1","context-html-v1","context-arrow-v1","context-parquet-v1"],"scope":"context","version":2}}},"id":"09f415f8-a89f-47d9-bdbb-ab388289d3c6","kind":null,"operation":"revise"}

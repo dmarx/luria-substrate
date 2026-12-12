@@ -17,7 +17,7 @@ import tempfile
 from time import perf_counter
 import zlib
 
-from .kernel import decode, encode, physical_manifest
+from .kernel import decode, encode, physical_manifest, commit_times
 
 
 # Column roles: symbol, tuple/key, and (for commits) plain values.
@@ -251,6 +251,8 @@ def verify_layout(source, candidate, variant):
         restored = list(candidate.execute("SELECT * FROM commits ORDER BY revision"))
     if original != restored:
         raise ValueError("layout mismatch: commit log")
+    if commit_times(source) != commit_times(candidate):
+        raise ValueError("layout mismatch: commit recording times")
     # FTS and its object mapping are unmodified. Verify stored text and
     # watermark, plus index/shadow tables, rather than just hit counts.
     for table, in source.execute("SELECT name FROM sqlite_master WHERE type='table' "

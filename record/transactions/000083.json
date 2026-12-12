@@ -1,9 +1,20 @@
 {
-  "format": 1,
-  "parent": "9cbde0eadd2fb22b244285389ccf12d3fe6917c89fefc5d3b4a259872b3de41f",
+  "format": 2,
+  "parent": "0a4f73dc18c4eef2f0e827f3f9587d5ea3ccfce50ef9d7bb68528f2960d894ec",
   "expected_head": 82,
   "actor": "ChatGPT",
   "reason": "Owner-endorsed iteration guideline and prospective CI latency protocol (#97)",
+  "transaction_id": "1b9e50dc-789b-5662-a36a-cfd8b0fb6a0a",
+  "parent_id": "f4169807-4a1a-514e-9be1-cdb4e467e8df",
+  "recorded_at": null,
+  "legacy": {
+    "digest": "d9c0161602a0fe585b4db3992aebf00532fb4aec27ce9e8cf7383f7429a5ccb7",
+    "git": {
+      "commit": "2d00618d2efdf38b7e487fad4e4b269e665f0579",
+      "committed_at": "2026-12-11T22:36:04Z",
+      "path": "record/transactions/000083.json"
+    }
+  },
   "commands": [
     {"data":{"code":"SRC-ITERATION-CAPABILITY","properties":{"dca5e000-0000-4000-8000-000000000008":"https://github.com/dmarx/luria-substrate/issues/97#issuecomment-7636351481","dca5e000-0000-4000-8000-00000000000a":"Owner-endorsed iteration capability guideline"},"relation":null,"standing":null,"successors":[],"type_id":"dca5e000-0000-4000-8000-000000000010","withdrawn":false},"id":"bbe3ce86-3309-4fd1-9182-27038a1fe65a","kind":"entity","operation":"create"},
     {"data":{"code":null,"properties":{},"relation":null,"standing":null,"successors":[],"text":{"authors":["ChatGPT"],"content":"\n## Preserve the ability to iterate quickly\n\nMaintain short, reliable feedback cycles for consequential changes. Treat growing\ndevelopment friction, including slow verification, cumbersome authoring, expensive\nsetup and delayed review, as maintenance signals. When feedback latency becomes\na significant bottleneck, prioritize proportionate improvements. Measure their\neffects and preserve verification quality rather than purchasing speed through\nreduced confidence. CI latency is a worked example, not a universal threshold.\n","source":null},"type_id":null,"withdrawn":false},"id":"4fe52bc2-3cf9-4b8a-858c-081642bb1fb0","kind":"fragment","operation":"create"},
