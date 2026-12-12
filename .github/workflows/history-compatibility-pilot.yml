@@ -24,4 +24,6 @@ jobs:
         run: |
           python -m unittest discover -s tests -p 'test_journal*.py' -v
           python -m unittest discover -s tests -p 'test_interchange*.py' -v
+          python -m unittest discover -s tests -p 'test_migration.py' -v
+          python -m unittest discover -s tests -p 'test_storage_probe.py' -v
           python -m luria_substrate.project_record check

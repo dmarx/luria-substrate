@@ -524,10 +524,10 @@ class OntologyTransaction(TextTransaction):
                     if spec and spec["transitions"] is not None and [previous, current] not in spec["transitions"]:
                         raise ContractViolation("standing transition not permitted by candidate type")
 
-    def commit(self, *, strict=False, validate=None):
+    def commit(self, *, strict=False, validate=None, recorded_at=None):
         def policy(record):
             if strict and record.findings():
                 raise ContractViolation(f"candidate has {len(record.findings())} contract findings")
             if validate is not None:
                 validate(record)
-        return super().commit(validate=policy)
+        return super().commit(validate=policy, recorded_at=recorded_at)

@@ -16,7 +16,8 @@ import sqlite3
 import tempfile
 from time import perf_counter
 
-from .kernel import IncompatiblePlan, StaleHead, decode, encode, physical_manifest, FORMATS
+from .kernel import (IncompatiblePlan, StaleHead, decode, encode, physical_manifest,
+                     FORMATS, commit_times, valid_recorded_at)
 from .value_pool import ValuePool
 from .native import Record
 from .text import TextRecord
@@ -121,6 +122,10 @@ def _read_source(source, expected_head):
             "SELECT revision,actor,reason,added,removed FROM commits ORDER BY revision"
         ))
         head = commits[-1][0] if commits else 0
+        times = commit_times(db)
+        if any(type(revision) is not int or not 1 <= revision <= head
+               or not valid_recorded_at(timestamp) for revision, timestamp in times):
+            raise MigrationError("invalid commit recording time metadata")
         if expected_head is not None and expected_head != head:
             raise StaleHead(f"expected {expected_head}, found {head}")
 
@@ -219,7 +224,7 @@ def _read_source(source, expected_head):
             "SELECT value FROM metadata WHERE name='migration_history'"
         ).fetchone()
         trail = json.loads(trail[0]) if trail else []
-        return source_plan, source_storage, head, base, commits, trail
+        return source_plan, source_storage, head, base, commits, times, trail
     finally:
         db.close()
 
@@ -244,7 +249,7 @@ def migrate(source, destination, *, target="realization", expected_head=None, va
     if expected_head is not None and (type(expected_head) is not int or expected_head < 0):
         raise ValueError("expected_head must be a nonnegative integer")
     _check_destination(destination)
-    source_plan, source_storage, head, base, commits, trail = _read_source(source, expected_head)
+    source_plan, source_storage, head, base, commits, times, trail = _read_source(source, expected_head)
     target_storage = source_storage if storage is None else storage
     if target_storage not in FORMATS:
         raise ValueError("unknown target storage format")
@@ -252,9 +257,10 @@ def migrate(source, destination, *, target="realization", expected_head=None, va
     source_family = source_plan.rsplit("-v", 1)[0] if source_plan.endswith(("-v1", "-v2", "-v3")) else source_plan
     if order.index(target) < order.index(source_family):
         raise IncompatiblePlan("downgrade is not supported")
-    digest = hashlib.sha256(_json([
-        sorted(base, key=lambda item: (item[0], encode(item[1]))), commits
-    ]).encode("ascii")).hexdigest()
+    authority = [sorted(base, key=lambda item: (item[0], encode(item[1]))), commits]
+    if times:
+        authority.append(times)
+    digest = hashlib.sha256(_json(authority).encode("ascii")).hexdigest()
 
     with tempfile.TemporaryDirectory(prefix=".luria-migrate-", dir=destination.parent) as tmp:
         path = Path(tmp) / "candidate.sqlite"
@@ -266,6 +272,9 @@ def migrate(source, destination, *, target="realization", expected_head=None, va
             db.execute("BEGIN IMMEDIATE")
             try:
                 db.executemany("INSERT INTO commits VALUES (?,?,?,?,?)", commits)
+                db.executemany("INSERT INTO commit_time VALUES (?,?)", times)
+                if commit_times(db) != times:
+                    raise MigrationError("target commit recording times differ")
                 changed = set()
                 for name, row in sorted(base, key=lambda item: (item[0], encode(item[1]))):
                     store._validate_row(name, row)

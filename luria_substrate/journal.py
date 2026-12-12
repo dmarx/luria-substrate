@@ -10,7 +10,6 @@ from __future__ import annotations
 from dataclasses import dataclass
 import hashlib
 import json
-import re
 import os
 from pathlib import Path
 import sqlite3
@@ -23,7 +22,7 @@ from .native import EDITABLE, KINDS as NATIVE_KINDS, InvalidMutation, canonical
 from .text import TEXT_KINDS
 from .ontology import EXTRA_KINDS
 from .realization import KINDS as VIEW_KINDS, RealizationRecord
-from .kernel import StaleHead
+from .kernel import StaleHead, valid_recorded_at as _utc
 
 KINDS = NATIVE_KINDS | TEXT_KINDS | EXTRA_KINDS | VIEW_KINDS
 ENVELOPE = {"code", "type_id", "standing", "properties", "relation",
@@ -42,14 +41,6 @@ def legacy_identity(digest):
 def _uuid(value):
     try:
         return type(value) is str and str(UUID(value)) == value
-    except (ValueError, TypeError, AttributeError):
-        return False
-
-def _utc(value):
-    try:
-        return (type(value) is str
-                and re.fullmatch(r"[0-9]{4}-[0-9]{2}-[0-9]{2}T[0-9]{2}:[0-9]{2}:[0-9]{2}(?:\.[0-9]{1,6})?Z", value) is not None
-                and datetime.fromisoformat(value[:-1] + "+00:00").utcoffset().total_seconds() == 0)
     except (ValueError, TypeError, AttributeError):
         return False
 
@@ -182,6 +173,7 @@ def _stage(tx, command):
 def stage_entry(record, data):
     tx = record.transaction(actor=data["actor"], reason=data["reason"],
                             expected_head=data["expected_head"])
+    tx._recorded_at = data.get("recorded_at")
     for command in data["commands"]:
         _stage(tx, command)
     return tx

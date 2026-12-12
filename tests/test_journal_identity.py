@@ -81,3 +81,74 @@ class JournalIdentityTests(unittest.TestCase):
             with Journal(path) as j:
                 self.assertEqual(j.record.head, 3)
             self.assertEqual([(e.digest, e.data["recorded_at"]) for e in entries(path)], before)
+
+    def test_materialized_times_copy_checkpoint_and_veto(self):
+        # #86: metadata is committed atomically, not inferred from Git or replay.
+        from luria_substrate import RealizationRecord
+        from luria_substrate.interchange import export_checkpoint, materialize_checkpoint
+        from luria_substrate.migration import migrate
+        from luria_substrate.columnar import rows
+        from luria_substrate.native import InvalidMutation
+        import sqlite3
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            path = root / "journal"
+            path.mkdir()
+            time = "2026-12-11T12:00:00.123456Z"
+            with Journal(path) as j:
+                tx = j.record.transaction(actor="fixture", reason="legacy")
+                tx.create()
+                j.append(tx, recorded_at=time)
+            # Construct an actual format-1 prefix: its native time is unknown.
+            e, = entries(path)
+            e.path.write_bytes(_bytes({k: e.data[k] for k in
+                ("format", "parent", "expected_head", "actor", "reason", "commands")} | {"format": 1}))
+            with Journal(path) as j:
+                tx = j.record.transaction(actor="fixture", reason="known")
+                tx.create()
+                j.append(tx, recorded_at=time)
+                def veto(candidate):
+                    self.assertEqual(candidate.commit_info(3).recorded_at, time)
+                    raise InvalidMutation("veto")
+                j.validate = veto
+                tx = j.record.transaction(actor="fixture", reason="veto")
+                tx.create()
+                with self.assertRaisesRegex(InvalidMutation, "veto"):
+                    j.append(tx, recorded_at=time)
+                self.assertEqual(j.record.head, 2)
+                self.assertEqual(list(j.record._store.db.execute("SELECT * FROM commit_time")), [(2, time)])
+            for storage in ("json", "compact", "interned"):
+                db = root / (storage + ".db")
+                with Journal(path, storage=storage) as j:
+                    self.assertIsNone(j.record.commit_info(1).recorded_at)
+                    self.assertEqual(j.record.commit_info(2).recorded_at, time)
+                    self.assertEqual([v[-1] for v in rows(j.record, documents=[])["commit"]], [None, time])
+                    j.materialize(db)
+                with RealizationRecord(db, storage=storage) as restored:
+                    self.assertIsNone(restored.commit_info(1).recorded_at)
+                    self.assertEqual(restored.commit_info(2).recorded_at, time)
+                target = root / (storage + "-copy.db")
+                migrate(db, target, storage="interned")
+                with RealizationRecord(target, storage="interned") as restored:
+                    self.assertEqual(restored.commit_info(2).recorded_at, time)
+                cp = root / (storage + "-checkpoint.db")
+                materialize_checkpoint(export_checkpoint(path), cp, storage=storage)
+                with RealizationRecord(cp, storage=storage) as restored:
+                    self.assertEqual(restored.commit_info(2).recorded_at, time)
+            # Older physical databases have no commit_time table.
+            legacy = root / "legacy.db"
+            with RealizationRecord(legacy) as record:
+                tx = record.transaction(actor="fixture", reason="old direct commit")
+                tx.create()
+                tx.commit()
+            with sqlite3.connect(legacy) as db:
+                db.execute("DROP TABLE commit_time")
+            old_copy = root / "old-copy.db"
+            migrate(legacy, old_copy)
+            for db in (legacy, old_copy):
+                with RealizationRecord(db) as record:
+                    self.assertIsNone(record.commit_info(1).recorded_at)
+                    tx = record.transaction(actor="fixture", reason="explicit direct commit")
+                    tx.create()
+                    tx.commit(recorded_at=time)
+                    self.assertEqual(record.commit_info(2).recorded_at, time)
