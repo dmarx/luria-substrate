@@ -170,5 +170,5 @@
   "test_experimental_protocol.ProtocolTests.test_revision_discrimination": 0.071,
   "test_kernel_baseline.KernelBaselineTests.test_bounded_baseline": 0.101,
   "test_reconciliation.ReconciliationTests.test_divergence_and_actual_source_parent": 0.058,
-  "test_requirements.RequirementTests.test_commitment_and_satisfaction": 0.077
+  "test_requirements.NativeRequirementRepresentationTests.test_existing_generic_facilities_on_native_project_representation": 22.0
 }
