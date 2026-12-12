@@ -54,6 +54,40 @@ class OntologyPublicationTests(unittest.TestCase):
             self.assertIn('href="data-dictionary.html"',(dest/"index.html").read_text())
             self.assertIn("Declared fields:",(dest/"data-dictionary.html").read_text())
             self.assertEqual(manifest["configured_views"]["data-dictionary.html"],s.metadata)
+            # Independent direct scan: include every current nonwithdrawn
+            # identity classified by a selected type, regardless of kind.
+            # A definition with no members still gets a navigable page.
+            types = {oid for oid, m in members.items() if m["kind"] == "type"}
+            expected_members = {tid: {} for tid in types}
+            for oid, _ in r.facts("identity"):
+                v = r.revision(oid)
+                if not v.data["withdrawn"] and v.data["type_id"] in types:
+                    expected_members[v.data["type_id"]][oid] = (v.number, v.kind)
+            dictionary = (dest/"data-dictionary.html").read_text()
+            directory = manifest["type_membership"]
+            self.assertEqual(set(directory), types)
+            self.assertTrue(any(not x for x in expected_members.values()))
+            for tid, expected in expected_members.items():
+                report = directory[tid]
+                href = f"type-members-{tid}.html"
+                self.assertEqual(report["page"], href)
+                self.assertEqual(report["count"], len(expected))
+                self.assertEqual({m["id"]:(m["revision"],m["kind"]) for m in report["members"]}, expected)
+                self.assertIn(f'id="type-count-{tid}"', dictionary)
+                self.assertIn(f'href="{href}">{len(expected)}</a>', dictionary)
+                page = (dest/href).read_text()
+                self.assertIn('href="data-dictionary.html"', page)
+                for oid in expected:
+                    self.assertIn(f'id="member-{oid}"', page)
+                if not expected:
+                    self.assertIn("No current members.", page)
+            for typ, codes in (("GOAL", ("GOAL-001","GOAL-002")),
+                               ("REQUIREMENT", ("REQ-001","REQ-002"))):
+                page = (dest/directory[resolve(r,typ)]["page"]).read_text()
+                for code in codes:
+                    self.assertIn(code, page)
+            self.assertIn("acceptance-criteria",
+                          (dest/directory[resolve(r,"REQUIREMENT")]["page"]).read_text())
             standalone=Path(tmp)/"standalone"
             publish(ROOT,code,destination=standalone)
             self.assertEqual(verify_bundle(standalone)["profile"],s.metadata)
