@@ -84,8 +84,8 @@ class OntologyPublicationTests(unittest.TestCase):
             for typ, codes in (("GOAL", ("GOAL-001","GOAL-002")),
                                ("REQUIREMENT", ("REQ-001","REQ-002"))):
                 page = (dest/directory[resolve(r,typ)]["page"]).read_text()
-                for code in codes:
-                    self.assertIn(code, page)
+                for member_code in codes:
+                    self.assertIn(member_code, page)
             self.assertIn("acceptance-criteria",
                           (dest/directory[resolve(r,"REQUIREMENT")]["page"]).read_text())
             standalone=Path(tmp)/"standalone"
