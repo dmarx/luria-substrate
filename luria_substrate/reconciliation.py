@@ -1,8 +1,8 @@
-"""Read-only reconciliation pilot for exact shared journal ancestry.
+"""Read-only inventory and bounded reviewed sequential reconciliation.
 
-Reports are not executable merge plans. Later source transactions are compared
-against their own source parents and the unchanged destination, not a fictional
-destination revision with the same ordinal. No implicit conflict resolution.
+Inventory compares against an unchanged destination. Sequential review compares
+against the advancing candidate, using each actual source parent. The first
+application subset is deliberately limited to plain entities and code edits.
 """
 from __future__ import annotations
 
@@ -11,9 +11,11 @@ import json
 from pathlib import Path
 import shutil
 import tempfile
+from uuid import NAMESPACE_URL, uuid5
 
-from .journal import Journal, JournalError, entries, stage_entry, _hash
-from .interchange import _identities, _entry_bytes
+from .journal import Journal, JournalError, entries, stage_entry, _hash, _stage
+from .interchange import _identities, _entry_bytes, _seal
+from .native import canonical
 from .realization import RealizationRecord
 from .kernel import StaleHead
 
@@ -202,6 +204,226 @@ def inventory(local_directory, source_directory, *, reviewed_translations=()):
                 "local_suffix":[_summary(e, i, local_chain)
                                 for i,e in enumerate(local_chain,1) if i>common],
                 "source_suffix":rows,"mode":"read-only; no compatibility or application claims"}
+
+
+
+# A receipt's address depends on the original transaction identity, not its
+# representation digest or local ordinal. No automatic receipt translation.
+def _lineage_receipt_id(transaction_id):
+    return str(uuid5(NAMESPACE_URL, "luria-lineage-receipt:" + transaction_id))
+
+
+def _plain_entity(revision):
+    if revision is None:
+        return True
+    d = revision.data
+    return (revision.kind == "entity"
+            and set(d) == {"code", "type_id", "standing", "properties",
+                          "relation", "withdrawn", "successors"}
+            and d["type_id"] is None and d["standing"] is None
+            and d["properties"] == {} and d["relation"] is None
+            and not d["withdrawn"] and d["successors"] == [])
+
+
+def _supported(command, before, after):
+    # Do not infer the meaning of arbitrary JSON, revision pins, captures,
+    # annotations, type edits or references from UUID spelling.
+    return (_plain_entity(before) and _plain_entity(after)
+            and (command["operation"] == "create" and command["kind"] == "entity"
+                 or command["operation"] == "revise" and set(command["data"]) == {"code"}))
+
+
+def _receipt(journal, entry):
+    oid = _lineage_receipt_id(entry.transaction_id)
+    rev = journal.record.get(oid)
+    if rev is None:
+        return None
+    try:
+        payload = json.loads(rev.data["text"]["content"])
+        integration = journal._entries[rev.commit - 1]
+        commands = integration.data["commands"]
+        receipt_command = next(c for c in commands if c["id"] == oid)
+        original = entry.data["commands"]
+        dispositions = payload["dispositions"]
+        retained = [d["command"] for d in dispositions if d["command"] is not None]
+        if (rev.kind != "fragment" or rev.number != 1 or rev.data["withdrawn"]
+                or payload["format"] != 1 or payload["source_id"] != entry.transaction_id
+                or payload["source_digest"] != entry.digest
+                or payload["source_entry"] != _entry_bytes(entry)
+                or payload["reviewer"] != integration.data["actor"]
+                or payload["target_head"] != rev.commit - 1
+                or payload["target_digest"] != integration.data["parent"]
+                or receipt_command["operation"] != "create"
+                or receipt_command["kind"] != "fragment"
+                or [d["id"] for d in dispositions] != [c["id"] for c in original]
+                or any(d["action"] not in ("apply", "replace", "omit")
+                       or (d["action"] == "omit") != (d["command"] is None)
+                       or (d["action"] == "apply" and d["command"] != c)
+                       or (d["command"] is not None and d["command"]["id"] != c["id"])
+                       for c, d in zip(original, dispositions))
+                or retained != [c for c in commands if c["id"] != oid]):
+            raise ValueError("receipt binding differs")
+    except (KeyError, TypeError, ValueError, IndexError, StopIteration) as exc:
+        raise JournalError("lineage receipt identity is occupied or conflicts with source representation") from exc
+    return {"source_id": entry.transaction_id, "source_digest": entry.digest,
+            "destination_revision": rev.commit, "destination_id": integration.transaction_id,
+            "destination_digest": integration.digest,
+            "destination_recorded_at": integration.data.get("recorded_at"),
+            "dispositions": dispositions}
+
+
+def _lease(journal):
+    chain = entries(journal.directory)
+    if (journal.record.head != len(journal._entries)
+            or [e.digest for e in chain] != [e.digest for e in journal._entries]):
+        raise StaleHead("destination changed; reopen and review")
+    return chain
+
+
+def review_transaction(journal, source_directory, revision, *, reviewed_translations=()):
+    """Return a deterministic sealed review for one source transaction.
+
+    Previous source suffix entries must have receipts. The source is replayed
+    independently at its actual parent; destination is the current candidate.
+    No writes. A review is not authorization or a full-lineage atomic plan.
+    """
+    local = _lease(journal)
+    chain = entries(source_directory)
+    if type(revision) is not int or not 1 <= revision <= len(chain):
+        raise JournalError("unknown source revision")
+    common = common_ancestry(local, chain, reviewed_translations=reviewed_translations)
+    entry = chain[revision - 1]
+    review = {"format": 1, "kind": "lineage-review",
+              "source_head": len(chain), "source_tip": _tip(chain),
+              "source": _summary(entry, revision, chain), "common_head": common,
+              "target_head": len(local), "target_digest": _tip(local),
+              "target_id": _identity(local, len(local)), "commands": [], "receipt": None,
+              "disposition": "requires-review"}
+    # Validate the entire source, not merely a syntactically valid prefix.
+    with Journal(source_directory) as source:
+        if source.digest != _tip(chain):
+            raise StaleHead("source changed during review")
+        omitted_creations = set()
+        for i, prior in enumerate(chain[common:revision - 1], common + 1):
+            receipt = _receipt(journal, prior)
+            if receipt is None:
+                raise JournalError(f"source transaction {i} has no reviewed disposition")
+            for original, d in zip(prior.data["commands"], receipt["dispositions"]):
+                if original["operation"] == "create" and d["action"] == "omit":
+                    omitted_creations.add(original["id"])
+        if revision <= common:
+            review["disposition"] = "already-represented"
+        elif (receipt := _receipt(journal, entry)) is not None:
+            review["disposition"] = "already-accounted"
+            review["receipt"] = receipt
+        else:
+            for command in entry.data["commands"]:
+                oid = command["id"]
+                before = source.record.at(oid, revision - 1)
+                after = source.record.at(oid, revision)
+                target = journal.record.get(oid)
+                conflicts = []
+                supported = _supported(command, before, after)
+                if not supported:
+                    conflicts.append("unsupported-payload")
+                if oid in omitted_creations:
+                    conflicts.append("omitted-source-creation")
+                if _changed(before, target) or (before and target and before.number != target.number):
+                    conflicts.append("identity-collision" if before is None else
+                                     "missing-local-object" if target is None else "changed-object")
+                code = after.data["code"]
+                owner = journal.record.resolve(code) if code else None
+                if owner is not None and owner != oid:
+                    conflicts.append("code-collision")
+                if not _plain_entity(target):
+                    conflicts.append("unsupported-target")
+                review["commands"].append({"id": oid, "operation": command["operation"],
+                    "source_before": before.number if before else None,
+                    "source_after": after.number, "local_revision": target.number if target else None,
+                    "conflicts": conflicts,
+                    "can_replace": supported and _plain_entity(target) and oid not in omitted_creations
+                        and ((command["operation"] == "create" and target is None)
+                             or (command["operation"] == "revise" and target is not None))})
+    if [e.digest for e in entries(source_directory)] != [e.digest for e in chain]:
+        raise StaleHead("source changed during review")
+    _lease(journal)
+    return _seal(review)
+
+
+def apply_transaction(journal, source_directory, review, *, actor, resolutions=None,
+                      reviewed_translations=(), recorded_at=None):
+    """Apply one explicitly reviewed step, with an immutable source receipt.
+
+    Clean plain-entity commands are retained; conflicts require an omission
+    rationale or a replacement code where supported. Other payloads can only
+    be omitted in this bounded pilot. Use a disposable candidate journal.
+    """
+    _lease(journal)
+    if (type(review) is not dict or review.get("target_head") != journal.record.head
+            or review.get("target_digest") != journal.digest):
+        raise StaleHead("destination changed since lineage review")
+    revision = review["source"]["revision"]
+    current = review_transaction(journal, source_directory, revision,
+                                 reviewed_translations=reviewed_translations)
+    if review != current:
+        raise StaleHead("source or reviewed disposition changed")
+    resolutions = {} if resolutions is None else resolutions
+    if current["disposition"] != "requires-review":
+        if resolutions:
+            raise JournalError("already accounted transaction cannot be resolved again")
+        return current
+    if type(resolutions) is not dict:
+        raise JournalError("resolutions must map command IDs")
+    reports = {c["id"]: c for c in current["commands"]}
+    required = {oid for oid, c in reports.items() if c["conflicts"]}
+    if not required <= resolutions.keys() or not resolutions.keys() <= reports.keys():
+        raise JournalError("explicit resolutions required for every conflict")
+    chain = entries(source_directory)
+    entry = chain[revision - 1]
+    if _tip(chain) != current["source_tip"] or entry.digest != current["source"]["digest"]:
+        raise StaleHead("source changed since lineage review")
+    dispositions = []
+    tx = journal.record.transaction(actor=actor, reason="Apply reviewed lineage transaction " + entry.transaction_id,
+                                    expected_head=current["target_head"])
+    for original in entry.data["commands"]:
+        oid = original["id"]
+        report = reports[oid]
+        decision = resolutions.get(oid)
+        command = original
+        action = "apply"
+        reason = "Reviewed unchanged plain-entity command"
+        if decision is not None:
+            if (type(decision) is not dict or type(decision.get("reason")) is not str
+                    or not decision["reason"].strip()):
+                raise JournalError("resolution needs attributable reason")
+            reason = decision["reason"]
+            if set(decision) == {"action", "reason"} and decision["action"] == "omit":
+                action, command = "omit", None
+            elif (set(decision) == {"action", "reason", "code"} and decision["action"] == "replace-code"
+                  and report["can_replace"]):
+                action = "replace"
+                command = {**original, "data": {**original["data"], "code": decision["code"]}}
+            else:
+                raise JournalError("unsupported lineage resolution")
+        elif report["conflicts"]:
+            raise JournalError("unresolved lineage conflict")
+        if command is not None:
+            _stage(tx, command)
+        dispositions.append({"id": oid, "action": action, "reason": reason,
+                             "command": command, "conflicts": report["conflicts"]})
+    payload = {"format": 1, "source_id": entry.transaction_id, "source_digest": entry.digest,
+               "source_entry": _entry_bytes(entry), "source_revision": revision,
+               "source_parent_id": current["source"]["parent_id"],
+               "source_recorded_at": current["source"]["recorded_at"],
+               "source_actor": entry.data["actor"], "source_reason": entry.data["reason"],
+               "reviewer": actor, "target_head": current["target_head"],
+               "target_digest": current["target_digest"], "review": current["sha256"],
+               "dispositions": dispositions}
+    tx.fragment(canonical(payload), object_id=_lineage_receipt_id(entry.transaction_id))
+    if [e.digest for e in entries(source_directory)] != [e.digest for e in chain]:
+        raise StaleHead("source changed before application")
+    journal.append(tx, recorded_at=recorded_at)
+    return _receipt(journal, entry)
 
 
 def main():
