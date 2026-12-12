@@ -23,3 +23,10 @@ jobs:
         run: |
           python -m unittest discover -s tests -p 'test_reconciliation.py' -v
           python -m unittest discover -s tests -p 'test_interchange.py' -v
+          python -m unittest discover -s tests -p 'test_lineage_counterfactual.py' -v
+      - name: Execute registered counterfactual experiment
+        run: python -m project.lineage_counterfactual /tmp/lineage-experiment
+      - uses: actions/upload-artifact@v4
+        with:
+          name: lineage-counterfactual-evidence
+          path: /tmp/lineage-experiment

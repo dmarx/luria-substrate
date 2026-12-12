@@ -253,3 +253,18 @@ append boundary; the complete sequence is not a multi-step atomic merge.
 Original inputs remain available; the caller reviews the candidate before
 integration. This is trusted local review, not authentication of reviewer names
 or protection against malicious direct authoring of an entire lineage.
+
+### Counterfactual lineage experiment
+
+Run `python -m project.lineage_counterfactual /tmp/new-lineage-experiment`
+to create the original, omission and substitution journals plus an outcome
+report. The original intervention creates a plain entity; the dependent edit
+changes its code, while another creation is independent. Outcome questions
+are fixed before alternative authoring: existence and current code for three
+named identities. Both alternatives stop at a conflicting descendant and reject
+unreviewed application without changing the journal. The omission arm explicitly
+omits that descendant; the substitution arm explicitly adapts it. Only after
+those dispositions is the independent descendant reviewed and applied.
+The report separates blocked intermediate states from accounted final outcomes,
+includes all source-to-integration receipts, and checks reopen and source bytes.
+These are synthetic, bounded alternatives, not estimates of real causal effects.
