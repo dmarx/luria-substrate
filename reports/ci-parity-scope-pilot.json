@@ -1,0 +1,57 @@
+{
+  "format": 1,
+  "commit": "c91a3f87985f39f1c3e7b7c95448acaa23b58b92",
+  "python": "3.12",
+  "upstream": "6a9d836918445dae08bdeeaad90b2daa9b8c6bb8",
+  "full": {
+    "run": 48948861877,
+    "job": 150551046887,
+    "artifact": 16606077093,
+    "workflow_seconds": 374,
+    "job_seconds": 371,
+    "test_step_seconds": 354,
+    "pytest_seconds": 353.62,
+    "passed": 175,
+    "skipped": 3,
+    "real_sample": false
+  },
+  "targeted": {
+    "run": 48948877920,
+    "job": 150551097640,
+    "artifact": 16606041122,
+    "workflow_seconds": 34,
+    "job_seconds": 31,
+    "test_step_seconds": 10,
+    "pytest_seconds": 9.16,
+    "passed": 24,
+    "skipped": 0,
+    "real_sample": true,
+    "reopen": true
+  },
+  "standalone": {
+    "run": 48948877924,
+    "workflow_seconds": 181,
+    "discovered": 178,
+    "upstream_skipped": 22,
+    "registry": [
+      "test_benchmark",
+      "test_import_field_coverage",
+      "test_luria_adapter",
+      "test_native_import",
+      "test_source_cache"
+    ]
+  },
+  "prior_full": {
+    "run": 48948050671,
+    "workflow_seconds": 268,
+    "job_seconds": 265,
+    "test_step_seconds": 244
+  },
+  "limitations": [
+    "one observation per arm",
+    "separate hosted runners",
+    "control omits real sample import and reopen",
+    "exact JUnit case-by-case comparison not performed",
+    "audit covers explicit unittest skip convention only"
+  ]
+}
