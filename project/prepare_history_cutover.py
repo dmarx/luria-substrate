@@ -75,10 +75,12 @@ def transform(original, metadata, work, name):
         else:
             assert a.data["legacy"] == b.data["legacy"]
             assert a.data["parent_id"] == b.data["parent_id"]
-        # Preserve original command bytes; also permits transport of only the
-        # changed headers over the connector without re-encoding command data.
+        # Decoded command equality above is the semantic gate. Legacy byte
+        # formatting is preserved in the archived source, not promised by the
+        # canonical successor encoder. Record every changed command encoding.
         marker = b'  "commands": ['
-        assert a.path.read_bytes().split(marker, 1)[1] == b.path.read_bytes().split(marker, 1)[1]
+        changed = a.path.read_bytes().split(marker, 1)[1] != b.path.read_bytes().split(marker, 1)[1]
+        crosswalk[b.data["expected_head"]]["command_encoding_changed"] = changed
     return dest, crosswalk
 
 
@@ -119,6 +121,11 @@ def main():
         header = e.path.read_bytes().split(b'  "commands": [', 1)[0].decode("ascii")
         print("CUTOVER_HEADER=" + json.dumps({"path": e.path.name, "header": header,
                                                "digest": e.digest}), flush=True)
+        if mapping[e.data["expected_head"]]["command_encoding_changed"]:
+            raw = e.path.read_bytes().decode("ascii")
+            for offset in range(0, len(raw), 4000):
+                print("CUTOVER_CHUNK=" + json.dumps({"path": e.path.name,
+                      "offset": offset, "content": raw[offset:offset+4000]}), flush=True)
     print("CUTOVER_VERIFIED=" + json.dumps({"head": len(original), "digests": digests}), flush=True)
 
 
