@@ -1,0 +1,16 @@
+name: History migration pilot
+on:
+  push:
+    branches: [chatgpt/history-migration-86]
+permissions:
+  contents: read
+jobs:
+  fixture:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - run: python -m unittest discover -s tests -p test_journal_identity.py -v
+      - run: python -m unittest discover -s tests -p test_project_record.py -v
