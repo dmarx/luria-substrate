@@ -1,0 +1,27 @@
+name: History compatibility pilot
+on:
+  push:
+    branches: [chatgpt/history-migration-86]
+permissions:
+  contents: read
+jobs:
+  verify:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - name: Native contributor context
+        run: |
+          python -m luria_substrate.project_record publish PUB-CONTRIBUTOR --stdout
+          python -m luria_substrate.project_record list
+          python -m luria_substrate.project_record publish PUB-STYLE-GUIDE --stdout
+      - name: Scoped regression checks
+        run: |
+          python -m unittest discover -s tests -p 'test_journal*.py' -v
+          python -m unittest discover -s tests -p 'test_interchange*.py' -v
+          python -m luria_substrate.project_record check
