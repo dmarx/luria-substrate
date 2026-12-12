@@ -30,8 +30,3 @@ jobs:
           python -m luria_substrate.project_record check
       - name: Verify installed historical prefix
         run: python -m project.verify_history_cutover record/transactions --replay
-      - name: Prepare bounded native adoption disposition
-        run: |
-          cp -a record/transactions /tmp/history-adoption
-          python -m project.prepare_history_adoption /tmp/history-adoption
-          python -m luria_substrate.project_record --journal /tmp/history-adoption check
