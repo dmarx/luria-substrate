@@ -268,3 +268,11 @@ those dispositions is the independent descendant reviewed and applied.
 The report separates blocked intermediate states from accounted final outcomes,
 includes all source-to-integration receipts, and checks reopen and source bytes.
 These are synthetic, bounded alternatives, not estimates of real causal effects.
+
+The receipt audit additionally binds redundant source provenance fields to the
+validated original entry, preserves the full sealed review, checks disposition
+rationales and restricts replacement commands to code-only changes. Earlier
+receipts must occur in increasing destination integration order. These checks
+reject malformed or internally inconsistent receipts; they do not authenticate
+a malicious author capable of constructing an entirely consistent alternate
+history. The pilot has not published a stable receipt interchange format.

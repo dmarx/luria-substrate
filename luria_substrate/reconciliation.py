@@ -13,7 +13,7 @@ import shutil
 import tempfile
 from uuid import NAMESPACE_URL, uuid5
 
-from .journal import Journal, JournalError, entries, stage_entry, _hash, _stage
+from .journal import Journal, JournalError, entries, stage_entry, _stage, legacy_identity
 from .interchange import _identities, _entry_bytes, _seal
 from .native import canonical
 from .realization import RealizationRecord
@@ -233,6 +233,27 @@ def _supported(command, before, after):
                  or command["operation"] == "revise" and set(command["data"]) == {"code"}))
 
 
+def _valid_disposition(original, disposition):
+    if (type(disposition) is not dict
+            or set(disposition) != {"id", "action", "reason", "command", "conflicts"}
+            or disposition["id"] != original["id"]
+            or type(disposition["reason"]) is not str or not disposition["reason"].strip()
+            or type(disposition["conflicts"]) is not list
+            or any(type(x) is not str for x in disposition["conflicts"])):
+        return False
+    action, command = disposition["action"], disposition["command"]
+    if action == "omit":
+        return command is None
+    if action == "apply":
+        return command == original and not disposition["conflicts"]
+    if action == "replace" and type(command) is dict and type(command.get("data")) is dict:
+        return (original["operation"] in ("create", "revise")
+                and "code" in command["data"]
+                and command == {**original, "data": {**original["data"],
+                                                    "code": command["data"]["code"]}})
+    return False
+
+
 def _receipt(journal, entry):
     oid = _lineage_receipt_id(entry.transaction_id)
     rev = journal.record.get(oid)
@@ -246,24 +267,43 @@ def _receipt(journal, entry):
         original = entry.data["commands"]
         dispositions = payload["dispositions"]
         retained = [d["command"] for d in dispositions if d["command"] is not None]
+        source = entry.data
+        parent_id = (source.get("parent_id") if source["format"] == 2 else
+                     legacy_identity(source["parent"]) if source["parent"] else None)
+        review = payload["review_snapshot"]
+        sealed = _seal({k: v for k, v in review.items() if k != "sha256"})
         if (rev.kind != "fragment" or rev.number != 1 or rev.data["withdrawn"]
                 or payload["format"] != 1 or payload["source_id"] != entry.transaction_id
                 or payload["source_digest"] != entry.digest
                 or payload["source_entry"] != _entry_bytes(entry)
+                or payload["source_revision"] != source["expected_head"] + 1
+                or payload["source_parent_id"] != parent_id
+                or payload["source_recorded_at"] != source.get("recorded_at")
+                or payload["source_actor"] != source["actor"]
+                or payload["source_reason"] != source["reason"]
+                or review != sealed or payload["review"] != review["sha256"]
+                or review["kind"] != "lineage-review" or review["format"] != 1
+                or review["disposition"] != "requires-review" or review["receipt"] is not None
+                or review["source"]["digest"] != entry.digest
+                or review["source"]["transaction_id"] != entry.transaction_id
+                or review["source"]["revision"] != payload["source_revision"]
+                or review["target_head"] != payload["target_head"]
+                or review["target_digest"] != payload["target_digest"]
+                or review["target_id"] != _identity(journal._entries, rev.commit - 1)
+                or [c["id"] for c in review["commands"]] != [c["id"] for c in original]
+                or any(d["conflicts"] != report["conflicts"]
+                       or (d["action"] == "replace" and not report["can_replace"])
+                       for d, report in zip(dispositions, review["commands"]))
                 or payload["reviewer"] != integration.data["actor"]
                 or payload["target_head"] != rev.commit - 1
                 or payload["target_digest"] != integration.data["parent"]
                 or receipt_command["operation"] != "create"
                 or receipt_command["kind"] != "fragment"
                 or [d["id"] for d in dispositions] != [c["id"] for c in original]
-                or any(d["action"] not in ("apply", "replace", "omit")
-                       or (d["action"] == "omit") != (d["command"] is None)
-                       or (d["action"] == "apply" and d["command"] != c)
-                       or (d["command"] is not None and d["command"]["id"] != c["id"])
-                       for c, d in zip(original, dispositions))
+                or not all(_valid_disposition(c, d) for c, d in zip(original, dispositions))
                 or retained != [c for c in commands if c["id"] != oid]):
             raise ValueError("receipt binding differs")
-    except (KeyError, TypeError, ValueError, IndexError, StopIteration) as exc:
+    except (KeyError, TypeError, ValueError, IndexError, StopIteration, AttributeError) as exc:
         raise JournalError("lineage receipt identity is occupied or conflicts with source representation") from exc
     return {"source_id": entry.transaction_id, "source_digest": entry.digest,
             "destination_revision": rev.commit, "destination_id": integration.transaction_id,
@@ -304,16 +344,22 @@ def review_transaction(journal, source_directory, revision, *, reviewed_translat
         if source.digest != _tip(chain):
             raise StaleHead("source changed during review")
         omitted_creations = set()
+        reviewed_destination_revision = common
         for i, prior in enumerate(chain[common:revision - 1], common + 1):
             receipt = _receipt(journal, prior)
             if receipt is None:
                 raise JournalError(f"source transaction {i} has no reviewed disposition")
+            if receipt["destination_revision"] <= reviewed_destination_revision:
+                raise JournalError("source receipts out of integration order")
+            reviewed_destination_revision = receipt["destination_revision"]
             for original, d in zip(prior.data["commands"], receipt["dispositions"]):
                 if original["operation"] == "create" and d["action"] == "omit":
                     omitted_creations.add(original["id"])
         if revision <= common:
             review["disposition"] = "already-represented"
         elif (receipt := _receipt(journal, entry)) is not None:
+            if receipt["destination_revision"] <= reviewed_destination_revision:
+                raise JournalError("source receipts out of integration order")
             review["disposition"] = "already-accounted"
             review["receipt"] = receipt
         else:
@@ -418,6 +464,7 @@ def apply_transaction(journal, source_directory, review, *, actor, resolutions=N
                "source_actor": entry.data["actor"], "source_reason": entry.data["reason"],
                "reviewer": actor, "target_head": current["target_head"],
                "target_digest": current["target_digest"], "review": current["sha256"],
+               "review_snapshot": current,
                "dispositions": dispositions}
     tx.fragment(canonical(payload), object_id=_lineage_receipt_id(entry.transaction_id))
     if [e.digest for e in entries(source_directory)] != [e.digest for e in chain]:

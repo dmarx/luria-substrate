@@ -239,5 +239,59 @@ class ReconciliationTests(unittest.TestCase):
             self.assertEqual(bytes_at(candidate)[:2], original[0])
 
 
+    def test_counterfeit_receipt_provenance_and_disposition_fail_closed(self):
+        import json
+        from luria_substrate.native import canonical
+        from luria_substrate.reconciliation import _lineage_receipt_id
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            source = root / "source"
+            source.mkdir()
+            with Journal(source) as j:
+                tx = j.record.transaction(actor="source", reason="base")
+                tx.create(code="BASE")
+                j.append(tx)
+                tx = j.record.transaction(actor="source", reason="incoming")
+                oid = tx.create(code="INCOMING")
+                j.append(tx, recorded_at="2026-12-11T12:00:00Z")
+            first, second = entries(source)
+            receipt_id = _lineage_receipt_id(second.transaction_id)
+            honest = root / "honest"
+            fork_history(source, honest, transaction_id=first.transaction_id,
+                         expected_digest=first.digest)
+            with Journal(honest) as j:
+                review = review_transaction(j, source, 2)
+                apply_transaction(j, source, review, actor="reviewer")
+                payload = json.loads(j.record.get(receipt_id).data["text"]["content"])
+            for field, value in (("source_recorded_at", None), ("source_actor", "forged"),
+                                 ("source_parent_id", None), ("source_revision", 42),
+                                 ("review", "0" * 64)):
+                with self.subTest(field=field):
+                    candidate = root / field
+                    fork_history(source, candidate, transaction_id=first.transaction_id,
+                                 expected_digest=first.digest)
+                    with Journal(candidate) as j:
+                        tx = j.record.transaction(actor="reviewer", reason="counterfeit")
+                        tx.create(object_id=oid, code="INCOMING")
+                        tx.fragment(canonical({**payload, field: value}), object_id=receipt_id)
+                        j.append(tx)
+                        with self.assertRaisesRegex(JournalError, "receipt identity"):
+                            review_transaction(j, source, 2)
+            candidate = root / "unrelated-replacement"
+            fork_history(source, candidate, transaction_id=first.transaction_id,
+                         expected_digest=first.digest)
+            with Journal(candidate) as j:
+                tx = j.record.transaction(actor="reviewer", reason="counterfeit")
+                tx.create(object_id=oid, code="INCOMING", properties={})
+                # A structurally valid receipt must not accept a disposition
+                # with an absent rationale, even with exact applied commands.
+                forged = json.loads(json.dumps(payload))
+                forged["dispositions"][0]["reason"] = ""
+                tx.fragment(canonical(forged), object_id=receipt_id)
+                j.append(tx)
+                with self.assertRaisesRegex(JournalError, "receipt identity"):
+                    review_transaction(j, source, 2)
+
+
 if __name__ == "__main__":
     unittest.main()
