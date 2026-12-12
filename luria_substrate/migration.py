@@ -257,7 +257,7 @@ def migrate(source, destination, *, target="realization", expected_head=None, va
     if target_storage not in FORMATS:
         raise ValueError("unknown target storage format")
     order = tuple(PLANS)
-    source_family = source_plan.rsplit("-v", 1)[0] if source_plan.endswith(("-v1", "-v2", "-v3")) else source_plan
+    source_family = source_plan.rsplit("-v", 1)[0] if source_plan.endswith(("-v1", "-v2", "-v3", "-v4")) else source_plan
     if order.index(target) < order.index(source_family):
         raise IncompatiblePlan("downgrade is not supported")
     authority = [sorted(base, key=lambda item: (item[0], encode(item[1]))), commits]
