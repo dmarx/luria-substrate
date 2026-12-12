@@ -320,6 +320,51 @@ def render_site(journal, txs, documents, text_files, configured_views, *, source
     add("documentation.html", "Documentation", "documentation",
         entries=join_html(doc_cards) if doc_cards else render("empty", message="No documents."),
         passages=join_html(passage_cards) if passage_cards else render("empty", message="No reusable passages."))
+    # Type counts and member pages are project-site projections, not new
+    # native publication semantics. Use the same selected record snapshot
+    # and exact type identity (never a mutable code or a kernel kind).
+    type_membership = {}
+    def type_directory(binding, selection):
+        rows = []
+        for section in selection.metadata["sections"]:
+            if section.get("kind") != "type":
+                continue
+            for definition in section["members"]:
+                tid = definition["id"]
+                label = definition["code"] or tid
+                href = "type-members-" + tid + ".html"
+                members = sorted((r.revision(oid) for _, oid in r.lookup("type_members", (tid,))),
+                                 key=lambda v: (v.data["code"] or "", v.id))
+                if tid not in type_membership:
+                    cards = []
+                    for v in members:
+                        d = v.data
+                        member_label = d["code"] or v.id
+                        detail = (entry_link(v.id) if v.id in current else
+                                  link(f"document-{v.id}.html", member_label) if v.id in artifacts else
+                                  render("plain", value=member_label))
+                        lifecycle = "Superseded" if d["successors"] else "Live"
+                        fields = {code(f): value for f, value in d["properties"].items()}
+                        # Composition bodies are authored material; annotation
+                        # values and other kinds are readable as exact data.
+                        material = prose(text_of(v)) if v.kind == "composition" else EMPTY
+                        cards.append(render("type-member", id=v.id, detail=detail,
+                            kind=v.kind, standing=status(r, v), lifecycle=lifecycle,
+                            revision=v.number, transaction=tx_link(v.commit),
+                            material=material, properties=json.dumps(fields, ensure_ascii=False, indent=2, sort_keys=True),
+                            payload=json.dumps(d, ensure_ascii=False, indent=2, sort_keys=True)))
+                    add(href, label + " members", "type-members", title=label,
+                        count=len(members), type_revision=definition["revision"], identity=tid,
+                        dictionary=link(binding["output"], "Back to data dictionary"),
+                        entries=join_html(cards) if cards else render("empty", message="No current members."))
+                    type_membership[tid] = {
+                        "page":href, "type_revision":definition["revision"],
+                        "count":len(members),
+                        "members":[{"id":v.id,"revision":v.number,"kind":v.kind} for v in members]}
+                rows.append(render("type-count", id=tid, name=label,
+                                   href=href, count=len(members), lifecycle=definition["standing"]))
+        return render("type-counts", rows=join_html(rows)) if rows else EMPTY
+
     for binding, selection in configured_views:
         references = items_list(render("list-item", item=entry_link(m["id"]) if m["id"] in current else target_link(m["id"]))
                                 for section in selection.metadata["sections"] for m in section["members"])
@@ -329,7 +374,8 @@ def render_site(journal, txs, documents, text_files, configured_views, *, source
             if intro is None:
                 raise ValueError("configured explanation document unavailable")
             explanation = link(f"document-{intro.id}.html", binding.get("explanation_label", "About this publication"))
-        add(binding["output"], binding["title"], binding["role"], text=prose(selection.text),
+        add(binding["output"], binding["title"], binding["role"],
+            text=join_html((type_directory(binding, selection), prose(selection.text))),
             references=references, explanation=explanation, markdown_href=binding["markdown"],
             title=binding["title"], code=selection.code)
     from .ontology_lineage import render_lineage
@@ -346,4 +392,5 @@ def render_site(journal, txs, documents, text_files, configured_views, *, source
         if row["output"] not in pages:
             raise ValueError("navigation target not published")
     return pages, {"working": sorted(working), "review": sorted(review),
-                   "entries": {oid: filename(oid) for oid in order}}
+                   "entries": {oid: filename(oid) for oid in order},
+                   "type_membership": type_membership}

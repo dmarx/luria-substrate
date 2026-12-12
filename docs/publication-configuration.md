@@ -93,6 +93,16 @@ The project's PUB-DATA-DICTIONARY uses this reusable scope and configured
 page/output mappings; another project may choose a different field name
 or subset of kinds. Descriptions are informative, not executable constraints.
 
+The project HTML site adds a current-members directory to reflective type
+sections. Each type definition (including zero-member and retired types)
+links to a stable UUID-based page. Counts use current nonwithdrawn structural
+classification, not kernel kind, history length or standing; superseded
+members that remain classified are included and labeled. Member pages show
+kind, revision, standing, lifecycle, properties, exact payload, authored
+composition text and links to existing detail pages where available. The
+site manifest records the type/member revision selections. Standalone
+ontology publication and native ontology selection are unchanged.
+
 ## Manual site previews
 
 The existing GitHub Pages site is also the opt-in preview target. No

@@ -12,3 +12,5 @@ h2{margin-top:2em;font-size:1.45rem}h3{font-size:1.07rem;margin:.35em 0}.eyebrow
 .metrics strong{font-size:2rem;line-height:1.2}.metrics span{font-size:.85rem}input{display:block;font:inherit;color:var(--ink);background:var(--card);border:1px solid var(--line);border-radius:6px;padding:.6rem;width:100%;margin:.4rem 0}
 input[type=number]{max-width:12rem}pre{white-space:pre-wrap;overflow-wrap:anywhere;background:var(--bg);padding:.8rem;border-radius:6px;font-size:.85rem}
 code{overflow-wrap:anywhere}summary{cursor:pointer;font-weight:600}footer{border-top:1px solid var(--line);color:var(--muted);font-size:.85rem}.skip{position:absolute;left:-999px}.skip:focus{position:static}.feedback{margin-top:2rem}[hidden]{display:none!important}
+
+.type-counts{width:100%;border-collapse:collapse;font-variant-numeric:tabular-nums}.type-counts th,.type-counts td{border-bottom:1px solid var(--line);padding:.45rem .6rem;text-align:left;overflow-wrap:anywhere}.type-counts .count{text-align:right}.type-counts tbody tr:hover{background:var(--card)}.type-member .prose{margin-top:1rem}.type-member details pre{margin-bottom:0}

@@ -32,6 +32,10 @@ section = "templates/section.html"
 span-justification = "templates/span-justification.html"
 style-guide = "templates/style-guide.html"
 reference-page = "templates/reference-page.html"
+type-counts = "templates/type-counts.html"
+type-count = "templates/type-count.html"
+type-members = "templates/type-members.html"
+type-member = "templates/type-member.html"
 successors = "templates/successors.html"
 
 [assets]
