@@ -196,6 +196,7 @@ def publish(directory, code, *, formats=None, destination=None, stdout=False, so
                     return next(iter(outputs.values()))
                 renderer, scope = {
                     "views": ("native-view-publication-v1", "native-view-selection"),
+                    "rows": ("native-row-publication-v1", "native-row-selection"),
                     "ontology": ("native-ontology-publication-v1", "native-ontology-selection"),
                     "context": ("native-scoped-context-v1", "native-profile-selection"),
                 }[scope_kind]

@@ -12,7 +12,10 @@ import tempfile
 from luria_substrate import Placement, Selection
 from luria_substrate.journal import Journal
 from luria_substrate.project_record import check, resolve
-from project.structured_selection import capture_selection
+from luria_substrate.structured_selection import capture_selection
+from luria_substrate.publication_profiles import select
+from luria_substrate.publication import verify_bundle
+from project.publication import publish
 
 ROOT = Path(__file__).resolve().parents[1] / "record" / "transactions"
 
@@ -38,6 +41,15 @@ def run(source=ROOT):
             binding = t.bind(q, {"r":oid("REQUIREMENT"),"a":oid("REQUIREMENT-ASSESSMENT"),
                                  "p":oid("assesses-requirement"),"s":oid("Active")},
                              code="TRIAL-COVERAGE-BINDING")
+            profile = t.create(type_id=oid("PUBLICATION-SPECIFICATION"),
+                code="PUB-TRIAL-ASSESSMENT-COVERAGE",
+                properties={oid("publication-definition"):{
+                    "version":2,"scope":"rows",
+                    "purpose":"Active requirements lacking live assessment discovery links",
+                    "sections":[{"title":"Coverage candidates (not fulfillment judgments)",
+                                 "binding":binding,"passages":{"requirement":None}}],
+                    "renderers":["row-text-v1","row-html-v1"],
+                    "defaults":["row-text-v1","row-html-v1"]}})
             j.append(t)
 
             def compare(r):
@@ -56,6 +68,8 @@ def run(source=ROOT):
                            and v.data["relation"][1] == oid("assesses-requirement")}
                 expected = candidates - covered
                 cap = capture_selection(r,binding,{"requirement":None})
+                selected = select(r,profile)
+                assert selected.metadata["sections"][0]["selection"] == cap["selection"]
                 rows = cap["selection"]["result"]["rows"]
                 assert {row[0]["id"] for row in rows} == expected
                 assert len(rows) == len(expected)
@@ -72,6 +86,16 @@ def run(source=ROOT):
             baseline = compare(r)
             print("BASELINE",json.dumps({"head":source_head,
                 "codes":sorted(r.revision(i).data["code"] for i in baseline)}))
+            destination = Path(tmp) / "publication"
+            # Publish after closing the reader below; retain exact baseline
+            # selection for comparison with the delivered manifest.
+            baseline_selection = select(r,profile).metadata
+            publish(copy,"PUB-TRIAL-ASSESSMENT-COVERAGE",destination=destination)
+            manifest = verify_bundle(destination)
+            assert manifest["profile"] == baseline_selection
+            assert (destination / "view.md").read_text() == select(r,profile).text
+            from html import escape
+            assert escape(select(r,profile).text,quote=True) in (destination / "index.html").read_text()
             # Independent positive control even if the actual baseline is empty.
             t = tx("Create disposable Active requirement")
             body = "\n## Coverage fixture\n\nNot an actual commitment.\n"

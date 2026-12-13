@@ -1,0 +1,3 @@
+# Assessment coverage trial (#58)
+
+At native head 117, [initial run](https://github.com/dmarx/luria-substrate/actions/runs/49085947143) found REQ-024, 025, 027–036 without live typed assesses-requirement links. Baseline and mutation checks passed but reopen failed because the oracle closed over the prior record. [Corrected run](https://github.com/dmarx/luria-substrate/actions/runs/49087220167) passed all checks, including reopen and source-byte preservation. This is link coverage, not fulfillment, freshness or semantic adequacy. Proposed requirements are outside the selected domain. Supersession alone does not withdraw an assertion. Next verify the same exact selection through the merged generic row publication profile; no official journal or site changes in this trial.
