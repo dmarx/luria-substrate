@@ -49,6 +49,12 @@ def is_composition(spec):
 
 
 def validate(spec, expect):
+    fields, _ = contract(spec, expect)
+    return fields
+
+
+def contract(spec, expect):
+    """Validate once and retain the symbolic output schema."""
     if (set(spec) != {"version", "parameters", "expression"}
             or type(spec["version"]) is not int or spec["version"] not in (9, 10, 11)):
         raise InvalidMutation("invalid composition definition")
@@ -197,10 +203,16 @@ def validate(spec, expect):
             return schema(child,depth+1)
         raise InvalidMutation("unsupported composition operator or arity")
 
-    schema(spec["expression"],1)
+    output = schema(spec["expression"],1)
     if used != params.keys():
         raise InvalidMutation("unused composition parameter")
-    return fields
+    return fields, output
+
+
+def output_columns(schema, params):
+    """Resolve validated symbolic columns against typed binding parameters."""
+    return [_column(name,params[typ] if _identity(typ) else typ)
+            for name,typ in schema]
 
 
 def evaluate(spec, params, load, blocked, *, reader=None):
