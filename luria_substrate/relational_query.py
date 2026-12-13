@@ -12,20 +12,21 @@ KINDS = frozenset(("type", "predicate", "term", "json"))
 
 
 def row_result(spec):
-    return spec.get("version") in (6, 7)
+    return spec.get("version") in (6, 7, 8)
 
 
 def validate(spec, expect):
     """Validate syntax, connectedness and explicit parameter use."""
     version = spec.get("version")
-    if (type(version) is not int or version not in (6, 7)
-            or set(spec) != (FIELDS | {"absent"} if version == 7 else FIELDS)):
+    if (type(version) is not int or version not in (6, 7, 8)
+            or set(spec) != (FIELDS | {"absent"} if version >= 7 else FIELDS)):
         raise InvalidMutation("invalid relational query definition")
     variables, params = spec["variables"], spec["parameters"]
     if (type(variables) is not dict or not variables or
             any(type(k) is not str or not k.isidentifier() for k in variables) or
             type(params) is not dict or any(type(k) is not str or not k.isidentifier()
-                or type(v) is not str or v not in KINDS for k, v in params.items())):
+                or type(v) is not str or v not in (KINDS | {"vocabulary"} if version == 8 else KINDS)
+                for k, v in params.items())):
         raise InvalidMutation("invalid relational variable or parameter declarations")
     used, fields = set(), set()
 
@@ -66,6 +67,27 @@ def validate(spec, expect):
     filters = spec["filters"]
     if type(filters) is not list:
         raise InvalidMutation("filters must be an ordered list")
+    def value_expression(node):
+        """Validate scalar/list-valued expression, not a Boolean or set."""
+        while True:
+            if type(node) is not list or not node or type(node[0]) is not str:
+                raise InvalidMutation("invalid relational value expression")
+            op = node[0]
+            if op == "at" and len(node) == 3 and type(node[2]) is int and node[2] >= 0:
+                node = node[1]
+                continue
+            if op == "field" and len(node) == 2:
+                field = _id(node[1])
+                expect(field, "field")
+                fields.add(field)
+                return
+            if op == "param" and len(node) == 2 and type(node[1]) is str:
+                kind = params.get(node[1])
+                if kind in ("json", "term"):
+                    parameter(node[1], kind)
+                    return
+            raise InvalidMutation("unsupported relational value expression")
+
     def validate_predicate(expression):
         # Same Boolean node shapes as native text predicates. Walk every
         # branch, including those that cannot affect today's match.
@@ -81,7 +103,16 @@ def validate(spec, expect):
                 todo.append(node[1])
             elif op == "standing" and len(node) == 2:
                 parameter(node[1], "term")
-            elif op in ("present", "eq") and len(node) == (3 if op == "eq" else 2):
+            elif version == 8 and op in ("eq", "in", "present") and len(node) == (2 if op == "present" else 3):
+                value_expression(node[1])
+                if op != "present":
+                    collection = node[2]
+                    if (op == "in" and type(collection) is list and len(collection) == 2
+                            and collection[0] == "vocabulary"):
+                        parameter(collection[1], "vocabulary")
+                    else:
+                        value_expression(collection)
+            elif version < 8 and op in ("present", "eq") and len(node) == (3 if op == "eq" else 2):
                 field = _id(node[1])
                 expect(field, "field")
                 fields.add(field)
@@ -103,12 +134,12 @@ def validate(spec, expect):
             validate_predicate(_legacy_predicate(f[1:]))
         else:
             if len(f) != 2:
-                raise InvalidMutation("v7 filter requires variable and predicate expression")
+                raise InvalidMutation("relational filter requires variable and predicate expression")
             validate_predicate(f[1])
     # Each anti-join ranges over one explicitly typed, adjacent witness.
     # All outer variables are bound by the positive conjunction first.
     # This is not arbitrary nested negation or recursion through negation.
-    if version == 7:
+    if version >= 7:
         if type(spec["absent"]) is not list:
             raise InvalidMutation("absence must be a list")
         for absence in spec["absent"]:
@@ -143,7 +174,23 @@ def _legacy_predicate(node):
     return node
 
 
-def _matches(expression, data, params):
+_MISSING = object()
+
+
+def _value(node, data, params):
+    """Read authored JSON or a parameter; positions are never filtered."""
+    positions = []
+    while node[0] == "at":
+        positions.append(node[2])
+        node = node[1]
+    value = (data["properties"].get(node[1], _MISSING) if node[0] == "field"
+             else params[node[1]])
+    for i in reversed(positions):
+        value = value[i] if type(value) is list and i < len(value) else _MISSING
+    return value
+
+
+def _matches(expression, data, params, version, vocabulary):
     """Iterative Boolean evaluation on an already eligible live identity."""
     values = []
     todo = [(expression, False)]
@@ -162,6 +209,22 @@ def _matches(expression, data, params):
                               any(children) if op == "or" else not children[0])
         elif op == "standing":
             values.append(data["standing"] == params[node[1]])
+        elif version == 8 and op in ("present", "eq", "in"):
+            left = _value(node[1], data, params)
+            if op == "present":
+                values.append(left is not _MISSING)
+            elif op == "in" and node[2][0] == "vocabulary":
+                # A vocabulary is an unordered set of eligible live term
+                # identities, not a list that supports positional access.
+                values.append(type(left) is str and left in vocabulary(params[node[2][1]]))
+            else:
+                right = _value(node[2], data, params)
+                if op == "in":
+                    values.append(left is not _MISSING and type(right) is list and
+                                  any(canonical(left) == canonical(x) for x in right))
+                else:
+                    values.append(left is not _MISSING and right is not _MISSING and
+                                  canonical(left) == canonical(right))
         elif op == "present":
             values.append(node[1] in data["properties"])
         elif op == "eq":
@@ -195,6 +258,18 @@ def evaluate(spec, params, reader):
             objects[oid] = current(reader, oid)
         return objects[oid]
 
+    vocabularies = {}
+
+    def vocabulary(oid):
+        # Definition and live-term reads belong to this binding's Reader.
+        # A vocabulary input is already checked for live availability by
+        # evaluate_expression, even if the candidate domain is empty.
+        if oid not in vocabularies:
+            definition = obj(oid)["data"]["ontology"]
+            vocabularies[oid] = {term for term in definition["members"]
+                                 if (term, "term") in reader.lookup("ontology_live_of", (term,))}
+        return vocabularies[oid]
+
     def eligible_type(oid, typ, tests):
         value = obj(oid)
         if value is None:
@@ -204,7 +279,7 @@ def evaluate(spec, params, reader):
             return False
         # Type/lifecycle eligibility is outside the Boolean expression;
         # negation never makes a withdrawn or wrong-type object eligible.
-        return all([_matches(f, data, params) for f in tests])
+        return all([_matches(f, data, params, spec["version"], vocabulary) for f in tests])
 
     def eligible(name, oid):
         return eligible_type(oid, params[variables[name]], filters[name])
@@ -252,7 +327,7 @@ def evaluate(spec, params, reader):
                 expanded.append({**bound, s: src, t: dst})
         pending = expanded
         bound_names.update((s, t))
-    if spec["version"] == 7:
+    if spec["version"] >= 7:
         pending = [bound for bound in pending
                    if all([absent(clause, bound) for clause in spec["absent"]])]
     columns = spec["project"]

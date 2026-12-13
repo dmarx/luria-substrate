@@ -257,7 +257,7 @@ def _domain(kind):
 OPERATORS = (
     Operator("query_result", "query_result", ("current_of", "ontology_live_of", "type_members",
              "identity_of", "standing_of", "property_of", "realization_code_of", "outgoing", "incoming", "revision_of"),
-             _query, _domain("query_binding"), version="7"),
+             _query, _domain("query_binding"), version="8"),
     Operator("view_result", "view_result", ("current_of", "revision_of", "identity_of",
              "query_result_of"), _view, _domain("view")),
     Operator("view_text", "view_text", ("view_result_of",), _view_text, _domain("view")),
@@ -365,6 +365,7 @@ class RealizationTransaction(OntologyTransaction):
 
         Omitted version preserves the v6 API unless absent is supplied.
         Explicit version=7 supports Boolean predicates without an anti-join.
+        Version=8 adds authored value expressions and vocabulary membership.
         """
         definition = self._relational_definition(variables, parameters, edges,
                                                  filters, project, absent, version)
@@ -380,11 +381,11 @@ class RealizationTransaction(OntologyTransaction):
     def _relational_definition(variables, parameters, edges, filters, project, absent, version):
         if version is None:
             version = 6 if absent is None else 7
-        if type(version) is not int or version not in (6, 7) or (version == 6 and absent is not None):
+        if type(version) is not int or version not in (6, 7, 8) or (version == 6 and absent is not None):
             raise InvalidMutation("invalid relational query version")
         definition = dict(version=version, variables=variables, parameters=parameters,
                           edges=edges, filters=filters, project=project)
-        if version == 7:
+        if version >= 7:
             definition["absent"] = [] if absent is None else absent
         return definition
 
