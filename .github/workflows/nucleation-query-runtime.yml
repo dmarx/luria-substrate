@@ -1,0 +1,30 @@
+name: Pinned Nucleation query workload pilot
+on:
+  push:
+    branches: [chatgpt/nucleation-query-runtime]
+permissions:
+  contents: read
+jobs:
+  oracle:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - run: python -m pip install PyYAML==6.0.3
+      - uses: actions/checkout@v4
+        with:
+          repository: dmarx/nucleation
+          ref: 8c02008f6044ffd7e10cb9337726b4428e4ce72a
+          path: corpus
+          persist-credentials: false
+      - name: Verify independent oracle counterexamples
+        run: python -m unittest discover -s tests -p test_nucleation_query_workloads.py -v
+      - name: Compare pinned source and generated outputs
+        run: python -m project.nucleation_query_workloads corpus "$RUNNER_TEMP/nucleation-query-workloads.json"
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: nucleation-query-workloads
+          path: ${{ runner.temp }}/nucleation-query-workloads.json
