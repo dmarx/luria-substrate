@@ -442,3 +442,43 @@ selection (#129). This increment does not reproduce that full view.
 Version 6 definitions retain their previous result semantics and migration
 recognizes exact v6 physical plans. No general Boolean join expression
 across multiple variables is introduced.
+
+
+## Version 8 authored value expressions and membership (pilot #129)
+
+Version 8 retains the v7 Boolean tree, typed positive pattern, bounded
+anti-joins and identity-row result. It makes the operands of equality,
+presence and membership explicit value expressions rather than adding
+special predicates for every field selection mode:
+
+    filters=[["c", ["and",
+        ["in", ["param", "line"], ["vocabulary", "lines"]],
+        ["eq", ["at", ["field", line_field], 0], ["param", "line"]]]]]
+
+Use `["in", ["param", "line"], ["field", line_field]]` instead of equality
+at position zero to select any authored occurrence. `field` reads only
+raw authored properties; it never manufactures defaults or derived values.
+`param` reads a bound JSON or term parameter. `at` selects a nonnegative
+integer index of a list, without filtering its elements or renumbering
+positions. Missing field, wrong shape and out-of-range index yield a
+missing sentinel, not JSON null. `present` tests for a value, including
+explicit null. `eq` compares canonical JSON and is false if either operand
+is missing. `in` tests canonical equality against an authored list (not a
+scalar or string); duplicates do not duplicate the row.
+
+`["vocabulary", name]` is a separate unordered set operand, permitted
+only on the right of `in`; the named parameter has kind vocabulary. The
+set contains the declared live term identities. No positional access,
+implicit coercion or automatic vocabulary filtering of an authored list.
+A live term not in the vocabulary is not a member, and a withdrawn
+bound term or vocabulary blocks evaluation even on an empty domain.
+Field availability is checked, but the field expression deliberately
+inspects raw authored values, not effective values or contract findings.
+Negation complements these predicates within the eligible live typed
+domain. Vocabulary changes are tracked even without document revisions.
+
+V8 requires explicit value expressions for eq/present; v6/v7 retain their
+prior shapes and meanings. No new access paths are required, and exact
+v7 plans migrate through verified copy. This is a predicate increment,
+not vocabulary enumeration as output, scalar projection, grouped rows,
+reference traversal or independently addressable derived fields (#140).
