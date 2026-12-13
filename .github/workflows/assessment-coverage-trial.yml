@@ -1,0 +1,16 @@
+name: Assessment coverage trial
+on:
+  push:
+    branches: [chatgpt/assessment-coverage-trial]
+permissions:
+  contents: read
+jobs:
+  trial:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+      - run: python -m project.assessment_coverage_trial
+      - run: git diff --exit-code -- record/transactions
