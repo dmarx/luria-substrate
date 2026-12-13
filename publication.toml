@@ -102,3 +102,11 @@ title = "Data dictionary"
 output = "data-dictionary.html"
 markdown = "data-dictionary.md"
 navigation = "Data dictionary"
+
+[[site.pages]]
+publication = "PUB-REVIEW-INBOX"
+role = "reference-page"
+title = "Scoped review inbox"
+output = "review-inbox.html"
+markdown = "review-inbox.md"
+navigation = "Review inbox"
