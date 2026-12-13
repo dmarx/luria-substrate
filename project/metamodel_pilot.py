@@ -81,7 +81,7 @@ def run():
         role_pred=t.define_predicate(code="has-definition-role")
         for a in (requirement,narrow): t.relate(a,role_pred,role)
         t.commit(strict=True)
-        relational={a for a,_,b in r.lookup("incoming",(role,role_pred))}
+        relational={a for a,_,b in r.lookup("incoming",(role_pred,role))}
         require(relational,{requirement,narrow})
         emit("relational alternative",role_members=names(relational),metaclass_type_members=names(members(audited)),same_intended_definitions=relational=={v for v in members(audited) if r.get(v).kind=="type"})
         require(commitments(),baseline)
