@@ -1,15 +1,17 @@
-# Conceptual membership without metatype governance
+# Existing query language suffices for conceptual commitment membership
 
-Owner endorses conceptual subsumption as the immediate need and defers
-additional metatype governance until demonstrated demand. The existing
-conceptual-subtype-of predicate and tracked reachability semantics suffice.
-Effective membership is the union of the root and live descendant structural
-partitions; direct and derived-only membership are distinct. A diamond does
-not duplicate objects, a cycle terminates, and withdrawing a last route
-removes its support. This is query closure, not contract inheritance.
-The ad hoc API is snapshot coherent and supports arbitrary native object
-kinds; the existing saved v5 text queries remain unchanged. It does not
-introduce generic saved identity queries, path witnesses, or enforce that
-the supplied predicate actually means subsumption. See #168 for the
-separate exploratory metaclass experiment. No authoritative journal
-mutation in this increment; native deferral evidence remains to be filed.
+Owner challenged the necessity of the proposed ad hoc library API. Inspection
+of v5 confirms that an exact root selector and a reachable selector can be
+combined, and candidate_types exposes the selected structural partitions.
+The project query in transaction 113 intentionally excludes the root.
+For effective membership, revise its types to
+["root", ["reachable","root","p","incoming","transitive"]].
+Direct and derived-only selections use the corresponding single selector.
+No library changes are necessary for the composition population of interest.
+The fixture exercises existing native transactions and saved queries, with
+overlapping parents, removal of last support and cycles. The previous API
+proposal is withdrawn: generalized nontext identity results are a separate
+capability without demonstrated demand here. No journal entry in this
+branch; the project query revision belongs with the pending onboarding
+ontology changes, which also revise the commitment hierarchy and tests.
+Metatype governance remains deferred.
