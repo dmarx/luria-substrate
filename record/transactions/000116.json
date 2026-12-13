@@ -1,0 +1,17 @@
+{
+  "format": 2,
+  "parent": "ab365af1e6887e6c72663aec5494f0ee4a20d25db694527b3690f68e248971d9",
+  "expected_head": 115,
+  "transaction_id": "2e15be30-b15f-4fc4-80e6-ed12a05a90d3",
+  "parent_id": "951b5dd5-2bf6-472e-beca-59ebbe89e5a6",
+  "recorded_at": "2026-12-13T05:02:08.027433Z",
+  "legacy": null,
+  "actor": "ChatGPT",
+  "reason": "Assess REQ-026 revision 1 against scoped merged dynamic-domain evidence and verified actual empty-type acceptance",
+  "commands": [
+    {"data":{"code":"ASSESSMENT-REQ-026-001","properties":{"2b4fbb95-1a22-4db0-a81f-587742935c3b":"d3df4330-21ae-4404-99b9-6e15f3c52aad"},"relation":null,"standing":null,"successors":[],"text":{"layer":"da18b245-0edd-4044-9c93-2935d1f63e59","selection":["bb30e17b-0346-4624-ad5a-56b7c10f1f6b",1,[[0,347]]],"value":{"rationale":"Satisfied for the requirement's declared finite reachability scope. Criterion 1: the adopted binding and unrestricted publication pass relationship-only extension, linked empty type and first member, and last-route removal with unchanged query/binding payloads. Criterion 2: the independent revision-scan oracle exercises direct/transitive directions, cycles, diamonds, duplicate support, withdrawn/restored types and unavailable root/predicate across three physical formats; blocked is distinct from empty, with rollback/reopen. Criterion 3: the empty dynamic scope is rejected by both restricted documentation and context evidence consumers, and no v5 static bound is admitted. This assessment does not cover inherited contracts, path witnesses, arbitrary recursion, resource bounds or a future relaxed scope guard.","reasons":[["1d2db0b4-c379-45cc-9f19-38d177791e7e",1],["7a9f48e3-ccdd-46b7-a00d-0ccd5c8237d3",1]]}},"type_id":"5867ac78-da56-4f4c-85f5-73bbe57e64ad","withdrawn":false},"id":"cd0f9d54-d5f8-49c9-ae94-f052f112b4b2","kind":"annotation","operation":"create"},
+    {"data":{"code":null,"properties":{},"relation":["cd0f9d54-d5f8-49c9-ae94-f052f112b4b2","652265d7-abff-4d03-b04e-ae5d7cad7eae","bb30e17b-0346-4624-ad5a-56b7c10f1f6b"],"standing":null,"successors":[],"type_id":null,"withdrawn":false},"id":"ce208145-2b9c-4910-af78-3af20da586a6","kind":"relation","operation":"create"},
+    {"data":{"code":null,"properties":{},"relation":["cd0f9d54-d5f8-49c9-ae94-f052f112b4b2","75bc293a-52b2-4c16-ac74-6d5dac3f2be0","1d2db0b4-c379-45cc-9f19-38d177791e7e"],"standing":null,"successors":[],"type_id":null,"withdrawn":false},"id":"712fd4e2-b7bd-4bd5-8978-ea0d046d2926","kind":"relation","operation":"create"},
+    {"data":{"code":null,"properties":{},"relation":["cd0f9d54-d5f8-49c9-ae94-f052f112b4b2","75bc293a-52b2-4c16-ac74-6d5dac3f2be0","7a9f48e3-ccdd-46b7-a00d-0ccd5c8237d3"],"standing":null,"successors":[],"type_id":null,"withdrawn":false},"id":"a8f8cd53-93d4-4448-a640-1d52d97aea46","kind":"relation","operation":"create"}
+  ]
+}
