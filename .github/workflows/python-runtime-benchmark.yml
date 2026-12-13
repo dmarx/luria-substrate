@@ -1,0 +1,61 @@
+name: Matched Python runtime benchmark
+on:
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  matched:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@v5
+        id: py311
+        with:
+          python-version: '3.11'
+      - uses: actions/setup-python@v5
+        id: py312
+        with:
+          python-version: '3.12'
+      - uses: actions/setup-python@v5
+        id: py313
+        with:
+          python-version: '3.13'
+      - name: Counterbalanced cold journal replay
+        env:
+          PY311: ${{ steps.py311.outputs.python-path }}
+          PY312: ${{ steps.py312.outputs.python-path }}
+          PY313: ${{ steps.py313.outputs.python-path }}
+        run: |
+          lscpu
+          python - <<'PY'
+          import os, subprocess, time, json, statistics
+          paths={v:os.environ["PY"+v] for v in ("311","312","313")}
+          program = """
+          import json, sqlite3, sys, time
+          from luria_substrate.journal import Journal
+          from luria_substrate.project_record import check
+          timings=[]
+          start=time.perf_counter()
+          with Journal("record/transactions", validate=check, timing=timings.append) as j:
+              head=j.record.head
+              digest=j.digest
+          print(json.dumps({"python":sys.version,"sqlite":sqlite3.sqlite_version,
+                            "head":head,"digest":digest,"seconds":time.perf_counter()-start,
+                            "replay":sum(t.get("commit_seconds",0)+t.get("stage_seconds",0) for t in timings),
+                            "policy":sum(t["seconds"] for t in timings if t["phase"]=="policy")}))
+          """
+          results={v:[] for v in paths}
+          for order in (("311","312","313"),("312","313","311"),("313","311","312"),
+                        ("313","312","311"),("312","311","313"),("311","313","312")):
+              for v in order:
+                  result=json.loads(subprocess.check_output([paths[v],"-c",program],text=True))
+                  results[v].append(result)
+                  print("MATCHED_TIMING",json.dumps(result),flush=True)
+          assert len({(x["head"],x["digest"]) for xs in results.values() for x in xs})==1
+          for v,xs in results.items():
+              print("MATCHED_SUMMARY",json.dumps({"version":v,"n":len(xs),
+                 "median":statistics.median(x["seconds"] for x in xs),
+                 "min":min(x["seconds"] for x in xs),"max":max(x["seconds"] for x in xs)}),flush=True)
+          PY

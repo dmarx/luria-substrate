@@ -158,6 +158,14 @@ def publish(directory, code, *, formats=None, destination=None, stdout=False, so
         raise ValueError("choose exactly one of stdout or output directory")
     if source_ref != "main" and not re.fullmatch(r"[0-9a-f]{40}", source_ref):
         raise ValueError("source ref must be a full Git SHA or main")
+    # Reject request-intrinsic errors before replaying the source journal.
+    # Profile-specific format availability still requires the native record.
+    if formats is not None:
+        formats = tuple(formats)
+        if not formats or len(set(formats)) != len(formats):
+            raise ValueError("empty or repeated publication format")
+        if stdout and (len(formats) != 1 or formats[0] not in ("text", "html")):
+            raise ValueError("stdout needs one text or scoped standalone HTML format")
     with source(directory, validate=validate) as (journal, txs):
         r = journal.record
         with r.snapshot():
@@ -168,15 +176,15 @@ def publish(directory, code, *, formats=None, destination=None, stdout=False, so
             scope_kind = definition.get("scope", "context")
             allowed = profiles.available_formats(definition)
             default = profiles.default_formats(definition)
-            selection = profiles.select(r, rev.id) if scope_kind != "record" else None
             requested = tuple(formats) if formats is not None else (("text",) if stdout else default)
             if not requested or len(set(requested)) != len(requested) or not set(requested) <= set(allowed):
                 raise ValueError(f"unsupported or repeated format for {code}; allowed: {', '.join(allowed)}")
             # Normalize renderer order independent of invocation order.
             requested = tuple(fmt for fmt in allowed if fmt in requested)
             if stdout and (len(requested) != 1 or requested[0] not in ("text", "html")
-                           or (selection is None and requested[0] == "html")):
+                           or (scope_kind == "record" and requested[0] == "html")):
                 raise ValueError("stdout needs one text or scoped standalone HTML format")
+            selection = profiles.select(r, rev.id) if scope_kind != "record" else None
             extra = {"publication": {"code": code, "formats": list(requested),
                                      "renderers": [key for key in definition["renderers"] if profiles.FORMATS[key] in requested]}}
             assets = {}
