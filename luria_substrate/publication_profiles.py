@@ -12,6 +12,7 @@ from .publication import sha, view_manifest
 from .realization import Segment
 from .query_expression import binding_types
 from .native import InvalidMutation
+from .structured_selection import capture_selection, validate_passages, render as render_passages
 from .ontology_publication import validate_scope, ontology_selection
 
 TYPE = "PUBLICATION-SPECIFICATION"
@@ -22,9 +23,11 @@ RECORD_RENDERERS = ("native-text-v1", "project-html-v3", "record-arrow-v1", "rec
 FORMATS = dict(zip(CONTEXT_RENDERERS, ("text", "html", "arrow", "parquet")))
 FORMATS.update(zip(RECORD_RENDERERS, ("text", "html", "arrow", "parquet")))
 VIEW_RENDERERS = ("view-text-v1", "view-html-v1")
+ROW_RENDERERS = ("row-text-v1", "row-html-v1")
 ONTOLOGY_RENDERERS = ("ontology-text-v1", "ontology-html-v1")
 FORMATS.update(zip(ONTOLOGY_RENDERERS, ("text", "html")))
 FORMATS.update(zip(VIEW_RENDERERS, ("text", "html")))
+FORMATS.update(zip(ROW_RENDERERS, ("text", "html")))
 
 
 def install(tx):
@@ -53,16 +56,16 @@ def specification(record, oid):
         scope = "context"
     elif version == 2:
         scope = d.get("scope")
-        if scope not in ("context", "record", "views", "ontology"):
+        if scope not in ("context", "record", "views", "ontology", "rows"):
             raise JournalError("unsupported publication scope")
-        expected = common | {"scope", "defaults"} | (context if scope == "context" else {"sections"} if scope == "views" else {"kinds", "description_field", "include_withdrawn"} if scope == "ontology" else set())
+        expected = common | {"scope", "defaults"} | (context if scope == "context" else {"sections"} if scope in ("views", "rows") else {"kinds", "description_field", "include_withdrawn"} if scope == "ontology" else set())
     else:
         raise JournalError("unsupported publication specification version")
     if set(d) != expected:
         raise JournalError("invalid publication specification shape")
     if not rev.data["code"] or type(d["purpose"]) is not str or not d["purpose"].strip():
         raise JournalError("publication needs code and purpose")
-    allowed = RECORD_RENDERERS if scope == "record" else VIEW_RENDERERS if scope == "views" else ONTOLOGY_RENDERERS if scope == "ontology" else CONTEXT_RENDERERS
+    allowed = RECORD_RENDERERS if scope == "record" else VIEW_RENDERERS if scope == "views" else ROW_RENDERERS if scope == "rows" else ONTOLOGY_RENDERERS if scope == "ontology" else CONTEXT_RENDERERS
     if version == 1:
         allowed = LEGACY_CONTEXT_RENDERERS
     renderers = d["renderers"]
@@ -76,6 +79,23 @@ def specification(record, oid):
     if scope == "ontology":
         validate_scope(record, d)
         return rev, d
+    if scope == "rows":
+        sections = d["sections"]
+        if type(sections) is not list or not sections:
+            raise JournalError("row publication requires ordered sections")
+        for section in sections:
+            if (type(section) is not dict or set(section) != {"title","binding","passages"}
+                    or type(section["title"]) is not str or not section["title"].strip()
+                    or "\n" in section["title"] or type(section["binding"]) is not str):
+                raise JournalError("invalid row publication section")
+            try:
+                binding=record.get(section["binding"])
+                validate_passages(section["passages"])
+            except InvalidMutation as exc:
+                raise JournalError("invalid row publication binding or passages") from exc
+            if binding is None or binding.kind!="query_binding":
+                raise JournalError("row publication requires native query bindings")
+        return rev,d
     if scope == "views":
         sections = d["sections"]
         if type(sections) is not list or not sections:
@@ -150,6 +170,8 @@ def select(record, oid):
             metadata["selection_digest"] = sha(json.dumps(metadata, sort_keys=True, ensure_ascii=True,
                 separators=(",", ":"), allow_nan=False).encode("ascii"))
             return Selection(rev.data["code"], text, (), {}, metadata, tuple(spec["renderers"]))
+        if spec.get("scope", "context") == "rows":
+            return select_rows(record, rev, spec)
         if spec.get("scope", "context") == "views":
             return select_views(record, rev, spec)
         if spec.get("scope", "context") != "context":
@@ -229,6 +251,46 @@ def select_views(record, rev, spec):
     return Selection(rev.data["code"], text, (), views, metadata, tuple(spec["renderers"]))
 
 
+def select_rows(record, rev, spec):
+    """One ordered structured selection for all presentation outputs.
+
+    Base commit belongs to the enclosing delivery manifest, not semantic
+    selection identity. Keep complete rows and attributed occurrences.
+    A blocked section aborts the selection; it is never a clean inbox.
+    """
+    sections=[]
+    lines=["# "+spec["purpose"],""]
+    for index,section in enumerate(spec["sections"]):
+        try:
+            captured=capture_selection(record,section["binding"],section["passages"])
+        except InvalidMutation as exc:
+            raise JournalError(f"blocked row publication section {index}: {exc}") from exc
+        data=captured["selection"]
+        members=[]
+        seen=set()
+        for occurrence in data["occurrences"]:
+            cell=occurrence["identity"]
+            key=(cell["id"],cell["revision"])
+            if key not in seen:
+                seen.add(key)
+                v=record.revision(*key)
+                members.append({"id":v.id,"revision":v.number,"code":v.data["code"]})
+        rendered=render_passages(captured,heading="## "+section["title"])
+        sections.append({**section,"members":members,"selection":data,
+                         "selection_digest":captured["selection_digest"]})
+        lines.append(rendered["text"].rstrip())
+        if not data["result"]["rows"]:
+            lines.append("No matching rows.")
+        lines.append("")
+    text="\n".join(lines).rstrip()+"\n"
+    metadata={"id":rev.id,"code":rev.data["code"],"revision":rev.number,"commit":rev.commit,
+              "definition":spec,"sections":sections,"utf8_bytes":len(text.encode("utf-8")),
+              "text_sha256":sha(text.encode("utf-8"))}
+    metadata["selection_digest"]=sha(json.dumps(metadata,sort_keys=True,ensure_ascii=True,
+                    separators=(",",":"),allow_nan=False).encode("ascii"))
+    return Selection(rev.data["code"],text,(),{},metadata,tuple(spec["renderers"]))
+
+
 def render_view_text(selection):
     return "view.md", selection.text
 
@@ -249,7 +311,8 @@ def render_html(selection, presentation):
 
 _REGISTRY = {"context-text-v1": render_text, "context-html-v1": render_html,
              "view-text-v1": render_view_text, "view-html-v1": render_html,
-             "ontology-text-v1": render_view_text, "ontology-html-v1": render_html}
+             "ontology-text-v1": render_view_text, "ontology-html-v1": render_html,
+             "row-text-v1": render_view_text, "row-html-v1": render_html}
 
 
 def available_formats(spec):
