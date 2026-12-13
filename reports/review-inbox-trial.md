@@ -39,4 +39,21 @@ fixture append was rejected because a fixture decision reused the public
 code TRIAL-INBOX-PREMISE, already assigned to a query binding.
 [Baseline artifact](https://github.com/dmarx/luria-substrate/actions/runs/49083174956/artifacts/16663037071).
 Rename fixture codes into a separate namespace; retain unique-code guard,
-selection criteria and independent oracle unchanged. Full rerun pending.
+selection criteria and independent oracle unchanged. [Corrected run 49083709902](https://github.com/dmarx/luria-substrate/actions/runs/49083709902)
+passed the entire mutation/reopen oracle and source-byte preservation
+check. [Artifact](https://github.com/dmarx/luria-substrate/actions/runs/49083709902/artifacts/16663640889).
+Source head 117, digest
+1431f4b13afcc255997ca06c30aec08759b4ff0a26eeeb7b763d5f3725e331bd.
+Both baseline selections have zero rows. That is a clean scoped
+baseline, not evidence of comprehensive justification or a reason to
+infer all proposals are ready. Positive scratch controls produced
+the expected absent-evidence and non-Active-premise rows, removed
+them on evidence addition and premise change, restored evidence
+candidates on retraction, distinguished blocked binding from empty,
+and preserved captured historical selections across reopen.
+The existing source journal was unchanged. This establishes a
+bounded consumer integration, not an adopted inbox or comprehensive
+review policy. Next include meaningful review categories from the
+actual record (span review, stale assessment pins, etc.) with explicit
+selection semantics and positive controls; avoid inventing defects
+just to populate the page.
