@@ -30,5 +30,20 @@ differences, unacknowledged diagnostics, acknowledgement count and stale
 directives are retained. Verify all nine declared shapes against parsed
 configuration. No conflation of raw matches and report dispositions.
 
-Both runtime results pending. Broader native authoring of rule
+## Pinned source comparison results
+
+[Run 49075862930](https://github.com/dmarx/luria-substrate/actions/runs/49075862930)
+succeeded; [comparison artifact](https://github.com/dmarx/luria-substrate/actions/runs/49075862930/artifacts/16660122066).
+All nine raw authored-reference match sets equal the actual upstream
+reported pattern sets over 13,778 documents. Every set is empty. Zero
+acknowledged matches, zero stale directives, and zero unacknowledged
+diagnostics. All nine pattern classes appear in the pinned fail_on list.
+
+This is a useful clean-corpus baseline but **not positive-match parity
+evidence**: an evaluator that always returned empty would pass this
+comparison. The synthetic native fixture supplies nonempty matches
+and counterfeits for all nine; the next upstream experiment should
+seed controlled positive and near-miss cases on a pinned disposable
+checkout, including converse-only assertions and acknowledgement
+changes. No source record changes are proposed. Broader native authoring of rule
 interfaces/exception policy and native import parity remain open.
