@@ -34,4 +34,24 @@ That makes the fixture outside the reference grammar (the document
 listing itself tolerates more digits). Change to collision-checked
 9901–9999 codes, retain the exact positive and converse expectations,
 and rerun. The failed comparison does not establish a native matcher
-bug or genuine held-relation mismatch. Corrected runtime pending.
+bug or genuine held-relation mismatch. Corrected [run 49079681789](https://github.com/dmarx/luria-substrate/actions/runs/49079681789)
+passed all exact pair and disposition assertions; [full three-stage artifact](https://github.com/dmarx/luria-substrate/actions/runs/49079681789/artifacts/16661563781).
+
+| Stage | Direct authored pairs | Upstream interpreted pairs | Acknowledged matches | Stale directives |
+|---|---:|---:|---:|---:|
+| Positive | 10 | 11 | 0 | 0 |
+| Acknowledged | 10 | 11 | 2 | 0 |
+| Anchor standing changed | 8 | 9 | 0 | 1 |
+
+The only interpreted-only pair throughout is
+(QUESTION-9929, CLAIM-9930), the seeded converse-only answer.
+All nine wrong-standing controls remain absent. Exact expected
+unacknowledged diagnostic strings also agree. This is evidence for
+a distinction between authored and interpreted relations, not license
+to materialize a converse as an authored assertion. The fixture
+was removed and the checkout returned to clean state.
+
+This experiment verifies upstream positive controls; the native
+synthetic nine-pattern fixture (#152) is independently checked.
+It does not establish full native import, held-relation interpretation,
+or persisted acknowledgement provenance parity.
