@@ -18,6 +18,7 @@ from .text import Placement
 from .query_expression import (is_expression, validate_expression, validate_binding,
                                evaluate_expression, identity_result)
 from .relational_query import row_result
+from .composition_query import MAX_BINDING_DEPTH, MAX_BINDINGS
 
 KINDS = frozenset(("view", "query", "query_binding"))
 MATERIAL = frozenset(("fragment", "composition"))
@@ -91,6 +92,33 @@ def _parameters(spec):
 
 
 def _query(key, r):
+    # Evaluation-local memoization only: each root partition independently
+    # records every transitive input read, including blocked/empty inputs.
+    # Never read query_result_of here (the operator's own output).
+    active = [key[0]]
+    results = {}
+
+    def load(oid):
+        if oid in active:
+            raise BlockedView("cyclic composition binding dependency: " + " -> ".join(active + [oid]))
+        if oid not in results:
+            if len(active) >= MAX_BINDING_DEPTH or len(active) + len(results) >= MAX_BINDINGS:
+                raise BlockedView("composition binding dependency limit exceeded")
+            active.append(oid)
+            try:
+                (_,status,raw), = _query_once((oid,),r,load)
+                payload = json.loads(raw)
+                if status != "ok":
+                    raise BlockedView(payload["error"])
+                results[oid] = payload
+            finally:
+                active.pop()
+        return results[oid]
+
+    return _query_once(key,r,load)
+
+
+def _query_once(key, r, load):
     oid, = key
     try:
         _, number, data = _read(r, oid)
@@ -101,7 +129,8 @@ def _query(key, r):
         params = binding["params"]
         if is_expression(spec):
             try:
-                members = evaluate_expression(spec, params, r, MATERIAL, BlockedView)
+                members = evaluate_expression(spec, params, r, MATERIAL, BlockedView,
+                                              load_binding=load)
             except BlockedView:
                 raise
             except InvalidMutation as exc:
@@ -257,7 +286,7 @@ def _domain(kind):
 OPERATORS = (
     Operator("query_result", "query_result", ("current_of", "ontology_live_of", "type_members",
              "identity_of", "standing_of", "property_of", "realization_code_of", "outgoing", "incoming", "revision_of"),
-             _query, _domain("query_binding"), version="8"),
+             _query, _domain("query_binding"), version="9"),
     Operator("view_result", "view_result", ("current_of", "revision_of", "identity_of",
              "query_result_of"), _view, _domain("view")),
     Operator("view_text", "view_text", ("view_result_of",), _view_text, _domain("view")),
@@ -388,6 +417,15 @@ class RealizationTransaction(OntologyTransaction):
         if version >= 7:
             definition["absent"] = [] if absent is None else absent
         return definition
+
+    def define_composition_query(self, *, parameters, expression, **kwargs):
+        """Author a finite typed composition over live native row bindings."""
+        return self._create_definition("query", dict(version=9, parameters=parameters,
+                                       expression=expression), **kwargs)
+
+    def revise_composition_query(self, oid, *, parameters, expression):
+        self._stage(oid, "revise", None, {"realization": dict(version=9,
+                    parameters=parameters, expression=expression)})
 
     def bind(self, query, params, **kwargs):
         return self._create_definition("query_binding", dict(query=query, params=params), **kwargs)

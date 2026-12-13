@@ -16,7 +16,7 @@ import json
 from .native import InvalidMutation, canonical, _id
 from .review_facts import current, ref, anchor_fact, pin_fact
 from .reachability import reachable
-from . import relational_query
+from . import relational_query, composition_query
 
 IDENTITY_KINDS = frozenset(("annotation", "entity"))
 ANCHOR_STATES = ("current", "stale-mappable", "stale-unmapped", "blocked", "retired")
@@ -36,6 +36,8 @@ def identity_result(spec):
 
 
 def validate_expression(spec, expect, *, material):
+    if composition_query.is_composition(spec):
+        return composition_query.validate(spec, expect)
     if relational_query.row_result(spec):
         return relational_query.validate(spec, expect)
     if (set(spec) != EXPRESSION_FIELDS
@@ -194,7 +196,7 @@ def _domain_types(spec, params, reader):
     return result
 
 
-def evaluate_expression(spec, params, reader, material, blocked):
+def evaluate_expression(spec, params, reader, material, blocked, *, load_binding=None):
     """Evaluate every branch against tracked reads, with no hidden callbacks."""
     def expect(oid, kind):
         rows = reader.lookup("identity_of", (oid,))
@@ -208,10 +210,12 @@ def evaluate_expression(spec, params, reader, material, blocked):
     fields = validate_expression(spec, expect, material=material)
     validate_binding(spec, params, expect)
     for name, kind in sorted(spec["parameters"].items()):
-        if kind not in ("json", "identity"):
+        if kind not in ("json", "identity", "query_binding"):
             live(params[name], kind)
     for field in sorted(fields):
         live(field, "field")
+    if composition_query.is_composition(spec):
+        return composition_query.evaluate(spec, params, load_binding, blocked)
     if relational_query.row_result(spec):
         return relational_query.evaluate(spec, params, reader)
     domain = _domain_types(spec, params, reader)
