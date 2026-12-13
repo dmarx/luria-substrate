@@ -193,7 +193,13 @@ def reading_rows(docs, readings, lines):
     memberships = {(line, code, len(users)) for code, (users, members) in readings.items()
                    for line in members}
     groups = {(line, sum(1 for row in memberships if row[0] == line)) for line in lines}
-    unused = {(code, docs[code].get("primary_topic") or "no primary topic")
+    # Nucleation declares primary_topic as derive: '{tags[0]}' in luria.yaml.
+    # Interpret just that pinned definition; never write a fictitious
+    # authored primary_topic field into the source document.
+    def primary_topic(doc):
+        tags = refs(doc, "tags")
+        return tags[0] if tags else "no primary topic"
+    unused = {(code, primary_topic(docs[code]))
               for code, (_, members) in readings.items() if not members}
     return {"reading_memberships": memberships, "reading_line_counts": groups,
             "reading_unused_topics": unused}
@@ -285,6 +291,8 @@ def run(root):
     expected_counts = reading_page((root / "docs/readings-by-line.md").read_text())
     import yaml
     config = yaml.safe_load((root / "luria.yaml").read_text())
+    require(config["fields"]["primary_topic"].get("derive") == "{tags[0]}",
+            "unsupported primary_topic derivation")
     lines, works = vocabulary(config, "lines"), vocabulary(config, "works")
     actual_reading = reading_rows(docs, readings, lines)
     expected_reading = published_reading_rows((root / "docs/readings-by-line.md").read_text(), lines)

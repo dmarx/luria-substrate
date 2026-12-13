@@ -87,7 +87,7 @@ class WorkloadOracleTests(unittest.TestCase):
         lines = {"x": "First line", "y": "Second line", "z": "Empty line"}
         docs = {
             "THEORY-1": {"status": "Active", "corroborates": ["CLAIM-1"]},
-            "THEORY-2": {"status": "Active", "primary_topic": "logic"},
+            "THEORY-2": {"status": "Active", "tags": ["logic", "other"]},
             "THEORY-3": {"status": "Active"},
             "CLAIM-1": {"status": "Active", "line": ["x", "y"]},
             "CLAIM-2": {"status": "Active", "grounds": ["THEORY-1", "THEORY-1"], "line": ["y", "x"]},
@@ -114,6 +114,10 @@ class WorkloadOracleTests(unittest.TestCase):
         # Both readings lack a line, but only THEORY-3 lacks a user.
         self.assertEqual(reading_users(docs)["THEORY-2"], ({"CLAIM-3"}, set()))
         self.assertEqual(reading_users(docs)["THEORY-3"], (set(), set()))
+        docs["THEORY-2"]["tags"].reverse()
+        self.assertIn(("THEORY-2", "other"),
+                      reading_rows(docs, reading_users(docs), lines)["reading_unused_topics"])
+        self.assertNotIn("primary_topic", docs["THEORY-2"])
         wrong = page.replace("used by 2", "used by 1", 1)
         self.assertFalse(compare(rows["reading_memberships"],
                                  published_reading_rows(wrong, lines)["reading_memberships"],
