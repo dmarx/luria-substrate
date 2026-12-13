@@ -533,3 +533,45 @@ This semantic baseline does not yet share intermediate results across
 binding partitions. Measured fixed-DAG benefits from #141/#145 cannot
 be attributed to it. Aggregation, scalar output, ordering and structured
 capture will build on separately explicit contracts.
+
+
+## Version 10 grouped distinct identity counts (pilot #130)
+
+Version 10 extends the composition tree with an explicit group universe
+and one distinct-count aggregate:
+
+```python
+expression = ["group-count",
+    ["input", "groups", [["g", "group_type"]]],
+    ["input", "contributors", [["g", "group_type"], ["m", "member_type"]]],
+    ["g", "m"], "count"]
+q = t.define_composition_query(version=10, parameters={
+    "groups":"query_binding", "contributors":"query_binding",
+    "group_type":"type", "member_type":"type"}, expression=expression)
+```
+
+The universe must be one named identity column. Contributors must contain
+the same declared group column/type and a distinct member identity column.
+Extra contributor columns can retain witnesses; each member identity counts
+once per selected group regardless of witness multiplicity. Groups without
+contributors emit zero; contributors outside the universe produce no
+additional group. A blocked universe or contributor is not an empty
+relation. Count results have an identity column and an integer column.
+An input can declare an integer column using `["count", ["integer"]]`
+(the list marker is distinct from any identity type parameter named
+"integer"). Project and union work on both cell kinds, with identical
+named typed schemas required for union. Reach still requires identity
+columns. No implicit coercion between identity and scalar domains.
+
+The `aggregates` manifest retains each group-count occurrence's expression
+path and exact group/member revision references. It includes empty groups.
+Projection of aggregate output does not discard those contributions.
+Source binding manifests/digests remain separate and pin the original
+witness-bearing answer; this is not a standalone historical capture.
+V9 output is unchanged (no aggregate manifest). This initial count
+operator supports one exact declared member type per count, not arbitrary
+mixed-type identity union, arithmetic, arbitrary scalar projection,
+sum, count of occurrences, vocabulary enumeration, sorting or top-k.
+The same root-local evaluation contract and limits apply. Verified copy
+recognizes the exact v9 plan. This is a semantic baseline, not a claim
+of shared aggregate maintenance or satisfaction of all REQ-030 criteria.
