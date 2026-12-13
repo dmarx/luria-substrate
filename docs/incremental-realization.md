@@ -482,3 +482,54 @@ prior shapes and meanings. No new access paths are required, and exact
 v7 plans migrate through verified copy. This is a predicate increment,
 not vocabulary enumeration as output, scalar projection, grouped rows,
 reference traversal or independently addressable derived fields (#140).
+
+
+## Version 9 authored relation composition (pilot #127/#134)
+
+Define reusable finite composition over native row bindings. Example:
+```python
+parameters = {"direct":"query_binding", "derived":"query_binding", "claim":"type"}
+expression = ["reach", ["union",
+    ["input", "direct", [["c","claim"],["p","claim"]]],
+    ["project",
+        ["input", "derived", [["conclusion","claim"],["premise","claim"]]],
+        [["c","conclusion"],["p","premise"]]]]]
+q = t.define_composition_query(parameters=parameters, expression=expression)
+b = t.bind(q, {"direct":direct_binding, "derived":derived_binding, "claim":claim_type})
+```
+
+An input selects declared named identity columns from a live row binding;
+extra source columns are allowed, reorder is compatible, wrong type or
+missing column blocks even when no rows exist. Type names are explicit
+parameters; union requires identical ordered named schemas using the
+same declared type parameters. Project selects/renames columns, taking
+a distinct identity-tuple set. Reach consumes a binary relation whose
+columns share a declared type, computes proper transitive reachability
+(excludes self even through cycles), and returns the same column schema.
+Empty adjacency has an empty reachable-pair set. No inference about
+truth or standing; no implicit Cartesian join or path proof.
+
+Nested composed inputs evaluate through the same tracked Reader as the
+root, not through the query operator's own result relation. Each root has
+its own complete transitive dependencies and local evaluation memo;
+no shared cross-root cache or dynamically reordered physical DAG.
+Authoring syntax is bounded to 32 expression levels / 256 nodes, and
+evaluation to 32 binding levels / 128 bindings (including root).
+A cycle in the live dependency graph blocks the binding, with an
+identity path diagnostic; it is not recursive fixed-point semantics.
+Live definition/interface changes may block existing consumers without
+invalidating the authored objects. Restoring an input repairs the result
+via tracked dependencies. Structural invalid syntax is rejected on write.
+
+Result rows carry current identity revision references. Each direct input
+also has a named manifest with binding/query identities and revisions
+and the canonical full input-result digest (including nested manifests).
+This retains observable upstream changes even when projected identities
+remain unchanged. Full upstream witness rows remain addressable at
+their source; a digest is not a witness or a historical capture.
+V9 remains inadmissible to text views and conservative restricted
+candidate scope. Exact v8 physical plans migrate by verified copy.
+This semantic baseline does not yet share intermediate results across
+binding partitions. Measured fixed-DAG benefits from #141/#145 cannot
+be attributed to it. Aggregation, scalar output, ordering and structured
+capture will build on separately explicit contracts.
