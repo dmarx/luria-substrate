@@ -1,7 +1,8 @@
 """Versioned finite, typed native text predicate expressions.
 
 Version 3 adds one-hop asserted-edge predicates; version 4 adds explicit
-non-text identity results and annotation review predicates. Older shapes
+non-text identity results and annotation review predicates. Version 5 adds
+relationship-derived type domains for text queries. Older shapes
 and their text-result manifests remain unchanged.
 
 The declared candidate universe is a union of live structural type
@@ -14,6 +15,7 @@ import json
 
 from .native import InvalidMutation, canonical, _id
 from .review_facts import current, ref, anchor_fact, pin_fact
+from .reachability import reachable
 
 IDENTITY_KINDS = frozenset(("annotation", "entity"))
 ANCHOR_STATES = ("current", "stale-mappable", "stale-unmapped", "blocked", "retired")
@@ -34,7 +36,7 @@ def identity_result(spec):
 
 def validate_expression(spec, expect, *, material):
     if (set(spec) != EXPRESSION_FIELDS
-            or type(spec["version"]) is not int or spec["version"] not in (2, 3, 4)
+            or type(spec["version"]) is not int or spec["version"] not in (2, 3, 4, 5)
             or spec["kind"] is not None and (type(spec["kind"]) is not str or spec["kind"] not in (IDENTITY_KINDS if identity_result(spec) else material))
             or identity_result(spec) and spec["kind"] is None
             or spec["order"] not in ("id", "code")):
@@ -52,10 +54,23 @@ def validate_expression(spec, expect, *, material):
         used.add(name)
 
     types = spec["types"]
-    if type(types) is not list or not types or any(type(p) is not str for p in types) or len(set(types)) != len(types):
-        raise InvalidMutation("expression requires distinct candidate type parameters")
-    for name in types:
-        parameter(name, "type")
+    if type(types) is not list or not types:
+        raise InvalidMutation("expression requires a nonempty candidate domain specification")
+    seen = set()
+    for selector in types:
+        if type(selector) is str:
+            parameter(selector, "type")
+        elif (spec["version"] == 5 and type(selector) is list and len(selector) == 5
+                and selector[0] == "reachable" and selector[3] in ("incoming", "outgoing")
+                and selector[4] in ("direct", "transitive")):
+            parameter(selector[1], "type")
+            parameter(selector[2], "predicate")
+        else:
+            raise InvalidMutation("invalid candidate type selector")
+        key = canonical(selector)
+        if key in seen:
+            raise InvalidMutation("duplicate candidate type selector")
+        seen.add(key)
 
     # Explicit stack: no arbitrary numeric expression-depth ceiling, no
     # recursive Python evaluation of Boolean nodes.
@@ -69,6 +84,8 @@ def validate_expression(spec, expect, *, material):
             todo.extend((child, endpoint) for child in node[1:])
         elif op == "not" and len(node) == 2:
             todo.append((node[1], endpoint))
+        elif spec["version"] == 5 and op == "all" and len(node) == 1:
+            pass
         elif op in ("type", "standing") and len(node) == 2:
             parameter(node[1], "type" if op == "type" else "term")
         elif spec["version"] >= 3 and op in ("outgoing", "incoming") and len(node) == 3 and not endpoint:
@@ -142,6 +159,36 @@ def binding_types(record, binding):
     return candidate_types(spec, data["params"])
 
 
+def _reachable_types(reader, root, predicate, direction, mode):
+    """Proper reachability through available structural types only.
+
+    Keep access through the partition's Reader, including empty adjacency
+    and unavailable endpoints. The traversal algorithm knows nothing about
+    native query syntax or the physical store.
+    """
+    def neighbors(node):
+        key = (predicate, node) if direction == "incoming" else (node, predicate)
+        for edge in sorted(reader.lookup(direction, key)):
+            other = edge[0] if direction == "incoming" else edge[2]
+            if (other, "type") in reader.lookup("ontology_live_of", (other,)):
+                yield other
+
+    return reachable(root, neighbors, transitive=mode == "transitive")
+
+
+def _domain_types(spec, params, reader):
+    if spec["version"] != 5:
+        return candidate_types(spec, params)
+    result = set()
+    for selector in spec["types"]:
+        if type(selector) is str:
+            result.add(params[selector])
+        else:
+            _, root, predicate, direction, mode = selector
+            result.update(_reachable_types(reader, params[root], params[predicate], direction, mode))
+    return result
+
+
 def evaluate_expression(spec, params, reader, material, blocked):
     """Evaluate every branch against tracked reads, with no hidden callbacks."""
     def expect(oid, kind):
@@ -160,8 +207,9 @@ def evaluate_expression(spec, params, reader, material, blocked):
             live(params[name], kind)
     for field in sorted(fields):
         live(field, "field")
+    domain = _domain_types(spec, params, reader)
     candidates = {}
-    for typ in sorted(candidate_types(spec, params)):
+    for typ in sorted(domain):
         for _, member in reader.lookup("type_members", (typ,)):
             candidates[member] = typ
 
@@ -182,6 +230,8 @@ def evaluate_expression(spec, params, reader, material, blocked):
                     children = values[-n:]
                     del values[-n:]
                     values.append(all(children) if op == "and" else any(children) if op == "or" else not children[0])
+            elif op == "all":
+                values.append(True)
             elif op == "anchor-state":
                 if "anchor" not in facts:
                     facts["anchor"] = anchor_fact(reader, obj)
@@ -240,4 +290,8 @@ def evaluate_expression(spec, params, reader, material, blocked):
     members = [member for _,member in sorted(result)]
     if nontext:
         return {"result_kind": "identities", "members": members, "rows": [rows[m] for m in members]}
+    if spec["version"] == 5:
+        # Expose exact domain membership, including empty type partitions.
+        # Not a witness/path proof or an assertion of semantic reliance.
+        return {"members": members, "candidate_types": sorted(domain)}
     return members
