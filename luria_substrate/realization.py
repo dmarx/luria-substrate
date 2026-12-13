@@ -360,6 +360,12 @@ class RealizationRecord(OntologyRecord):
                     "query":q.id,"query_revision":q.number,
                     "version":spec["version"],"columns":columns}
 
+    def conceptual_membership(self, root, predicate):
+        """Inspect effective conceptual membership at one native snapshot."""
+        from .conceptual_membership import conceptual_membership
+        with self.snapshot() as head:
+            return {"head": head, **conceptual_membership(self, root, predicate)}
+
     def query_result(self, binding):
         rows = self.lookup("query_result_of", (_id(binding),))
         if not rows:

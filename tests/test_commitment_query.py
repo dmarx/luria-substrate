@@ -34,6 +34,10 @@ class CommitmentQueryTests(unittest.TestCase):
                 binding_payload=r.get(b).payload
                 domain=set(result()["candidate_types"])
                 self.assertEqual(domain,{oid("GOAL"),oid("REQUIREMENT")})
+                membership=r.conceptual_membership(root,pred)
+                self.assertEqual(set(membership["subsumed_types"]),domain)
+                self.assertEqual(set(membership["derived_members"]),original)
+                self.assertEqual(membership["direct_members"],[])
                 self.assertEqual(original,set(r.query_result(oid("QUERY-GOALS"))["members"])|set(r.query_result(oid("QUERY-REQUIREMENTS"))["members"]))
                 t=tx("Create unrelated third and fourth types with existing members")
                 a=t.define_type(code="FIXTURE-THIRD-TYPE",properties={oid("description"):"Fixture only"})
