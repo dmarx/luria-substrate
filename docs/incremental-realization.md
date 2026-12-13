@@ -626,3 +626,29 @@ and verified migration are preserved. This is not arbitrary arithmetic,
 implicit coercion, derived values, nested ordered bags or physical
 top-k indexing. Shared key/selection maintenance remains a separate
 performance investigation.
+
+
+## Structured row publication profile
+
+A version-2 publication specification may opt into unrestricted
+`scope: "rows"`, with ordered sections of
+`{"title": "...", "binding": binding_id, "passages": {"column": null}}`.
+A passage value is null for complete material or a nonempty Unicode
+interval [start,end]. The binding must be a native query binding;
+availability and row interface compatibility are checked at selection,
+not inferred from current membership. A blocked or incompatible section
+fails publication, while a successful zero-row section renders an
+explicit empty message. No context-scope domain guarantee is implied.
+
+The bounded attributed selection adapter is now reused in the native
+publication profile. The profile metadata in the artifact manifest
+retains the complete structured result and upstream answers, row/column
+occurrence paths, revision-specific source slices and selection digests.
+Text and HTML consume one selection; renderer configuration never
+performs queries. Repeated selected material occurrences are retained
+in the text/structured selection even when reference navigation is
+deduplicated. This initial profile requires at least one selected
+material column; it is not a general scalar-table renderer or nested
+row rendering language. Machine-readable selection is in the manifest,
+not a new standalone JSON format. Historic fragment captures retain
+their earlier pilot convention; no new capture kind or store plan.
