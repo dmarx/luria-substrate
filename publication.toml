@@ -110,3 +110,11 @@ title = "Scoped review inbox"
 output = "review-inbox.html"
 markdown = "review-inbox.md"
 navigation = "Review inbox"
+
+[[site.pages]]
+publication = "PUB-ONBOARDING"
+role = "reference-page"
+title = "Onboarding protocol"
+output = "onboarding.html"
+markdown = "onboarding.md"
+navigation = "Onboarding"
