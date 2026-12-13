@@ -4,8 +4,7 @@ The grouping key is a structural type identity or an explicit unclassified
 kernel-kind bucket. Conceptual subtype assertions are not inheritance.
 No Cartesian expansion of unrestricted predicate endpoints.
 """
-from collections import Counter, defaultdict
-import json
+from collections import defaultdict
 
 def topology(record):
     with record.snapshot() as head:
@@ -23,6 +22,15 @@ def topology(record):
                 nodes[key]={"id":key,"code":"Unclassified "+v.kind,"kind":v.kind,"withdrawn":False,"members":0}
             if not v.data["withdrawn"]:
                 nodes[key]["members"]+=1
+        # Member counts describe the whole type partition, not the currently
+        # visible neighborhood. Also publish exact membership and participating endpoints.
+        for node in nodes.values():
+            node["member_ids"]=[]
+            node["connected_members"]=0
+        for v in revisions.values():
+            if not v.data["withdrawn"]:
+                nodes[group(v)]["member_ids"].append(v.id)
+        for node in nodes.values(): node["member_ids"].sort()
         predicates=[]
         for v in revisions.values():
             if v.kind=="predicate":
@@ -36,6 +44,12 @@ def topology(record):
             row={"assertion":pin(v),"source":pin(revisions[a]),"predicate":pin(revisions[p]),"target":pin(revisions[b])}
             assertions.append(row)
             groups[(group(revisions[a]),p,group(revisions[b]))].append(row)
+        connected=defaultdict(set)
+        for row in assertions:
+            for key in ("source","target"):
+                v=revisions[row[key]["id"]]
+                if not v.data["withdrawn"]: connected[group(v)].add(v.id)
+        for key,ids in connected.items(): nodes[key]["connected_members"]=len(ids)
         edges=[]
         for (a,p,b),rows in sorted(groups.items()):
             edges.append({"source":a,"predicate":p,"target":b,"assertions":len(rows),
