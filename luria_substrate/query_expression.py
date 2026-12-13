@@ -131,6 +131,24 @@ def validate_binding(spec, params, expect):
             expect(_id(params[name]), kind)
 
 
+def declared_row_columns(spec, params, expect, *, material):
+    """Resolve a row interface without reading members or live availability.
+
+    Structural identity kinds are checked, not standing. The caller's
+    expect function must consult identity, not require a live object.
+    This is the declared interface, not a successful-result guarantee.
+    """
+    if not relational_query.row_result(spec):
+        raise InvalidMutation("expected structured row query")
+    if composition_query.is_composition(spec):
+        _, schema = composition_query.contract(spec, expect)
+        validate_binding(spec, params, expect)
+        return composition_query.output_columns(schema, params)
+    validate_expression(spec, expect, material=material)
+    validate_binding(spec, params, expect)
+    return relational_query.output_columns(spec, params)
+
+
 def candidate_types(spec, params):
     """Conservative upper bound on selectable structural types.
 
