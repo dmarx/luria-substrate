@@ -17,6 +17,7 @@ from .ontology import OntologyRecord, OntologyTransaction
 from .text import Placement
 from .query_expression import (is_expression, validate_expression, validate_binding,
                                evaluate_expression, identity_result)
+from .relational_query import row_result
 
 KINDS = frozenset(("view", "query", "query_binding"))
 MATERIAL = frozenset(("fragment", "composition"))
@@ -106,7 +107,7 @@ def _query(key, r):
             except InvalidMutation as exc:
                 raise BlockedView(f"binding {oid} incompatible with query {query}@{qrev}: {exc}") from exc
             result = {"query": query, "query_revision": qrev, "binding_revision": number,
-                      **(members if identity_result(spec) or spec["version"] == 5 else {"members": members})}
+                      **(members if identity_result(spec) or row_result(spec) or spec["version"] == 5 else {"members": members})}
             return {(oid, "ok", canonical(result))}
         if set(params) != _parameters(spec):
             raise BlockedView(f"binding {oid} incompatible with query {query}@{qrev}")
@@ -198,8 +199,9 @@ def _view(key, r):
                     if status != "ok":
                         errors.add(result["error"])
                         continue
-                    if result.get("result_kind") == "identities":
-                        errors.add(f"identity query cannot supply text material: {segment.target}")
+                    if result.get("result_kind") in ("identities", "rows"):
+                        label = "identity" if result["result_kind"] == "identities" else "row"
+                        errors.add(f"{label} query cannot supply text material: {segment.target}")
                         continue
                     revisions.add((segment.target, result["binding_revision"]))
                     revisions.add((result["query"], result["query_revision"]))
@@ -255,7 +257,7 @@ def _domain(kind):
 OPERATORS = (
     Operator("query_result", "query_result", ("current_of", "ontology_live_of", "type_members",
              "identity_of", "standing_of", "property_of", "realization_code_of", "outgoing", "incoming", "revision_of"),
-             _query, _domain("query_binding"), version="5"),
+             _query, _domain("query_binding"), version="6"),
     Operator("view_result", "view_result", ("current_of", "revision_of", "identity_of",
              "query_result_of"), _view, _domain("view")),
     Operator("view_text", "view_text", ("view_result_of",), _view_text, _domain("view")),
@@ -356,6 +358,15 @@ class RealizationTransaction(OntologyTransaction):
     def revise_expression_query(self, oid, *, types, parameters, where, kind=None, order="id", version=2):
         self._stage(oid, "revise", None, {"realization": dict(version=version, kind=kind, types=types,
                     parameters=parameters, where=where, order=order)})
+
+    def define_relational_query(self, *, variables, parameters, edges, filters, project, **kwargs):
+        """Declare a version 6 connected typed match and explicit projection."""
+        return self._create_definition("query", dict(version=6, variables=variables,
+                    parameters=parameters, edges=edges, filters=filters, project=project), **kwargs)
+
+    def revise_relational_query(self, oid, *, variables, parameters, edges, filters, project):
+        self._stage(oid, "revise", None, {"realization": dict(version=6, variables=variables,
+                    parameters=parameters, edges=edges, filters=filters, project=project)})
 
     def bind(self, query, params, **kwargs):
         return self._create_definition("query_binding", dict(query=query, params=params), **kwargs)
@@ -472,6 +483,8 @@ class RealizationTransaction(OntologyTransaction):
                         definition = lookup(binding["query"]).data["realization"]
                         if identity_result(definition):
                             raise InvalidMutation("identity query cannot supply text material")
+                        if row_result(definition):
+                            raise InvalidMutation("row query cannot supply text material")
                     elif s.mode == "pin":
                         if target.kind not in MATERIAL:
                             raise InvalidMutation("pin material or a captured composition, not a live view")
