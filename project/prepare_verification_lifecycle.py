@@ -46,15 +46,14 @@ For a bounded comparison, prepare matched cases with and without available lifec
 
 Produce attributed observations and separate proposed lifecycle dispositions with exact evidence and current scope. A satisfied retirement consideration, an expired date, an annotation, or a useful review signal never authorizes mutation or deletion. Review both original and newly acquired grounds, dependent capabilities, evidence preservation, and decision authority. Preserve execution provenance under the existing experimental-protocol scheme. No actual retirement or test suite change in this exercise; any subsequent retirement requires separately reviewed owner authorization. Publish the exact revised protocol for review before execution.
 """
+        body += "\\n".replace("\\n","\n") + "Provenance: owner direction (SRC-VERIFICATION-LIFECYCLE-DISCUSSION, participant report; PR 163) and Nucleation CLAIM-1699@2 (SRC-VERIFICATION-CLAIM-1699, pinned source). The initial registration preview 49151225590 rejected origin edges from PROTOCOL as inadmissible; the source addresses here preserve attribution without broadening the predicate contract.\n"
         f=t.fragment(body,authors=["ChatGPT"])
         step=t.composition([Placement.slice(f,0,len(body))],code="PROTOCOL-VERIFICATION-LIFECYCLE",type_id=oid("PROTOCOL"))
         t.relate(step,oid("procedure-for"),oid("UNDERTAKING-VERIFICATION"))
         for code in ("REQ-044","REQ-045","REQ-046","REQ-047"):
             t.relate(step,oid("addresses-requirement"),oid(code))
-        # PROTOCOL is closed; preserve attribution through ordinary origin edges
-        # only if permitted by existing policy, rather than adding properties.
-        t.relate(step,oid("origin"),source)
-        t.relate(step,oid("origin"),theory)
+        # origin is restricted to governing material, not PROTOCOL. Keep
+        # explicit source addresses in the attributed procedure instead.
         addition="\nLifecycle extension: conduct the separately authored lifecycle intention and conditional persistence exercise (PROTOCOL-VERIFICATION-LIFECYCLE) under the same frozen registration. Preserve original author intention and current assessment independently; never infer retirement authority from lifecycle annotations. Review both procedure components before execution.\n"
         t.replace_range(protocol,len(previous),len(previous),addition,authors=["ChatGPT"])
         view=oid("VIEW-VERIFICATION-PROTOCOL")
