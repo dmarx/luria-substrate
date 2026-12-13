@@ -215,7 +215,7 @@ def evaluate_expression(spec, params, reader, material, blocked, *, load_binding
     for field in sorted(fields):
         live(field, "field")
     if composition_query.is_composition(spec):
-        return composition_query.evaluate(spec, params, load_binding, blocked)
+        return composition_query.evaluate(spec, params, load_binding, blocked, reader=reader)
     if relational_query.row_result(spec):
         return relational_query.evaluate(spec, params, reader)
     domain = _domain_types(spec, params, reader)
