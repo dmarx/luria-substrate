@@ -257,7 +257,7 @@ def _domain(kind):
 OPERATORS = (
     Operator("query_result", "query_result", ("current_of", "ontology_live_of", "type_members",
              "identity_of", "standing_of", "property_of", "realization_code_of", "outgoing", "incoming", "revision_of"),
-             _query, _domain("query_binding"), version="6"),
+             _query, _domain("query_binding"), version="7"),
     Operator("view_result", "view_result", ("current_of", "revision_of", "identity_of",
              "query_result_of"), _view, _domain("view")),
     Operator("view_text", "view_text", ("view_result_of",), _view_text, _domain("view")),
@@ -359,14 +359,22 @@ class RealizationTransaction(OntologyTransaction):
         self._stage(oid, "revise", None, {"realization": dict(version=version, kind=kind, types=types,
                     parameters=parameters, where=where, order=order)})
 
-    def define_relational_query(self, *, variables, parameters, edges, filters, project, **kwargs):
-        """Declare a version 6 connected typed match and explicit projection."""
-        return self._create_definition("query", dict(version=6, variables=variables,
-                    parameters=parameters, edges=edges, filters=filters, project=project), **kwargs)
+    def define_relational_query(self, *, variables, parameters, edges, filters, project,
+                                absent=None, **kwargs):
+        """Declare a connected typed match; optional bounded anti-joins use v7."""
+        definition = dict(version=6 if absent is None else 7, variables=variables,
+                    parameters=parameters, edges=edges, filters=filters, project=project)
+        if absent is not None:
+            definition["absent"] = absent
+        return self._create_definition("query", definition, **kwargs)
 
-    def revise_relational_query(self, oid, *, variables, parameters, edges, filters, project):
-        self._stage(oid, "revise", None, {"realization": dict(version=6, variables=variables,
-                    parameters=parameters, edges=edges, filters=filters, project=project)})
+    def revise_relational_query(self, oid, *, variables, parameters, edges, filters,
+                                project, absent=None):
+        definition = dict(version=6 if absent is None else 7, variables=variables,
+                    parameters=parameters, edges=edges, filters=filters, project=project)
+        if absent is not None:
+            definition["absent"] = absent
+        self._stage(oid, "revise", None, {"realization": definition})
 
     def bind(self, query, params, **kwargs):
         return self._create_definition("query_binding", dict(query=query, params=params), **kwargs)

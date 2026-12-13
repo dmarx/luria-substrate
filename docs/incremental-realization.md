@@ -386,3 +386,34 @@ there is no shared answer cache, optimizer, or new runtime dependency.
 Exact v5 manifests are supported by verified-copy migration; the query
 operator is version 6. This is a bounded first logical contract, not a
 claim that #126's full acceptance or Nucleation parity is established.
+
+
+## Version 7 bounded relational absence (pilot #128)
+
+The optional `absent` argument to `define_relational_query` and
+`revise_relational_query` selects v7, with the v6 positive conjunction
+unchanged. Each clause is evaluated after the positive assignment is bound:
+
+    absent=[{"anchor": "reading", "predicate": "grounds",
+             "direction": "incoming", "type": "claim",
+             "filters": [["not-standing", "rejected"],
+                         ["not-standing", "superseded"]]}]
+
+This retains a row iff no nonwithdrawn adjacent witness of the declared
+exact type satisfies all filters. Several clauses are conjunctive; using
+one per eligible relation/type alternative expresses absence of their
+union. Witness filters use standing/not-standing and canonical authored
+field equality as in v6 (without the variable prefix). Missing field is
+not null. A wrong-type or withdrawn witness is ineligible, not proof of
+falsehood. Unknown/unavailable declared type, predicate, standing or field
+inputs block the binding even on an empty candidate universe. No implicit
+remote resolution or arbitrary nested not-exists, recursion through
+negation, derived edges, unbounded candidate universe, or epistemic claim.
+
+All adjacency and candidate revision reads are tracked, including empty
+adjacency. Witness exchange can keep the answer unchanged but replace the
+read set. A reading without a qualifying user is not the same as a reading
+with users but no primary line; the latter needs ordered multivalue
+selection (#129). This increment does not reproduce that full view.
+Version 6 definitions still have the exact same shape and result semantics;
+operator version 7 recognizes exact v6 physical plans via verified copy.
