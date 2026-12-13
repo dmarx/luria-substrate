@@ -72,9 +72,11 @@ or an enforced abstract type: the predicate's structural-definition endpoint
 convention is not kernel-enforced, and exact-type membership and contract
 validation retain their existing semantics.
 
-`QUERY-COMMITMENTS` explicitly selects the union of GOAL and REQUIREMENT;
-it does not traverse or expand the conceptual hierarchy automatically.
-The goals-and-requirements publication presents each category once.
+`QUERY-COMMITMENTS` now follows incoming transitive `conceptual-subtype-of`
+relationships from COMMITMENT to eligible structural types, then selects their
+exact members. `PUB-COMMITMENTS` publishes this dynamic view; the separate
+goals-and-requirements publication retains exact-category selection. See
+OBS-055. This is query selection, not executable inheritance.
 Principles, guidelines and decisions have not been classified by this
 bounded pilot. The old literal undertaking identities were revised in place:
 COMMITMENT-001 became REQ-024, COMMITMENT-002 became REQ-025, and

@@ -1,0 +1,36 @@
+name: Adopt verified dynamic commitment query (one-time runtime)
+on:
+  push:
+    branches: [chatgpt/adopt-dynamic-commitments-runtime]
+permissions:
+  contents: write
+jobs:
+  author:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: Read governing context
+        run: |
+          python -m luria_substrate.project_record publish PUB-CONTRIBUTOR --stdout
+          python -m luria_substrate.project_record publish PUB-STYLE-GUIDE --stdout
+          python -m luria_substrate.project_record check
+      - name: Author native adoption and test the actual adopted binding
+        run: |
+          cp project/prepare_adopt_dynamic.py /tmp/prepare_adopt_dynamic.py
+          cp tests/test_commitment_query.py /tmp/test_commitment_query.py
+          cp docs/requirements.md /tmp/requirements.md
+          git checkout --detach 92dcafaf57d00e5b365f4c703edf17d096dc7ef1
+          cp /tmp/test_commitment_query.py tests/test_commitment_query.py
+          cp /tmp/requirements.md docs/requirements.md
+          PYTHONPATH=. python /tmp/prepare_adopt_dynamic.py
+          python -m luria_substrate.project_record check
+          python -m luria_substrate.project_record publish PUB-COMMITMENTS --stdout
+          python -m unittest discover -s tests -p test_commitment_query.py -v
+          git add record/transactions tests/test_commitment_query.py docs/requirements.md
+          git -c user.name="ChatGPT" -c user.email="41898282+github-actions[bot]@users.noreply.github.com" commit -m "Adopt dynamic commitment query and record scoped workload evidence"
+          git push origin HEAD:refs/heads/chatgpt/adopt-dynamic-commitments
