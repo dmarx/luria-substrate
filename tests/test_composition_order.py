@@ -91,6 +91,9 @@ class NativeScalarOrderTests(unittest.TestCase):
             for b in (full,top,zero):
                 with self.assertRaises(BlockedView):r.query_result(b)
             t=tx(r);t.restore(priority);t.commit();compare(r)
+            expected=r.query_result(full)["rows"]
+            t=tx(r);t.revise_binding(top,tq,{**bound,"k":2});t.commit()
+            self.assertEqual(r.query_result(top)["rows"],expected[:2])
             t=tx(r);t.revise_binding(top,tq,{**bound,"k":3});t.commit();compare(r)
 
     def test_scalar_reuse_and_count_order(self):
