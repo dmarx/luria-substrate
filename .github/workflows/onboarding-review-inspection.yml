@@ -1,0 +1,26 @@
+name: Inspect onboarding documentation review inputs
+on:
+  push:
+    branches: [chatgpt/onboarding-operational-pilot]
+permissions:
+  contents: read
+jobs:
+  inspect:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+      - run: |
+          python - <<'PY'
+          import json
+          from luria_substrate.journal import Journal
+          from luria_substrate.project_record import check
+          from luria_substrate.documentation import inspect_all
+          with Journal("record/transactions",validate=check) as j:
+              for oid,d in inspect_all(j.record).items():
+                  print("DOC",j.record.get(oid).data["code"],d.status,json.dumps({"changes":d.changes,"children":d.children,"blockers":d.blockers},default=str))
+          PY
