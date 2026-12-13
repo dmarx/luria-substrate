@@ -1,0 +1,33 @@
+name: Author richer query commitments (one-time runtime)
+on:
+  push:
+    branches: [chatgpt/query-commitments-runtime]
+permissions:
+  contents: write
+jobs:
+  author:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: Read governing context and existing commitments
+        run: |
+          python -m luria_substrate.project_record publish PUB-CONTRIBUTOR --stdout
+          python -m luria_substrate.project_record publish PUB-STYLE-GUIDE --stdout
+          python -m luria_substrate.project_record publish PUB-GOALS-REQUIREMENTS --stdout
+          python -m luria_substrate.project_record check
+      - name: Author and validate native transaction on exact base
+        run: |
+          cp project/prepare_query_commitments.py /tmp/prepare_query_commitments.py
+          git checkout --detach 4d0a96b3892e78f6051bda3c52a040784865ec59
+          PYTHONPATH=. python /tmp/prepare_query_commitments.py
+          python -m luria_substrate.project_record check
+          python -m luria_substrate.project_record publish PUB-GOALS-REQUIREMENTS --stdout
+          git status --short
+          git add record/transactions/000112.json
+          git -c user.name="ChatGPT" -c user.email="41898282+github-actions[bot]@users.noreply.github.com" commit -m "File owner-directed richer query goals and requirements"
+          git push origin HEAD:refs/heads/chatgpt/query-commitments
