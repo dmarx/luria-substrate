@@ -26,4 +26,38 @@ measure large native imports, disk cache effects in isolation, generalized
 query planning, or arbitrary recursive maintenance. All claim roots are
 maintained. A split plan may cost more for small or topology-heavy
 workloads even when it helps witness-only edits. Do not adopt a universal
-physical plan from this experiment alone. Results pending Actions.
+physical plan from this experiment alone. ## Observed results
+
+[Actions run 49071063659](https://github.com/dmarx/luria-substrate/actions/runs/49071063659)
+completed successfully; [raw samples and state snapshots](https://github.com/dmarx/luria-substrate/actions/runs/49071063659/artifacts/16658565399).
+All paired reachability digests and independent exact row comparisons
+passed after every edit. Five measured pairs per shape, excluding warmup.
+
+Redundant witness rejection (median commit milliseconds; ratios are
+median within-pair split/direct, not ratio of pooled medians):
+
+| Shared roots | Tail depth | Direct | Split | Paired ratio | Direct/split closure partitions |
+|---:|---:|---:|---:|---:|---:|
+| 1 | 4 | 4.45 | 3.52 | 0.806 | 2 / 0 |
+| 8 | 4 | 9.12 | 3.57 | 0.391 | 9 / 0 |
+| 32 | 4 | 25.07 | 3.69 | 0.147 | 33 / 0 |
+| 32 | 12 | 46.10 | 3.78 | 0.082 | 33 / 0 |
+
+At 32 roots/depth 12, last-witness rejection was 37.34 / 25.63 ms
+(direct/split), restore 58.81 / 39.10, tail extension 70.38 / 38.17,
+and tail retraction 54.62 / 23.91. Those edits changed adjacency and
+both plans recomputed the affected closures. The larger graph's
+redundant-reject paired ratio ranged 0.079–0.085. On the smallest graph,
+last rejection was essentially tied (3.93 / 3.99 ms); unrelated edits
+were essentially tied at the three smaller shapes, while the largest
+showed lower split latency despite no closures reevaluated. Do not
+attribute that last difference to traversal work without profiling.
+
+The evidence supports exposing separate witness, projected pair and
+closure maintenance boundaries as a useful option, not making every
+query use this plan. The fixed operators here partition witnesses by
+argument; a native binding result currently packages rows in one
+partition, so this experiment does not establish the performance of
+composing saved native bindings. Setup/read/state/resource samples
+are retained in the artifact; the report makes no general resource or
+storage advantage claim.
