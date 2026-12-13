@@ -47,11 +47,28 @@ def prepare(root, expected_head):
         observation("OBS-064","Active decisions need not be enduring commitments",
             "Pinned Nucleation has 196 ADR files (excluding directory stub and template). Active ADR-002 and ADR-049 express continuing rules; ADR-070 documents a terminology split, ADR-146 a particular atlas reorganization, and ADR-176 a dialectic implementation change. The examples mix historical dispositions and ongoing obligations. Owner endorsed classifying principles and guidelines but raised concern about blanket decision classification. Keep DECISION outside the commitment hierarchy; retrieve applicable decisions in task-specific work, and investigate independently addressable enduring obligations where needed. This is a sampled comparison, not an exhaustive audit or a claim that decisions have no governing authority.",
             [owner,upstream])
+        # GL-018: the old generic commitment-reference predicate is retired.
+        # These distinct relations express applicability and procedural purpose,
+        # not semantic dependence or evidence of fulfillment.
+        desc=oid("description")
+        context_type=t.define_type(code="UNDERTAKING",properties={desc:"An addressable activity or enterprise serving as a context of applicability. Not a commitment or protocol."})
+        context=t.create(code="UNDERTAKING-ONBOARDING",type_id=context_type)
+        applies=t.define_predicate(code="applies-in-context",properties={desc:"Authored applicability of a commitment to an addressable context. No automatic inheritance, exclusive partition, universal default or satisfaction inference."})
+        addresses=t.define_predicate(code="addresses-requirement",source_types=[oid("PROTOCOL")],target_types=[oid("REQUIREMENT")],properties={desc:"A procedure is intended to address a requirement; not evidence that it satisfies it."})
+        implements=t.define_predicate(code="procedure-for",source_types=[oid("PROTOCOL")],target_types=[context_type],properties={desc:"A protocol is a procedure for an undertaking, not its identity."})
+        nuc=source("SRC-CONTEXTUAL-OBLIGATION","Nucleation TERM-060@4: context-indexed obligations","https://github.com/dmarx/nucleation/blob/8c02008f6044ffd7e10cb9337726b4428e4ce72a/record/terms.d/TERM-060.md")
+        inquiry=source("SRC-INQUIRY-SPECIFICATION","Nucleation CLAIM-470@10: inquiry as specification","https://github.com/dmarx/nucleation/blob/8c02008f6044ffd7e10cb9337726b4428e4ce72a/record/claims.d/CLAIM-470.md")
+        observation("OBS-065","Onboarding exposes contextual applicability of commitments",
+            "The original requirement scheme largely left project applicability implicit. The onboarding requirements instead concern a particular undertaking or protocol, while their motivating goal remains project-wide. Applicability is distinct from motivation, procedure and fulfillment. TERM-060@4 explicitly admits context-indexed obligations; CLAIM-470@10 relates inquiry to revisable specification. These motivate the local representation, not a general formal contextuality result. Missing scope remains unclassified, not universal. No broad migration, inheritance or automatic compatibility judgment.",
+            [owner,nuc,inquiry])
+        observation("OBS-066","Retired predicate rejected during onboarding registration",
+            "The initial native preview reused the historical commitment-reference predicate despite its retirement in transaction 85. Run 49135338951 rejected the append with retired-predicate findings. GL-018 requires live vocabulary inspection; use a distinct addresses-requirement relation for procedural intent rather than resurrect generic reference or counterfeit dependency. This records the preparation error, not a failure of native validation.",
+            [source("SRC-ONBOARDING-RETIRED-PREDICATE","Rejected onboarding preview","https://github.com/dmarx/luria-substrate/actions/runs/49135338951")])
         requirements=[]
         for code,title,description,criteria in [
             ("REQ-040","Establish broad familiarity with the governing portfolio",
              "Onboarding should establish faithful working understanding of current commitments before task-specific filtering. Invite clarification without silently changing governance.",
-             ["Candidate restates the complete current governing portfolio in their own words against a pinned record, including relationships, priorities, tensions and consequential distinctions.","Reviewer independently checks revision-addressed coverage, material omissions, misunderstandings and standing; candidate records corrections and unresolved disagreements."]),
+             ["Candidate restates the overarching governing portfolio and explains contextual organization in their own words against a pinned record; explicitly flag legacy scope uncertainty, including relationships, priorities, tensions and consequential distinctions.","Reviewer independently checks revision-addressed coverage, material omissions, misunderstandings and standing; candidate records corrections and unresolved disagreements."]),
             ("REQ-041","Demonstrate task-specific application of commitments",
              "Onboarding should establish whether a collaborator can discover applicable commitments and decisions and use them in concrete work, rather than merely recall titles.",
              ["Audit the latest merged PR as of the declared snapshot without supplying a preselected list of applicable commitments or decisions.","Independently compare identified obligations and compliance claims against actual changes, evidence and scope; distinguish respected, violated, unresolved and not applicable."]),
@@ -66,12 +83,16 @@ def prepare(root, expected_head):
             t.relate(req,oid("origin"),owner)
             t.relate(req,oid("motivated-by-goal"),oid("GOAL-005"))
             requirements.append(req)
+            if code!="REQ-043":
+                t.relate(req,applies,context)
         protocol=body("PROTOCOL-ONBOARDING","Experimental onboarding procedure",
-            "Registered procedure for review, not an execution result or a mandatory certification gate. Freeze journal head, Git commit, latest merged PR and protocol revision before the exercise. Preserve authoritative bytes. Read contributor and style publications. Use QUERY-COMMITMENTS and PUB-COMMITMENTS for the dynamic portfolio; distinguish Active from Proposed/Deferred and other non-governing material. Decisions remain authoritative where applicable but are not all commitments. Do not filter by task relevance before the restatement. Reviewer prepares independent source-based coverage and interpretation checks without giving expected answers to the candidate. Review and approve the exact protocol revision before starting any participant exercise.",
+            "Registered procedure for review, not an execution result or a mandatory certification gate. Freeze journal head, Git commit, latest merged PR and protocol revision before the exercise. Preserve authoritative bytes. Read contributor and style publications. Use QUERY-COMMITMENTS and PUB-COMMITMENTS for the dynamic inventory. Review the unscoped legacy portfolio as a provisional survey domain, not as a claim of universal applicability; identify explicitly scoped obligations separately. Distinguish Active from Proposed/Deferred and other non-governing material. Decisions remain authoritative where applicable but are not all commitments. Do not filter by task relevance before the restatement. Reviewer prepares independent source-based coverage and interpretation checks without giving expected answers to the candidate. Review and approve the exact protocol revision before starting any participant exercise.",
             "PROTOCOL")
+        t.relate(protocol,implements,context)
+        t.relate(requirements[3],applies,protocol)
         steps=[
             ("PROTOCOL-ONBOARDING-RESTATE","Exercise A — general restatement",
-             "Invite the candidate to explain current governing commitments in their own words, coherently accounting for the complete portfolio with revision addresses. Explain relationships, tensions and practical implications; distinguish standing from fulfillment. Reviewer compares against independently retrieved source entries, records omissions, incorrect interpretations, potential clarifications and disagreements. Candidate corrects misunderstandings before proceeding; clarification proposals remain separate from authoritative changes. Investigate enduring obligations expressed only in decisions as potential clarification opportunities, not automatic extractions.",
+             "Invite the candidate to explain current governing commitments in their own words, coherently accounting for the overarching portfolio with revision addresses, explicitly flagging unresolved legacy scope and explaining the organization of local commitments. Explain relationships, tensions and practical implications; distinguish standing from fulfillment. Reviewer compares against independently retrieved source entries, records omissions, incorrect interpretations, potential clarifications and disagreements. Candidate corrects misunderstandings before proceeding; clarification proposals remain separate from authoritative changes. Investigate enduring obligations expressed only in decisions as potential clarification opportunities, not automatic extractions.",
              [0,2]),
             ("PROTOCOL-ONBOARDING-QA","Exercise B — motivating QA task",
              "After review of Exercise A, ask the candidate to audit the latest merged PR at the frozen snapshot. Do not supply a preselected list of applicable commitments or decisions. Candidate discovers applicable obligations and historical decisions, inspects changes, native entries, tests, CI and limitations, and gives evidence-addressed judgments of respected, violated, unresolved or not applicable. Reviewer independently identifies omitted obligations and checks claims; green CI is not proof of compliance. Preserve disagreements and uncertainty.",
@@ -84,18 +105,31 @@ def prepare(root, expected_head):
             step=body(code,title,text,"PROTOCOL")
             procedures.append(step)
             for i in indices:
-                t.relate(step,oid("commitment-reference"),requirements[i])
+                t.relate(step,addresses,requirements[i])
         for req in requirements:
-            t.relate(protocol,oid("commitment-reference"),req)
-        for code in ("GL-001","GL-005","GL-019","DP-013","DP-014"):
-            t.relate(protocol,oid("commitment-reference"),oid(code))
-        rv=t.view([Segment.follow(x) for x in requirements],code="VIEW-ONBOARDING-REQUIREMENTS")
+            t.relate(protocol,addresses,req)
+        # Parameterized native requirement selection, no identity list.
+        q=t.define_expression_query(version=3,kind="composition",types=["r"],
+            parameters={"r":"type","p":"predicate","protocol":"identity"},
+            where=["incoming","p",["identity","protocol"]],order="code",
+            code="QUERY-PROCEDURE-REQUIREMENTS")
+        bound=t.bind(q,{"r":oid("REQUIREMENT"),"p":addresses,"protocol":protocol},code="ONBOARDING-PROCEDURE-REQUIREMENTS")
+        rv=t.view([Segment.query(bound)],code="VIEW-ONBOARDING-REQUIREMENTS")
+        aq=t.define_expression_query(version=3,kind="composition",types=["r"],
+            parameters={"r":"type","p":"predicate","context":"identity"},
+            where=["outgoing","p",["identity","context"]],order="code",code="QUERY-CONTEXT-REQUIREMENTS")
+        ab=t.bind(aq,{"r":oid("REQUIREMENT"),"p":applies,"context":context},code="ONBOARDING-CONTEXT-REQUIREMENTS")
+        av=t.view([Segment.query(ab)],code="VIEW-ONBOARDING-CONTEXT")
+        pb=t.bind(aq,{"r":oid("REQUIREMENT"),"p":applies,"context":protocol},code="ONBOARDING-PROTOCOL-REQUIREMENTS")
+        pvscope=t.view([Segment.query(pb)],code="VIEW-ONBOARDING-PROTOCOL-SCOPE")
         pv=t.view([Segment.follow(x) for x in [protocol,*procedures]],code="VIEW-ONBOARDING-PROTOCOL")
         cv=t.view([Segment.query(oid("QUERY-COMMITMENTS"))],code="VIEW-ONBOARDING-COMMITMENTS")
         t.create(code="PUB-ONBOARDING",type_id=oid("PUBLICATION-SPECIFICATION"),
             properties={oid("publication-definition"):{
                 "version":2,"scope":"views","purpose":"Review onboarding requirements and experimental procedure before execution",
-                "sections":[{"title":"Motivating requirements","view":rv},
+                "sections":[{"title":"Requirements addressed by the protocol","view":rv},
+                            {"title":"Onboarding undertaking applicability","view":av},
+                            {"title":"Protocol-specific applicability","view":pvscope},
                             {"title":"Experimental procedure","view":pv},
                             {"title":"Current commitment portfolio (standing remains independent)","view":cv}],
                 "renderers":["view-text-v1","view-html-v1"],"defaults":["view-text-v1"]}})
@@ -132,7 +166,23 @@ def verify(r):
     s=select(r,oid("PUB-ONBOARDING"))
     for code in ("PROTOCOL-ONBOARDING","PROTOCOL-ONBOARDING-RESTATE","PROTOCOL-ONBOARDING-QA","PROTOCOL-ONBOARDING-REFLECT"):
         assert r.realize(oid(code)).text.strip() in s.text
-        assert r.lookup("outgoing",(oid(code),oid("commitment-reference")))
+        assert r.lookup("outgoing",(oid(code),oid("addresses-requirement")))
+    for binding,pred,context,direction in [
+        ("ONBOARDING-PROCEDURE-REQUIREMENTS","addresses-requirement","PROTOCOL-ONBOARDING","incoming"),
+        ("ONBOARDING-CONTEXT-REQUIREMENTS","applies-in-context","UNDERTAKING-ONBOARDING","outgoing"),
+        ("ONBOARDING-PROTOCOL-REQUIREMENTS","applies-in-context","PROTOCOL-ONBOARDING","outgoing")]:
+        p,c=oid(pred),oid(context)
+        wanted=set()
+        for v in live.values():
+            if v.kind!="relation": continue
+            a,e,b=v.data["relation"]
+            if e!=p: continue
+            candidate=b if direction=="incoming" and a==c else a if direction=="outgoing" and b==c else None
+            if candidate in live and live[candidate].data["type_id"]==oid("REQUIREMENT"):
+                wanted.add(candidate)
+        assert set(r.query_result(oid(binding))["members"])==wanted
+        assert wanted
+        print("CONTEXT_SELECTION",binding,sorted(live[i].data["code"] for i in wanted),flush=True)
     assert not r.findings() and not r.obligations()
     return s.metadata
 
