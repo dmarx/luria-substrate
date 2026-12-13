@@ -1,0 +1,20 @@
+name: Paired composed adjacency measurement
+on:
+  push:
+    branches: [chatgpt/composed-adjacency-measurement-runtime]
+permissions:
+  contents: read
+jobs:
+  measure:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - run: python -m project.composed_adjacency_benchmark measure 5 "$RUNNER_TEMP/composed-adjacency.json"
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: composed-adjacency-measurement
+          path: ${{ runner.temp }}/composed-adjacency.json
