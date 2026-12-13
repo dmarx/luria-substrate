@@ -41,6 +41,8 @@ def run(source=ROOT):
             j.append(t)
 
             def compare(r):
+                def oid(code):
+                    return resolve(r, code)
                 raw = {i:r.revision(i) for i,_ in r.facts("identity")}
                 live = {i:v for i,v in raw.items() if not v.data["withdrawn"]}
                 candidates = {i for i,v in live.items()
