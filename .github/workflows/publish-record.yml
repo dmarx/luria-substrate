@@ -35,9 +35,11 @@ jobs:
               r=j.record; tid=r.resolve("SOURCE")
               direct={oid for oid,k in r.facts("identity") if r.get(oid).data["type_id"]==tid and not r.get(oid).data["withdrawn"]}
               indexed={oid for _,oid in r.lookup("type_members",(tid,))}
-              node=next(n for n in json.load(open("_site/data-model.json"))["nodes"] if n["id"]==tid)
+              data=json.load(open("_site/data-model.json"))
+              node=next(n for n in data["nodes"] if n["id"]==tid)
               assert direct==indexed==set(node["member_ids"])
               print("SOURCE_MEMBERS",len(direct),"CONNECTED",node["connected_members"],"KINDS",dict(Counter(r.get(oid).kind for oid in direct)))
+              print("TYPE_DEFINITION_ENDPOINTS", sorted({r.get(oid).data["code"] for oid,k in r.facts("identity") if k=="type" and any(oid in (row["source"]["id"],row["target"]["id"]) for row in data["assertions"])}))
               print("SOURCE_EXAMPLES",sorted(r.get(oid).data["code"] or oid for oid in direct)[:10])
           PY
       - uses: actions/upload-artifact@v4

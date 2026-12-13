@@ -3,6 +3,7 @@
 const root=document.getElementById("topology-app"), raw=document.getElementById("topology-data");
 if(!root||!raw)return;
 const data=JSON.parse(raw.textContent), nodes=new Map(data.nodes.map(n=>[n.id,n])), preds=new Map(data.predicates.map(p=>[p.id,p])), assertions=new Map(data.assertions.map(a=>[a.assertion.id,a]));
+const objects=new Map(data.objects.map(o=>[o.id,o]));
 const el=(tag,text,parent)=>{const x=document.createElement(tag);if(text!==undefined)x.textContent=text;if(parent)parent.append(x);return x;};
 const label=id=>nodes.get(id)?.code||preds.get(id)?.code||id;
 const txLink=(p,parent)=>{const a=el("a",p.code+" @"+p.revision,parent);a.href="history.html";a.title=p.id+" · transaction "+p.commit;return a;};
@@ -14,6 +15,7 @@ const layout=select("Layout",[["directional","Directional"],["force","Force netw
 const focus=select("Type",[["","All groups"],...data.nodes.map(n=>[n.id,n.code+(n.withdrawn?" (withdrawn)":"")])]);
 const pred=select("Predicate",[["","All predicates"],...data.predicates.map(p=>[p.id,p.code+(p.withdrawn?" (withdrawn)":"")])]);
 const sizing=select("Node size",[["equal","Equal size"],["connected","Visible endpoints"],["members","All current members"]]);
+const membersButton=el("button","Inspect selected group",controls);membersButton.type="button";
 const dir=select("Direction",[["both","Both"],["out","Outgoing"],["in","Incoming"]]);
 const summary=el("p",undefined,root), graph=el("div",undefined,root), matrix=el("div",undefined,root), detail=el("section",undefined,root);
 graph.style.overflow="auto";matrix.style.overflow="auto";
@@ -24,10 +26,21 @@ detail.replaceChildren();el("h2","Supporting assertions",detail);
 if(!rows.length){el("p","No observed assertions in this selection.",detail);return;}
 for(const row of rows){const p=el("p",undefined,detail);txLink(row.source,p);p.append(" — ");txLink(row.predicate,p);p.append(" → ");txLink(row.target,p);p.append(" · ");txLink(row.assertion,p);p.append(" · "+row.assertion.id+(row.source.withdrawn||row.target.withdrawn||row.predicate.withdrawn?" · withdrawn endpoint/definition":""));}
 }
+function inspectMembers(id){
+ detail.replaceChildren();const n=nodes.get(id);if(!n){el("p","Select a group first.",detail);return;}
+ el("h2",n.code+" — member inventory",detail);
+ el("p",n.members+" live members; "+n.connected_members+" participating in current assertions across all filters.",detail);
+ if(n.definition_id){el("p","This node represents an individual type definition, not its instances.",detail);}
+ if(n.kind==="type"&&!n.definition_id&&!id.startsWith("kind:")){const a=el("a","Browse native type membership",detail);a.href="type-members-"+id+".html";}
+ const table=el("table",undefined,detail),head=el("tr",undefined,table);for(const h of ["Code / identity","Native kind","Structural classification","Revision","Transaction"])el("th",h,head);
+ for(const ident of n.member_ids){const o=objects.get(ident),row=el("tr",undefined,table);el("td",o.code+" · "+o.id,row);el("td",o.kind,row);el("td",o.type_id?label(o.type_id):"None",row);el("td",o.revision,row);el("td",o.commit,row);}
+}
+membersButton.addEventListener("click",()=>inspectMembers(focus.value));
 function draw(){
 graph.replaceChildren();matrix.replaceChildren();detail.replaceChildren();
 const f=focus.value,p=pred.value,d=dir.value;
 const match=(a,b)=>!f||(d!=="in"&&a===f)||(d!=="out"&&b===f);
+membersButton.disabled=!f;
 layout.disabled=mode.value==="schema";sizing.disabled=mode.value==="schema"||layout.value!=="force";
 if(mode.value==="schema"){
  const table=el("table",undefined,matrix),h=el("tr",undefined,table);["Predicate","Allowed sources","Allowed targets","Definition"].forEach(x=>el("th",x,h));
@@ -41,7 +54,7 @@ if(mode.value==="schema"){
  summary.textContent=count+" predicate definitions. Unrestricted endpoints are not expanded into hypothetical edges.";return;
 }
 const conceptual=mode.value==="conceptual";
-const rows=conceptual?data.type_assertions.filter(a=>(!p||a.predicate.id===p)&&match(a.source.id,a.target.id)).map(a=>({source:a.source.id,target:a.target.id,predicate:a.predicate.id,assertions:1,assertion_ids:[a.assertion.id]})):data.edges.filter(a=>(!p||a.predicate===p)&&match(a.source,a.target));
+const rows=conceptual?data.type_assertions.filter(a=>(!p||a.predicate.id===p)&&match("definition:"+a.source.id,"definition:"+a.target.id)).map(a=>({source:"definition:"+a.source.id,target:"definition:"+a.target.id,predicate:a.predicate.id,assertions:1,assertion_ids:[a.assertion.id]})):data.edges.filter(a=>(!p||a.predicate===p)&&match(a.source,a.target));
 const pairs=new Map();
 for(const e of rows){const k=e.source+"|"+e.target;if(!pairs.has(k))pairs.set(k,{source:e.source,target:e.target,predicates:new Set(),ids:[]});const v=pairs.get(k);v.predicates.add(e.predicate);v.ids.push(...e.assertion_ids);}
 const used=[...new Set(rows.flatMap(e=>[e.source,e.target]))].sort((a,b)=>label(a).localeCompare(label(b)));
@@ -100,7 +113,7 @@ if(layout.value==="force"){
   const count=svg("text",{"text-anchor":"middle",y:4,fill:"white","font-size":11},group);count.textContent=countFor(id);
   const t=svg("text",{"text-anchor":"middle",y:r+13,fill:"currentColor","font-size":11,"pointer-events":"none"},group);t.textContent=label(id);
   svg("title",{},group).textContent=label(id)+(node?.withdrawn?" (withdrawn)":"")+" · "+(node?.members??0)+" total live members; "+visible.get(id).size+" live endpoints in current filter";
-  const choose=()=>{focus.value=id;draw();};
+  const choose=()=>{focus.value=id;draw();inspectMembers(id);};
   let drag=null;
   group.addEventListener("pointerdown",e=>{if(e.button!==0)return;drag={x:e.clientX,y:e.clientY,moved:false};group.setPointerCapture(e.pointerId);group.style.cursor="grabbing";});
   group.addEventListener("pointermove",e=>{if(!drag)return;if(Math.hypot(e.clientX-drag.x,e.clientY-drag.y)>4)drag.moved=true;if(!drag.moved)return;const point=g.createSVGPoint();point.x=e.clientX;point.y=e.clientY;const q=point.matrixTransform(g.getScreenCTM().inverse());p.x=Math.max(r+20,Math.min(width-r-20,q.x));p.y=Math.max(r+20,Math.min(height-r-20,q.y));refresh();});
