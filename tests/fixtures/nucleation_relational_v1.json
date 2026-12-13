@@ -1,0 +1,223 @@
+{
+  "source": "https://github.com/dmarx/nucleation/tree/8c02008f6044ffd7e10cb9337726b4428e4ce72a",
+  "scope": "Selected status/concludes/rests_on/undercuts frontmatter only; other fields and edges deliberately omitted. Upstream versions identify sources, not native fixture revision numbers.",
+  "documents": {
+    "ARG-006": {
+      "path": "record/arguments.d/ARG-006.md",
+      "blob": "df0cd50240935da6fdc037f4a8bfc4e6980f2964",
+      "status": "Active",
+      "version": 3,
+      "concludes": [
+        "CLAIM-063"
+      ],
+      "rests_on": [
+        "CLAIM-373"
+      ]
+    },
+    "ARG-008": {
+      "path": "record/arguments.d/ARG-008.md",
+      "blob": "dec69380604f52dc123f3f2aea966ca033c89191",
+      "status": "Active",
+      "version": 2,
+      "concludes": [
+        "CLAIM-058"
+      ],
+      "rests_on": [
+        "CLAIM-029"
+      ]
+    },
+    "ARG-009": {
+      "path": "record/arguments.d/ARG-009.md",
+      "blob": "66d93216dec9cbd1cc1ca91515f8759cd90ffed0",
+      "status": "Proposed",
+      "version": 1,
+      "concludes": [
+        "CLAIM-027"
+      ],
+      "rests_on": [
+        "CLAIM-080"
+      ]
+    },
+    "ARG-026": {
+      "path": "record/arguments.d/ARG-026.md",
+      "blob": "e3aaf537ef7078a156fa9599ef21f118392dd2f2",
+      "status": "Rejected",
+      "version": 2,
+      "concludes": [
+        "CLAIM-115",
+        "CLAIM-139",
+        "CLAIM-005",
+        "CLAIM-078"
+      ]
+    },
+    "CLAIM-063": {
+      "path": "record/claims.d/CLAIM-063.md",
+      "blob": "5e8d4be60fa29c63ec05f27d7c2fd1df70493957",
+      "status": "Proposed",
+      "version": 3
+    },
+    "CLAIM-373": {
+      "path": "record/claims.d/CLAIM-373.md",
+      "blob": "34dac34e5413dff5441956a1074eed505d4b9032",
+      "status": "Active",
+      "version": 2
+    },
+    "CLAIM-029": {
+      "path": "record/claims.d/CLAIM-029.md",
+      "blob": "cafe4bb26cb759feb0a318e3b228210398a4d508",
+      "status": "Proposed",
+      "version": 3
+    },
+    "CLAIM-058": {
+      "path": "record/claims.d/CLAIM-058.md",
+      "blob": "7a5b14242d45fb7427b5e2a555c9a06e9283e4d7",
+      "status": "Proposed",
+      "version": 2
+    },
+    "CLAIM-080": {
+      "path": "record/claims.d/CLAIM-080.md",
+      "blob": "ef18406f4c51c225a8b84ea0fadfafb277ac953b",
+      "status": "Active",
+      "version": 1
+    },
+    "CLAIM-027": {
+      "path": "record/claims.d/CLAIM-027.md",
+      "blob": "f715ed83a9b0061428b2ed6734a19e8b15632070",
+      "status": "Active",
+      "version": 5
+    },
+    "CLAIM-115": {
+      "path": "record/claims.d/CLAIM-115.md",
+      "blob": "1fe8ff0ed7680e3181bcbb6e677c95ec6524dcaf",
+      "status": "Superseded",
+      "version": 3
+    },
+    "CLAIM-139": {
+      "path": "record/claims.d/CLAIM-139.md",
+      "blob": "80494cb12b7f2e7c6d172f6035862dda2478e102",
+      "status": "Superseded",
+      "version": 3
+    },
+    "CLAIM-005": {
+      "path": "record/claims.d/CLAIM-005.md",
+      "blob": "02b9139e9a9e2dff87508c21a9953928dc302bfb",
+      "status": "Proposed",
+      "version": 3
+    },
+    "CLAIM-078": {
+      "path": "record/claims.d/CLAIM-078.md",
+      "blob": "ac2d537d261ad7e2691f89f25852ac62582bb3fb",
+      "status": "Proposed",
+      "version": 4
+    },
+    "CLAIM-232": {
+      "path": "record/claims.d/CLAIM-232.md",
+      "blob": "fe6d53073c1b9af079a0488e6b6a9f194735ba2d",
+      "status": "Active",
+      "version": 4,
+      "undercuts": [
+        "ARG-026"
+      ]
+    },
+    "CLAIM-233": {
+      "path": "record/claims.d/CLAIM-233.md",
+      "blob": "3a0648ff18acc39e35a58b7a2f65fff2e42dad9c",
+      "status": "Active",
+      "version": 5,
+      "undercuts": [
+        "ARG-026"
+      ]
+    }
+  },
+  "expected": {
+    "argued_from": [
+      [
+        "CLAIM-063",
+        "ARG-006",
+        "CLAIM-373"
+      ],
+      [
+        "CLAIM-058",
+        "ARG-008",
+        "CLAIM-029"
+      ],
+      [
+        "CLAIM-027",
+        "ARG-009",
+        "CLAIM-080"
+      ]
+    ],
+    "argued_for": [
+      [
+        "CLAIM-063",
+        "ARG-006"
+      ],
+      [
+        "CLAIM-058",
+        "ARG-008"
+      ],
+      [
+        "CLAIM-027",
+        "ARG-009"
+      ],
+      [
+        "CLAIM-115",
+        "ARG-026"
+      ],
+      [
+        "CLAIM-139",
+        "ARG-026"
+      ],
+      [
+        "CLAIM-005",
+        "ARG-026"
+      ],
+      [
+        "CLAIM-078",
+        "ARG-026"
+      ]
+    ],
+    "argued_for_undercut": [
+      [
+        "CLAIM-115",
+        "ARG-026",
+        "CLAIM-232"
+      ],
+      [
+        "CLAIM-115",
+        "ARG-026",
+        "CLAIM-233"
+      ],
+      [
+        "CLAIM-139",
+        "ARG-026",
+        "CLAIM-232"
+      ],
+      [
+        "CLAIM-139",
+        "ARG-026",
+        "CLAIM-233"
+      ],
+      [
+        "CLAIM-005",
+        "ARG-026",
+        "CLAIM-232"
+      ],
+      [
+        "CLAIM-005",
+        "ARG-026",
+        "CLAIM-233"
+      ],
+      [
+        "CLAIM-078",
+        "ARG-026",
+        "CLAIM-232"
+      ],
+      [
+        "CLAIM-078",
+        "ARG-026",
+        "CLAIM-233"
+      ]
+    ]
+  }
+}

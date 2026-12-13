@@ -1,6 +1,7 @@
 """Independent revision-scan oracle and discriminating #126 relational fixtures."""
 from dataclasses import replace
 from itertools import product
+import json
 from pathlib import Path
 import tempfile
 import unittest
@@ -32,8 +33,13 @@ def oracle(r, binding):
         a = dict(zip(names, values))
         if not all((a[s], params[p], a[t]) in edges for s, p, t in spec["edges"]):
             continue
-        if any((revisions[a[f[0]]].data["standing"] == params[f[2]]) != (f[1] == "standing")
-               for f in spec["filters"]):
+        def matches(f):
+            data = revisions[a[f[0]]].data
+            if f[1] == "eq":
+                return f[2] in data["properties"] and json.dumps(
+                    data["properties"][f[2]], sort_keys=True) == json.dumps(params[f[3]], sort_keys=True)
+            return (data["standing"] == params[f[2]]) == (f[1] == "standing")
+        if not all(matches(f) for f in spec["filters"]):
             continue
         result.add(tuple((a[n], revisions[a[n]].number) for n in spec["project"]))
     return sorted(result)
@@ -125,6 +131,80 @@ class RelationalQueryTests(unittest.TestCase):
                 edges=[],filters=[],project=["x"])
             with self.assertRaises(InvalidMutation):
                 t.commit()
+
+    def test_pinned_nucleation_projection(self):
+        # Narrow real-source mapping, not full native import. Expected tuples
+        # are enumerated separately from fixture facts; 8 undercut tuples
+        # also appear in the pinned generated outline (#125 / OBS-056).
+        fixture = json.loads((Path(__file__).parent / "fixtures" /
+                              "nucleation_relational_v1.json").read_text())
+        with RealizationRecord() as r:
+            t=tx(r)
+            claim,arg=t.create("type"),t.create("type")
+            concludes,rests,undercuts=(t.create("predicate") for _ in range(3))
+            standings={s:t.create("term") for s in ("Active","Proposed","Rejected","Superseded")}
+            ids={code:t.create(code=code,type_id=arg if code.startswith("ARG-") else claim,
+                              standing=standings[d["status"]])
+                 for code,d in fixture["documents"].items()}
+            predicates={"concludes":concludes,"rests_on":rests,"undercuts":undercuts}
+            for code,d in fixture["documents"].items():
+                for field,pred in predicates.items():
+                    for target in d.get(field,[]):
+                        t.relate(ids[code],pred,ids[target])
+            _, premise=define(t,claim,arg,concludes,rests,standings["Rejected"],["c","g","p"])
+            def outline(with_undercut):
+                variables={"c":"claim","g":"arg"}
+                parameters={"claim":"type","arg":"type","concludes":"predicate"}
+                values={"claim":claim,"arg":arg,"concludes":concludes}
+                edges=[["g","concludes","c"]]
+                project=["c","g"]
+                if with_undercut:
+                    variables["u"]="claim"; parameters["undercuts"]="predicate"
+                    values["undercuts"]=undercuts
+                    edges.append(["u","undercuts","g"]); project.append("u")
+                q=t.define_relational_query(variables=variables,parameters=parameters,
+                    edges=edges,filters=[],project=project)
+                return t.bind(q,values)
+            pairs=outline(False)
+            triples=outline(True)
+            t.commit()
+            def check(binding, name):
+                self.compare(r,binding)
+                actual={tuple(r.get(v["id"]).data["code"] for v in row)
+                        for row in r.query_result(binding)["rows"]}
+                self.assertEqual(actual,{tuple(x) for x in fixture["expected"][name]})
+            check(premise,"argued_from")
+            check(pairs,"argued_for")
+            check(triples,"argued_for_undercut")
+
+    def test_property_filters_and_changed_query_interface(self):
+        with RealizationRecord() as r:
+            t=tx(r)
+            typ,field=t.create("type"),t.create("field")
+            a=t.create(type_id=typ,properties={field:False})
+            b=t.create(type_id=typ,properties={field:0})
+            c=t.create(type_id=typ,properties={field:None})
+            d=t.create(type_id=typ)
+            q=t.define_relational_query(variables={"x":"t"},parameters={"t":"type","value":"json"},
+                edges=[],filters=[["x","eq",field,"value"]],project=["x"])
+            binding=t.bind(q,{"t":typ,"value":False})
+            null=t.bind(q,{"t":typ,"value":None})
+            t.commit()
+            self.assertEqual(self.compare(r,binding),[((a,1),)])
+            self.assertEqual(self.compare(r,null),[((c,1),)])
+            t=tx(r); t.revise(d,properties={field:None}); t.commit()
+            self.assertEqual(len(self.compare(r,null)),2)
+            t=tx(r); t.revise(a,properties={field:0}); t.commit()
+            self.assertEqual(self.compare(r,binding),[])
+            t=tx(r)
+            t.revise_relational_query(q,variables={"x":"t"},parameters={"t":"type"},
+                edges=[],filters=[],project=["x"])
+            t.commit()
+            for existing in (binding,null):
+                with self.assertRaises(BlockedView):
+                    r.query_result(existing)
+            t=tx(r); t.revise_binding(binding,q,{"t":typ}); t.commit()
+            self.assertEqual(len(self.compare(r,binding)),4)
 
     def test_v5_copy_keeps_old_results(self):
         # Construct the exact prior manifest with the old operator version,
