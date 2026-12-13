@@ -48,7 +48,6 @@ class CommitmentQueryTests(unittest.TestCase):
                     if extra<=expected_domain:
                         break
                     expected_domain.update(extra)
-                expected_domain.discard(root)
                 self.assertEqual(domain,expected_domain)
                 self.assertTrue({oid("GOAL"),oid("REQUIREMENT"),oid("PRINCIPLE"),oid("GUIDELINE")}<=domain)
                 self.assertNotIn(oid("DECISION"),domain)

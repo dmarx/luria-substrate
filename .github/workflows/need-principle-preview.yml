@@ -1,4 +1,4 @@
-name: Conceptual membership native registration preview
+name: Need principle registration preview
 on:
   push:
     branches: [chatgpt/onboarding-operational-pilot]
@@ -16,4 +16,4 @@ jobs:
           python-version: '3.11'
       - run: |
           cp -a record/transactions "$RUNNER_TEMP/registration"
-          python -m project.prepare_conceptual_membership "$RUNNER_TEMP/registration"
+          python -m project.prepare_need_principle "$RUNNER_TEMP/registration"
