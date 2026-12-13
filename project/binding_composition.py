@@ -45,7 +45,8 @@ def binding_plan(spec):
     Each source is validated against its expected named identity-column
     contract before extracting any rows, even for an empty result.
     """
-    version = canonical(["binding-composition-v1", asdict(spec)])
+    version = canonical(["binding-composition-v1", spec.root_type,
+                         [asdict(source) for source in spec.sources]])
     sources = {s.binding: s for s in spec.sources}
     collections, paths, operators = [], [], []
 
