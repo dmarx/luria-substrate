@@ -58,7 +58,8 @@ with Journal(root, validate=check) as j:
     for s in (config,discovery):
         t.relate(candidate,oid("origin"),s)
     t.relate(candidate,oid("motivated-by-goal"),oid("GOAL-008"))
-    t.relate(candidate,oid("evidence"),obs)
+    # Requirement origins are attributed sources; evidence relation is
+    # constrained by the existing ontology, not a generic cross-link.
     direct=entry("OBS-058","OBSERVATION","Adopted commitment query selects the first member of a linked empty type",
         "The merged #138 record already uses the version 5 dynamic binding. This focused acceptance run uses that exact authored definition and publication on a disposable journal. It links an empty type through a previously reachable subtype, checks the exact candidate domain before any member exists, adds the first member and checks publication and result identity, then removes the sole route and checks that every fixture member disappears without changing the query or binding revisions. The same run executes the generic independent three-format reachability fixtures for direct/transitive directions, cycles, diamonds, duplicate support, restored endpoints, blocked root/predicate, rollback, historical captures, reopen, and conservative rejection by documentation and context evidence consumers. It verifies the existing declared semantics, not an unrestricted query language or a static bound for v5.")
     t.relate(direct,oid("evidence"),own)
