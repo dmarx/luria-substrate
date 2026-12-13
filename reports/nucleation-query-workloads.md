@@ -94,4 +94,17 @@ Counterexamples distinguish zero from absent groups, first-line vs any-line
 membership, duplicate users/works, the same-count wrong membership row,
 and consumer-specific standing. Preserve the source-derived user IDs for
 future native fixture comparison. Config and exact template bytes are
-hashed in the experiment artifact. Follow-up results are pending.
+hashed in the experiment artifact. Initial follow-up run [49068549983](https://github.com/dmarx/luria-substrate/actions/runs/49068549983)
+matched all 1304 published line/reading/user-count tuples, 27 vocabulary
+count rows and 33 work-group tuples, with zero missing/extra rows in those
+three comparisons. It rejected all 139 unused-topic tuples despite equal
+counts and membership identities: `primary_topic` is a declared derived
+field (`fields.primary_topic.derive: '{tags[0]}'`), not authored frontmatter.
+For example THEORY-1005 tags begin with representation-learning and
+THEORY-636 tags begin with agency. The corrected oracle verifies the exact
+pinned derivation and selects the first authored tag without populating
+an invented primary_topic field. A tag-reorder counterexample distinguishes
+derived grouping from any-tag membership. The correction remains subject to
+rerun verification. Broader declarative derivations (including fields
+derived from referenced documents) are commitment discovery in #134,
+not part of this narrow oracle.
