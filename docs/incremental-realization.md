@@ -286,3 +286,58 @@ The query_result operator now has version 4 and an additional
 revision_of read. Migrate from exact prior v1/v2/v3 built-in manifests
 by verified copy or rematerialize from the journal. No in-place upgrade,
 new physical index, arbitrary policy code or general non-text projection.
+
+
+## Version 5 relationship-derived type domains (pilot #119)
+
+A text expression query may explicitly combine exact type parameters and
+relationship-derived type selectors:
+
+    q = tx.define_expression_query(
+        version=5, kind="composition", order="code",
+        types=[["reachable", "root", "p", "incoming", "transitive"]],
+        parameters={"root": "type", "p": "predicate"},
+        where=["all"])
+    binding = tx.bind(q, {"root": commitment_type, "p": subtype_predicate})
+
+Each reachable selector follows distinct asserted edges in the declared
+direction (incoming or outgoing) through nonwithdrawn structural type
+definitions only; direct follows one edge, transitive computes reachability.
+The root is excluded even in a cycle; include it explicitly as another
+exact selector if desired. Union semantics deduplicate types and instances.
+A non-type or withdrawn endpoint is not traversed; restoration reopens its
+path. As in prior type selection, supersession alone does not withdraw a
+type. The root and predicate must be available even when no types match.
+All visited adjacency keys (including empty keys), endpoint availability
+and reachable type membership keys are tracked. Cycles terminate using
+visited identities, with no arbitrary depth limit. This is recomputation
+per affected binding, not differential recursive maintenance.
+
+The v5 text result adds sorted candidate_types to the existing result
+manifest; a change in domain even with no members changes provenance.
+No path/witness proof, inferred ontology, inheritance or automatic
+subsumption is implied. Existing v2-v4 shapes and payloads are unchanged;
+v5 retains v3 one-hop filters and adds ["all"] for an unfiltered domain.
+Nested general endpoint expressions, identity-result dynamic domains and
+arbitrary graph joins remain outside this pilot.
+
+Documentation and restricted context evidence consumers require a
+conservative static candidate type bound. The #122 scope guard explicitly
+allows only recognized legacy and v2–v4 exact-type shapes. It rejects all
+v5 shapes, even exact-only selectors, until a separate static-scope
+contract is reviewed. Unrestricted view publications may consume v5.
+A future explicitly bounded dynamic domain would need separate semantics
+and tests. These checks are scope validation, not an access-control policy.
+
+The callback-based walk in `luria_substrate/reachability.py` is derived from
+the worklist evaluated in OBS-051. The evaluator owns live-type filtering
+and tracked adjacency reads; traversal itself is independent of the query
+language and physical store. OBS-052 and OBS-053 motivate retaining
+partition-local reads and measuring sharing before introducing maintained
+intermediate relations. No query optimizer or new runtime dependency is
+introduced. The real-project acceptance test stages the candidate query
+and publication in a disposable copy, not the authoritative journal.
+
+The query_result operator is version 5 with unchanged declared reads.
+Exact built-in v4 manifests are recognized for verified copy migration
+alongside earlier versions; journal replay retains prior query semantics.
