@@ -30,18 +30,18 @@ with Journal(ROOT,validate=check) as j:
         for s in refs:
             t.relate(obs,oid("evidence"),s)
         return obs
-    report=source("SRC-STEWARDSHIP-REPORT-PATTERNS","Positive report-pattern controls and failed fixture correction",BASE+"blob/main/reports/positive-report-pattern-controls.md")
+    report=source("SRC-STEWARDSHIP-REPORT-PATTERNS","Positive report-pattern controls and failed fixture correction",BASE+"blob/531ea91d5c260273123955d545a9af58e8c31d4e/reports/positive-report-pattern-controls.md")
     run=source("SRC-STEWARDSHIP-REPORT-RUN","Corrected exact positive controls",BASE+"actions/runs/49079681789")
-    o1=observation("OBS-058","Positive report controls distinguish interpreted matches from authored references",
+    o1=observation("OBS-059","Positive report controls distinguish interpreted matches from authored references",
         "The corrected pinned Nucleation run compared exact pairs and diagnostic strings for nine patterns. Ten direct authored pairs and eleven interpreted pairs included one converse-only answer; acknowledgement disposition suppressed two reports without changing matches, then anchor standing removed the matches and left one stale directive. The first run failed because six-digit fixture codes were outside the reader reference grammar. Native synthetic verification is separate; full native import and persisted acknowledgement provenance parity remain unestablished. Relevant to REQ-033, not a satisfaction judgment.",[report,run])
-    report=source("SRC-STEWARDSHIP-DERIVED-REPORT","Bounded derived-field provenance report",BASE+"blob/main/reports/derived-field-provenance-pilot.md")
+    report=source("SRC-STEWARDSHIP-DERIVED-REPORT","Bounded derived-field provenance report",BASE+"blob/531ea91d5c260273123955d545a9af58e8c31d4e/reports/derived-field-provenance-pilot.md")
     run=source("SRC-STEWARDSHIP-DERIVED-RUN","Independent five-shape corpus comparison",BASE+"actions/runs/49080393252")
-    o2=observation("OBS-059","Scoped derived-field interpretation agrees on 13019 cells",
+    o2=observation("OBS-060","Scoped derived-field interpretation agrees on 13019 cells",
         "The pinned independent YAML interpretation agrees with upstream Adr.meta on 13019 effective cells (12989 present, 30 absent). The native fixed plan separately exercises source revisions, ordered tags, written conflicts and missing/blocked/inadmissible results. This is not native corpus import parity, arbitrary expression evaluation or first-class authored rule integration. Relevant to REQ-032 and proposed REQ-037; no promotion or satisfaction follows.",[report,run])
     run=source("SRC-STEWARDSHIP-COVERAGE-RUN","Verified coverage selection and generic publication",BASE+"actions/runs/49087416584")
     preview=source("SRC-STEWARDSHIP-INBOX-PREVIEW","Native inbox generation and configured publication preview",BASE+"actions/runs/49087716007")
     failure=source("SRC-STEWARDSHIP-COVERAGE-FAILURE","Initial coverage experiment reopen harness failure",BASE+"actions/runs/49085947143")
-    o3=observation("OBS-060","Expanded discovery exposes previously unselected assessment coverage gaps",
+    o3=observation("OBS-061","Expanded discovery exposes previously unselected assessment coverage gaps",
         "At head 117 the initial two provisional-decision categories were empty. The additional typed coverage query identified REQ-024, REQ-025 and REQ-027 through REQ-036 without live assessment links. Independent raw revision comparisons, scratch transitions, reopen and generic publication passed after correcting an oracle closure referencing a closed database. The generated adoption transaction 118 was verified on a disposable copy. No change in adequacy follows from the new selection, and missing links are not a measure of total justificatory debt. Relevant to REQ-029 and REQ-034; no nested realization claim.",[run,preview,failure])
     theory=[]
     for code,path,title in [
