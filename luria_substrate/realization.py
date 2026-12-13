@@ -286,7 +286,7 @@ def _domain(kind):
 OPERATORS = (
     Operator("query_result", "query_result", ("current_of", "ontology_live_of", "type_members",
              "identity_of", "standing_of", "property_of", "realization_code_of", "outgoing", "incoming", "revision_of"),
-             _query, _domain("query_binding"), version="9"),
+             _query, _domain("query_binding"), version="10"),
     Operator("view_result", "view_result", ("current_of", "revision_of", "identity_of",
              "query_result_of"), _view, _domain("view")),
     Operator("view_text", "view_text", ("view_result_of",), _view_text, _domain("view")),
@@ -418,13 +418,17 @@ class RealizationTransaction(OntologyTransaction):
             definition["absent"] = [] if absent is None else absent
         return definition
 
-    def define_composition_query(self, *, parameters, expression, **kwargs):
+    def define_composition_query(self, *, parameters, expression, version=9, **kwargs):
         """Author a finite typed composition over live native row bindings."""
-        return self._create_definition("query", dict(version=9, parameters=parameters,
+        if type(version) is not int or version not in (9,10):
+            raise InvalidMutation("invalid composition query version")
+        return self._create_definition("query", dict(version=version, parameters=parameters,
                                        expression=expression), **kwargs)
 
-    def revise_composition_query(self, oid, *, parameters, expression):
-        self._stage(oid, "revise", None, {"realization": dict(version=9,
+    def revise_composition_query(self, oid, *, parameters, expression, version=9):
+        if type(version) is not int or version not in (9,10):
+            raise InvalidMutation("invalid composition query version")
+        self._stage(oid, "revise", None, {"realization": dict(version=version,
                     parameters=parameters, expression=expression)})
 
     def bind(self, query, params, **kwargs):
