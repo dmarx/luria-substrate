@@ -3,6 +3,7 @@ import unittest
 
 from project.nucleation_query_workloads import (
     argument_rows, outline_rows, rank_backlog, backlog_page, reading_users, compare,
+    reading_rows, published_reading_rows, works_rows, published_works_rows,
 )
 
 
@@ -80,3 +81,55 @@ class WorkloadOracleTests(unittest.TestCase):
         self.assertEqual(reading_users(docs)["THEORY-1"][1], {"b"})
         docs["CLAIM-1"]["status"] = "Superseded"
         self.assertEqual(reading_users(docs)["THEORY-1"], (set(), set()))
+
+
+    def test_grouped_reading_rows_and_counterfeit_membership(self):
+        lines = {"x": "First line", "y": "Second line", "z": "Empty line"}
+        docs = {
+            "THEORY-1": {"status": "Active", "corroborates": ["CLAIM-1"]},
+            "THEORY-2": {"status": "Active", "primary_topic": "logic"},
+            "THEORY-3": {"status": "Active"},
+            "CLAIM-1": {"status": "Active", "line": ["x", "y"]},
+            "CLAIM-2": {"status": "Active", "grounds": ["THEORY-1", "THEORY-1"], "line": ["y", "x"]},
+            "CLAIM-3": {"status": "Active", "grounds": ["THEORY-2"]},
+        }
+        page = """| line | readings it uses |
+|---|---|
+| First line | 1 |
+| Second line | 1 |
+| Empty line | 0 |
+## First line
+- [THEORY-1](x): reading *(used by 2; also y)*
+## Second line
+- [THEORY-1](x): reading *(used by 2; also x)*
+## Readings no line uses
+### logic
+- [THEORY-2](x): reading
+### no primary topic
+- [THEORY-3](x): reading
+"""
+        rows = reading_rows(docs, reading_users(docs), lines)
+        published = published_reading_rows(page, lines)
+        self.assertEqual(rows, published)
+        # Both readings lack a line, but only THEORY-3 lacks a user.
+        self.assertEqual(reading_users(docs)["THEORY-2"], ({"CLAIM-3"}, set()))
+        self.assertEqual(reading_users(docs)["THEORY-3"], (set(), set()))
+        wrong = page.replace("used by 2", "used by 1", 1)
+        self.assertFalse(compare(rows["reading_memberships"],
+                                 published_reading_rows(wrong, lines)["reading_memberships"],
+                                 "counterfeit")["equal"])
+
+    def test_works_count_eligibility_and_empty_group(self):
+        works = {"a":"A", "b":"B", "empty":"Empty"}
+        docs = {"CLAIM-1":{"status":"Active","works":["a","a","b"]},
+                "CLAIM-2":{"status":"Proposed","works":["a"]},
+                "CLAIM-3":{"status":"Rejected","works":["a"]},
+                "ARG-1":{"status":"Rejected","works":["a"]},
+                "EXEC-1":{"status":"Superseded","works":["a"]}}
+        page = """| [A](a.md) | 2 | 1 | 1 | yes |
+| [B](b.md) | 1 | 1 | 0 | none yet |
+| [Empty](empty.md) | 0 | 0 | 0 | none yet |
+"""
+        self.assertEqual(works_rows(docs, works), published_works_rows(page))
+        docs["CLAIM-1"]["status"] = "Superseded"
+        self.assertIn(("a",1,0,1,True), works_rows(docs, works))

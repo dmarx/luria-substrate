@@ -59,7 +59,9 @@ def read_source(root):
             hashes[str(path.relative_to(root))] = hashlib.sha256(raw).hexdigest()
     for relpath in ("luria.yaml", "docs/arguments-by-conclusion.md",
                     "docs/backlog/README.md", "docs/readings-by-line.md",
-                    "docs/works/README.md"):
+                    "docs/works/README.md", "record/views.d/readings-by-line.md.j2",
+                    "record/views.d/works.md.j2", "record/views.d/backlog-rows.md.j2",
+                    "record/views.d/backlog-index.md.j2"):
         hashes[relpath] = hashlib.sha256((root / relpath).read_bytes()).hexdigest()
     return docs, hashes
 
@@ -174,6 +176,94 @@ def reading_page(text):
     return tuple(map(int, used.groups()))
 
 
+def vocabulary(config, name):
+    """Preserve the authored vocabulary order, including zero-member terms."""
+    return {value: term["label"]
+            for value, term in config["vocabularies"][name]["terms"].items()}
+
+
+def reading_rows(docs, readings, lines):
+    """Full published logical rows: (line, reading, distinct user count),
+    all vocabulary counts, and no-line reading/topic tuples.
+    Also retain source-derived user identities separately; the generated
+    page exposes their count, not all their identities.
+    """
+    unknown = {line for _, members in readings.values() for line in members} - lines.keys()
+    require(not unknown, f"unmapped reading lines: {sorted(unknown)}")
+    memberships = {(line, code, len(users)) for code, (users, members) in readings.items()
+                   for line in members}
+    groups = {(line, sum(1 for row in memberships if row[0] == line)) for line in lines}
+    unused = {(code, docs[code].get("primary_topic") or "no primary topic")
+              for code, (_, members) in readings.items() if not members}
+    return {"reading_memberships": memberships, "reading_line_counts": groups,
+            "reading_unused_topics": unused}
+
+
+def published_reading_rows(text, lines):
+    labels = {label: value for value, label in lines.items()}
+    require(len(labels) == len(lines), "ambiguous vocabulary labels")
+    memberships, groups, unused = set(), set(), set()
+    heading, topic = None, None
+    for raw in text.splitlines():
+        if raw.startswith("## "):
+            label = raw[3:]
+            heading = "unused" if label == "Readings no line uses" else labels[label]
+            topic = None
+        elif raw.startswith("### ") and heading == "unused":
+            topic = raw[4:]
+        elif raw.startswith("|") and heading is None:
+            cells = [x.strip() for x in raw.strip("|").split("|")]
+            if cells[0] in labels:
+                row = (labels[cells[0]], int(cells[1]))
+                require(not any(line == row[0] for line, _ in groups), "duplicate group")
+                groups.add(row)
+        elif raw.startswith("- [THEORY-"):
+            code = CODE.findall(raw)[0]
+            if heading == "unused":
+                require(topic is not None, "unused reading outside topic")
+                row = (code, topic)
+                require(row not in unused, "duplicate unused reading")
+                unused.add(row)
+            else:
+                require(heading in lines, "reading outside known line")
+                n = re.search(r"\*\(used by (\d+)(?:; also [^)]*)?\)\*\s*$", raw)
+                require(n is not None, f"missing count for {code}")
+                row = (heading, code, int(n.group(1)))
+                require(not any(a == heading and b == code for a,b,_ in memberships),
+                        "duplicate membership")
+                memberships.add(row)
+    require({line for line, _ in groups} == lines.keys(), "missing vocabulary groups")
+    return {"reading_memberships": memberships, "reading_line_counts": groups,
+            "reading_unused_topics": unused}
+
+
+def works_rows(docs, works):
+    """Exact published group tuple, keeping eligibility local to the count.
+    ARG and EXEC membership is not subject to CLAIM's retired-status filter.
+    """
+    rows = set()
+    for work in works:
+        members = [(code, doc) for code, doc in docs.items() if work in refs(doc, "works")]
+        claims = [d for code,d in members if code.startswith("CLAIM-") and d.get("status") not in RETIRED]
+        rows.add((work, len(claims), sum(d.get("status") == "Active" for d in claims),
+                  sum(code.startswith("ARG-") for code,_ in members),
+                  any(code.startswith("EXEC-") for code,_ in members)))
+    return rows
+
+
+def published_works_rows(text):
+    rows = set()
+    for line in text.splitlines():
+        if not line.startswith("| ["):
+            continue
+        match = re.fullmatch(r"\| \[.*\]\(([^()]+)\.md\) \| (\d+) \| (\d+) \| (\d+) \| (yes|none yet) \|", line)
+        require(match is not None, f"unrecognized work row: {line}")
+        key, claims, active, args, summary = match.groups()
+        require(not any(row[0] == key for row in rows), "duplicate work group")
+        rows.add((key,int(claims),int(active),int(args),summary=="yes"))
+    return rows
+
+
 def compare(actual, expected, name):
     missing, extra = expected - actual, actual - expected
     return {"name": name, "equal": not (missing or extra),
@@ -193,7 +283,16 @@ def run(root):
     counts = (len(readings), sum(bool(lines) for _, lines in readings.values()),
               sum(not lines for _, lines in readings.values()))
     expected_counts = reading_page((root / "docs/readings-by-line.md").read_text())
-    # Count agreement is deliberately a diagnostic, not complete row parity.
+    import yaml
+    config = yaml.safe_load((root / "luria.yaml").read_text())
+    lines, works = vocabulary(config, "lines"), vocabulary(config, "works")
+    actual_reading = reading_rows(docs, readings, lines)
+    expected_reading = published_reading_rows((root / "docs/readings-by-line.md").read_text(), lines)
+    actual_works = works_rows(docs, works)
+    expected_works = published_works_rows((root / "docs/works/README.md").read_text())
+    grouped_comparisons = [compare(rows, expected_reading[name], name)
+                           for name, rows in actual_reading.items()]
+    grouped_comparisons.append(compare(actual_works, expected_works, "works_groups"))
     return {
         "source_ref": SOURCE_REF, "source_sha256": hashes,
         "documents": len(docs), "argument_comparisons": comparisons,
@@ -203,9 +302,15 @@ def run(root):
                           "expected_count": count, "top15": [r[2] for r in ranked[:15]],
                           "expected_top15": top},
         "reading_counts_diagnostic": {"actual": counts, "expected": expected_counts},
+        "grouped_comparisons": grouped_comparisons,
+        "reading_source_users": {code: {"users": sorted(users), "lines": sorted(members)}
+                                 for code, (users, members) in sorted(readings.items())},
+        "grouped_actual": {**{name: sorted(rows) for name, rows in actual_reading.items()},
+                           "works_groups": sorted(actual_works)},
         "limitations": ["Source frontmatter scan; not native import or native query parity.",
-                        "Only argument outline and agent backlog have complete scoped comparison (outline sets; backlog count and published top15).",
-                        "Reading counts are diagnostic only; converse normalization and individual rows require separate validation.",
+                        "Reading comparison checks every published membership/count and unused topic tuple, not individual user identities (not emitted by the page).",
+                        "Works comparison checks all published group tuples, not the individual contributing identities.",
+                        "Backlog comparison is published top15 and count, not full ranking.",
                         "Raw reference fields used as authored; unresolved targets excluded from argument matches, no remote resolution."],
     }
 
@@ -218,9 +323,13 @@ def main():
     report = run(args.source)
     args.output.write_text(json.dumps(report, indent=2, sort_keys=True) + "\n")
     print(json.dumps({k: v for k, v in report.items()
-                      if k not in ("source_sha256", "argued_from_witness_rows", "argued_from_pairs")}, indent=2))
+                      if k not in ("source_sha256", "argued_from_witness_rows", "argued_from_pairs",
+                                   "reading_source_users", "grouped_actual")}, indent=2))
     require(all(c["equal"] for c in report["argument_comparisons"]), "outline differs")
     require(report["agent_backlog"]["equal"], "backlog differs")
+    require(report["reading_counts_diagnostic"]["actual"] == report["reading_counts_diagnostic"]["expected"],
+            "reading headline counts differ")
+    require(all(c["equal"] for c in report["grouped_comparisons"]), "grouped rows differ")
 
 
 if __name__ == "__main__":
