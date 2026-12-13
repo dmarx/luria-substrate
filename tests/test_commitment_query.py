@@ -25,20 +25,10 @@ class CommitmentQueryTests(unittest.TestCase):
                 original=set(result()["members"])
                 root=oid("COMMITMENT")
                 pred=oid("conceptual-subtype-of")
-                # The production record remains authoritative and unchanged.
-                # Test the proposed binding and publication in this scratch
-                # journal before asking for native adoption (DP-004, GL-003).
-                t=tx("Pilot dynamic commitment selection")
-                t.revise_expression_query(q,version=5,kind="composition",order="code",
-                    types=[["reachable","root","p","incoming","transitive"]],
-                    parameters={"root":"type","p":"predicate"},where=["all"])
-                t.revise_binding(b,q,{"root":root,"p":pred})
-                pub=t.create(code="FIXTURE-PUB-COMMITMENTS",type_id=oid("PUBLICATION-SPECIFICATION"),
-                    properties={oid("publication-definition"):{
-                        "version":2,"scope":"views","purpose":"Fixture for dynamic selection",
-                        "sections":[{"title":"Commitments","view":oid("VIEW-COMMITMENTS")}],
-                        "renderers":["view-text-v1","view-html-v1"],"defaults":["view-text-v1"]}})
-                j.append(t)
+                # Exercise the adopted definition itself, not a restaged
+                # replacement that could conceal a broken production query.
+                pub=oid("PUB-COMMITMENTS")
+                self.assertIn("candidate_types",result())
                 self.assertEqual(set(result()["members"]),original)
                 query_payload=r.get(q).payload
                 binding_payload=r.get(b).payload
