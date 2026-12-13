@@ -378,6 +378,10 @@ def render_site(journal, txs, documents, text_files, configured_views, *, source
             text=join_html((type_directory(binding, selection), prose(selection.text))),
             references=references, explanation=explanation, markdown_href=binding["markdown"],
             title=binding["title"], code=selection.code)
+    from .topology_page import render_topology
+    topology_html, topology_data = render_topology(r)
+    pages["data-model.html"] = page("Data model", topology_html)
+    pages["data-model.json"] = json.dumps(topology_data, sort_keys=True, ensure_ascii=True, indent=2) + "\n"
     from .ontology_lineage import render_lineage
     pages["ontology-evolution.html"] = page("Ontology evolution", render_lineage(r, tx_link))
     from .ci_latency import render_ci_latency
