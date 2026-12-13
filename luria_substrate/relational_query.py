@@ -1,4 +1,4 @@
-"""Version 6 finite connected relational matches over native asserted edges.
+"""Versioned finite connected relational matches over native asserted edges.
 
 Logical semantics are distinct sets of projected identity tuples, with current
 revision references on projected columns. A caller can retain an intermediate
@@ -12,12 +12,14 @@ KINDS = frozenset(("type", "predicate", "term", "json"))
 
 
 def row_result(spec):
-    return spec.get("version") == 6
+    return spec.get("version") in (6, 7)
 
 
 def validate(spec, expect):
     """Validate syntax, connectedness and explicit parameter use."""
-    if set(spec) != FIELDS or type(spec["version"]) is not int or spec["version"] != 6:
+    version = spec.get("version")
+    if (type(version) is not int or version not in (6, 7)
+            or set(spec) != (FIELDS | {"absent"} if version == 7 else FIELDS)):
         raise InvalidMutation("invalid relational query definition")
     variables, params = spec["variables"], spec["parameters"]
     if (type(variables) is not dict or not variables or
@@ -64,19 +66,43 @@ def validate(spec, expect):
     filters = spec["filters"]
     if type(filters) is not list:
         raise InvalidMutation("filters must be an ordered list")
+    def validate_filter(f):
+        if type(f) is not list or not f:
+            raise InvalidMutation("invalid relational filter")
+        if f[0] in ("standing", "not-standing") and len(f) == 2:
+            parameter(f[1], "term")
+        elif f[0] == "eq" and len(f) == 3:
+            field = _id(f[1])
+            expect(field, "field")
+            fields.add(field)
+            parameter(f[2], "json")
+        else:
+            raise InvalidMutation("unsupported relational filter")
+
     for f in filters:
         if type(f) is not list or len(f) not in (3, 4):
             raise InvalidMutation("invalid relational filter")
         variable(f[0])
-        if f[1] in ("standing", "not-standing") and len(f) == 3:
-            parameter(f[2], "term")
-        elif f[1] == "eq" and len(f) == 4:
-            field = _id(f[2])
-            expect(field, "field")
-            fields.add(field)
-            parameter(f[3], "json")
-        else:
-            raise InvalidMutation("unsupported relational filter")
+        validate_filter(f[1:])
+    # Each anti-join ranges over one explicitly typed, adjacent witness.
+    # All outer variables are bound by the positive conjunction first.
+    # This is not arbitrary nested negation or recursion through negation.
+    if version == 7:
+        if type(spec["absent"]) is not list or not spec["absent"]:
+            raise InvalidMutation("absence must be a nonempty list")
+        for absence in spec["absent"]:
+            if type(absence) is not dict or set(absence) != {
+                    "anchor", "predicate", "direction", "type", "filters"}:
+                raise InvalidMutation("invalid bounded absence clause")
+            variable(absence["anchor"])
+            parameter(absence["predicate"], "predicate")
+            parameter(absence["type"], "type")
+            if absence["direction"] not in ("incoming", "outgoing"):
+                raise InvalidMutation("invalid absence direction")
+            if type(absence["filters"]) is not list:
+                raise InvalidMutation("absence filters must be an ordered list")
+            for f in absence["filters"]:
+                validate_filter(f)
     projection = spec["project"]
     if type(projection) is not list or not projection:
         raise InvalidMutation("relational projection must be nonempty")
@@ -112,22 +138,39 @@ def evaluate(spec, params, reader):
             objects[oid] = current(reader, oid)
         return objects[oid]
 
-    def eligible(name, oid):
+    def eligible_type(oid, typ, tests):
         value = obj(oid)
         if value is None:
             return False
         data = value["data"]
-        if data["withdrawn"] or data["type_id"] != params[variables[name]]:
+        if data["withdrawn"] or data["type_id"] != typ:
             return False
-        for f in filters[name]:
-            if f[1] == "standing" and data["standing"] != params[f[2]]:
+        for f in tests:
+            if f[0] == "standing" and data["standing"] != params[f[1]]:
                 return False
-            if f[1] == "not-standing" and data["standing"] == params[f[2]]:
+            if f[0] == "not-standing" and data["standing"] == params[f[1]]:
                 return False
-            if f[1] == "eq" and (f[2] not in data["properties"] or
-                    canonical(data["properties"][f[2]]) != canonical(params[f[3]])):
+            if f[0] == "eq" and (f[1] not in data["properties"] or
+                    canonical(data["properties"][f[1]]) != canonical(params[f[2]])):
                 return False
         return True
+
+    def eligible(name, oid):
+        return eligible_type(oid, params[variables[name]], [f[1:] for f in filters[name]])
+
+    def absent(clause, bound):
+        anchor = bound[clause["anchor"]]
+        pred = params[clause["predicate"]]
+        if clause["direction"] == "outgoing":
+            candidates = {t for _, _, t in reader.lookup("outgoing", (anchor, pred))}
+        else:
+            candidates = {s for s, _, _ in reader.lookup("incoming", (pred, anchor))}
+        # Read the complete matching adjacency and every potential witness's
+        # current revision (even when one already suffices). Empty matches
+        # remain dependencies; no cached answer shared across bindings.
+        matched = [eligible_type(x, params[clause["type"]], clause["filters"])
+                   for x in sorted(candidates)]
+        return not any(matched)
 
     def edge_targets(source, predicate, target, bound):
         if source in bound:
@@ -158,6 +201,9 @@ def evaluate(spec, params, reader):
                 expanded.append({**bound, s: src, t: dst})
         pending = expanded
         bound_names.update((s, t))
+    if spec["version"] == 7:
+        pending = [bound for bound in pending
+                   if all([absent(clause, bound) for clause in spec["absent"]])]
     columns = spec["project"]
     rows = sorted({tuple(b[name] for name in columns) for b in pending})
     return {"result_kind": "rows",
