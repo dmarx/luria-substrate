@@ -39,6 +39,7 @@ type-member = "templates/type-member.html"
 successors = "templates/successors.html"
 
 [assets]
+"data-model.js" = "templates/data-model.js"
 "style.css" = "templates/style.css"
 "search.js" = "templates/search.js"
 "ci-latency.json" = "templates/ci-latency-pilot.json"
@@ -72,6 +73,10 @@ label = "Changes"
 [[site.navigation]]
 output = "documentation.html"
 label = "Documentation"
+
+[[site.navigation]]
+output = "data-model.html"
+label = "Data model"
 
 [[site.navigation]]
 output = "ontology-evolution.html"
