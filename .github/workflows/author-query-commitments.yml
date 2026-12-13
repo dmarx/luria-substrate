@@ -31,3 +31,5 @@ jobs:
           git add record/transactions/000112.json
           git -c user.name="ChatGPT" -c user.email="41898282+github-actions[bot]@users.noreply.github.com" commit -m "File owner-directed richer query goals and requirements"
           git push origin HEAD:refs/heads/chatgpt/query-commitments
+
+# Runtime branch only; no workflow added to the deliverable.
