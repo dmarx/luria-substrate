@@ -626,3 +626,23 @@ and verified migration are preserved. This is not arbitrary arithmetic,
 implicit coercion, derived values, nested ordered bags or physical
 top-k indexing. Shared key/selection maintenance remains a separate
 performance investigation.
+
+
+## Declared row interface (read-only, #134)
+
+`record.declared_query_schema(binding)` returns the current definition and
+binding revision pins, language version and ordered typed columns for a
+native structured-row query. It shares the composition validator's
+symbolic schema inference and the relational projection descriptor.
+It does not read or evaluate source result rows. Structural identities
+must exist with the declared kind, but need not be live. The declaration
+remains discoverable when evaluation blocks on withdrawal, cycles,
+incompatible upstream columns, or unavailable schema inputs. An
+incompatible *local* parameter binding cannot resolve its declaration
+and raises InvalidMutation. A text or v4 identity-result query is not
+a row query and is outside this interface. A declared schema is not a
+candidate-scope guarantee, availability assertion, or evidence that a
+row satisfies a predicate. No new language version, result shape,
+physical operator plan or migration. Compare declared and actual schemas
+for successful results including empty answers; use the ordinary
+query_result diagnostic for blocked answers.

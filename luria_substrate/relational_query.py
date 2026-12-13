@@ -167,6 +167,12 @@ def validate(spec, expect):
     return fields
 
 
+def output_columns(spec, params):
+    """Resolve the projection of an already validated relational definition."""
+    return [{"name":name,"kind":"identity","type":params[spec["variables"][name]]}
+            for name in spec["project"]]
+
+
 def _legacy_predicate(node):
     """Interpret only the already-versioned v6 spelling."""
     if node[0] == "not-standing":
@@ -333,6 +339,5 @@ def evaluate(spec, params, reader):
     columns = spec["project"]
     rows = sorted({tuple(b[name] for name in columns) for b in pending})
     return {"result_kind": "rows",
-            "columns": [{"name": name, "kind": "identity", "type": params[variables[name]]}
-                        for name in columns],
+            "columns": output_columns(spec, params),
             "rows": [[ref(obj(oid)) for oid in row] for row in rows]}

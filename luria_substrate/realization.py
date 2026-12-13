@@ -16,7 +16,7 @@ from .native import EDITABLE, InvalidMutation, canonical, _id
 from .ontology import OntologyRecord, OntologyTransaction
 from .text import Placement
 from .query_expression import (is_expression, validate_expression, validate_binding,
-                               evaluate_expression, identity_result)
+                               evaluate_expression, identity_result, declared_row_columns)
 from .relational_query import row_result
 from .composition_query import MAX_BINDING_DEPTH, MAX_BINDINGS
 
@@ -331,6 +331,34 @@ class RealizationRecord(OntologyRecord):
     def transaction(self, *, actor, reason, expected_head=None):
         return RealizationTransaction(self, actor, reason,
                                       self.head if expected_head is None else expected_head)
+
+    def declared_query_schema(self, binding):
+        """Current authored row contract, independent of live evaluation.
+
+        A withdrawn binding, retired schema input or incompatible upstream
+        interface does not erase the declared output. Malformed or
+        incompatible local parameter bindings are not a resolved contract.
+        No scope guarantee or assertion of successful evaluation is implied.
+        """
+        with self.snapshot() as head:
+            b = self.get(_id(binding))
+            if b is None or b.kind != "query_binding":
+                raise InvalidMutation("expected query binding")
+            bound = b.data["realization"]
+            q = self.get(bound["query"])
+            if q is None or q.kind != "query":
+                raise InvalidMutation("expected query definition")
+            spec = q.data["realization"]
+
+            def expect(oid, kind):
+                rows = self.lookup("identity_of", (oid,))
+                if not rows or (kind != "identity" and (oid,kind) not in rows):
+                    raise InvalidMutation("query parameter has wrong identity kind")
+
+            columns = declared_row_columns(spec, bound["params"], expect, material=MATERIAL)
+            return {"head":head,"binding":b.id,"binding_revision":b.number,
+                    "query":q.id,"query_revision":q.number,
+                    "version":spec["version"],"columns":columns}
 
     def query_result(self, binding):
         rows = self.lookup("query_result_of", (_id(binding),))
