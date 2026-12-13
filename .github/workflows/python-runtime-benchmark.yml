@@ -1,9 +1,6 @@
 name: Matched Python runtime benchmark
 on:
   workflow_dispatch:
-  pull_request:
-    paths:
-      - '.github/workflows/python-runtime-benchmark.yml'
 permissions:
   contents: read
 jobs:
