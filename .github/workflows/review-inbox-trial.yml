@@ -1,0 +1,25 @@
+name: Native review inbox trial
+on:
+  push:
+    branches: [chatgpt/native-review-inbox-runtime]
+permissions:
+  contents: read
+jobs:
+  trial:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - run: |
+          python -m luria_substrate.project_record publish PUB-CONTRIBUTOR --stdout
+          python -m luria_substrate.project_record publish PUB-STYLE-GUIDE --stdout
+          python -m luria_substrate.project_record list
+          python -m luria_substrate.project_record check
+      - run: python -m project.review_inbox_trial record/transactions "$RUNNER_TEMP/review-inbox"
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: review-inbox-trial
+          path: ${{ runner.temp }}/review-inbox/
