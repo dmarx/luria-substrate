@@ -482,3 +482,96 @@ prior shapes and meanings. No new access paths are required, and exact
 v7 plans migrate through verified copy. This is a predicate increment,
 not vocabulary enumeration as output, scalar projection, grouped rows,
 reference traversal or independently addressable derived fields (#140).
+
+
+## Version 9 authored relation composition (pilot #127/#134)
+
+Define reusable finite composition over native row bindings. Example:
+```python
+parameters = {"direct":"query_binding", "derived":"query_binding", "claim":"type"}
+expression = ["reach", ["union",
+    ["input", "direct", [["c","claim"],["p","claim"]]],
+    ["project",
+        ["input", "derived", [["conclusion","claim"],["premise","claim"]]],
+        [["c","conclusion"],["p","premise"]]]]]
+q = t.define_composition_query(parameters=parameters, expression=expression)
+b = t.bind(q, {"direct":direct_binding, "derived":derived_binding, "claim":claim_type})
+```
+
+An input selects declared named identity columns from a live row binding;
+extra source columns are allowed, reorder is compatible, wrong type or
+missing column blocks even when no rows exist. Type names are explicit
+parameters; union requires identical ordered named schemas using the
+same declared type parameters. Project selects/renames columns, taking
+a distinct identity-tuple set. Reach consumes a binary relation whose
+columns share a declared type, computes proper transitive reachability
+(excludes self even through cycles), and returns the same column schema.
+Empty adjacency has an empty reachable-pair set. No inference about
+truth or standing; no implicit Cartesian join or path proof.
+
+Nested composed inputs evaluate through the same tracked Reader as the
+root, not through the query operator's own result relation. Each root has
+its own complete transitive dependencies and local evaluation memo;
+no shared cross-root cache or dynamically reordered physical DAG.
+Authoring syntax is bounded to 32 expression levels / 256 nodes, and
+evaluation to 32 binding levels / 128 bindings (including root).
+A cycle in the live dependency graph blocks the binding, with an
+identity path diagnostic; it is not recursive fixed-point semantics.
+Live definition/interface changes may block existing consumers without
+invalidating the authored objects. Restoring an input repairs the result
+via tracked dependencies. Structural invalid syntax is rejected on write.
+
+Result rows carry current identity revision references. Each direct input
+also has a named manifest with binding/query identities and revisions
+and the canonical full input-result digest (including nested manifests).
+This retains observable upstream changes even when projected identities
+remain unchanged. Full upstream witness rows remain addressable at
+their source; a digest is not a witness or a historical capture.
+V9 remains inadmissible to text views and conservative restricted
+candidate scope. Exact v8 physical plans migrate by verified copy.
+This semantic baseline does not yet share intermediate results across
+binding partitions. Measured fixed-DAG benefits from #141/#145 cannot
+be attributed to it. Aggregation, scalar output, ordering and structured
+capture will build on separately explicit contracts.
+
+
+## Version 10 grouped distinct identity counts (pilot #130)
+
+Version 10 extends the composition tree with an explicit group universe
+and one distinct-count aggregate:
+
+```python
+expression = ["group-count",
+    ["input", "groups", [["g", "group_type"]]],
+    ["input", "contributors", [["g", "group_type"], ["m", "member_type"]]],
+    ["g", "m"], "count"]
+q = t.define_composition_query(version=10, parameters={
+    "groups":"query_binding", "contributors":"query_binding",
+    "group_type":"type", "member_type":"type"}, expression=expression)
+```
+
+The universe must be one named identity column. Contributors must contain
+the same declared group column/type and a distinct member identity column.
+Extra contributor columns can retain witnesses; each member identity counts
+once per selected group regardless of witness multiplicity. Groups without
+contributors emit zero; contributors outside the universe produce no
+additional group. A blocked universe or contributor is not an empty
+relation. Count results have an identity column and an integer column.
+An input can declare an integer column using `["count", ["integer"]]`
+(the list marker is distinct from any identity type parameter named
+"integer"). Project and union work on both cell kinds, with identical
+named typed schemas required for union. Reach still requires identity
+columns. No implicit coercion between identity and scalar domains.
+
+The `aggregates` manifest retains each group-count occurrence's expression
+path and exact group/member revision references. It includes empty groups.
+Projection of aggregate output does not discard those contributions.
+Source binding manifests/digests remain separate and pin the original
+witness-bearing answer; this is not a standalone historical capture.
+V9 output is unchanged (no aggregate manifest). This initial count
+operator supports one exact declared member type per count, not arbitrary
+mixed-type identity union, arithmetic, arbitrary scalar projection,
+sum, count of occurrences, vocabulary enumeration, sorting or top-k.
+The same root-local evaluation contract and limits apply. Verified copy
+recognizes the exact v9 plan. This is a semantic baseline, not a claim
+of shared aggregate maintenance or satisfaction of all REQ-030 criteria.
