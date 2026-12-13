@@ -575,3 +575,54 @@ sum, count of occurrences, vocabulary enumeration, sorting or top-k.
 The same root-local evaluation contract and limits apply. Verified copy
 recognizes the exact v9 plan. This is a semantic baseline, not a claim
 of shared aggregate maintenance or satisfaction of all REQ-030 criteria.
+
+
+## Version 11 typed scalar projection and ordered results (pilot #131)
+
+Extend a finite composition with named scalar columns, then explicitly
+order the resulting rows and optionally take the first k. Example:
+```python
+source = ["input","leads",[["lead","lead_type"]]]
+keys = ["extend",source,[
+    ["priority",["number"],["fallback",
+        ["as","number-or-bool",["field","lead",priority_field]],
+        ["param","default_priority"]]],
+    ["urgency",["integer"],["fallback",
+        ["ordinal",["field","lead",urgency_field],["high","medium","low"]],
+        ["param","default_urgency"]]],
+    ["code",["text"],["as","text",["code","lead"]]]
+]]
+expression = ["take",["order",keys,[
+    ["priority","asc"],["urgency","asc"],["code","asc"]
+]],["param","limit"]]
+```
+
+Here default_priority, default_urgency and limit are JSON parameters,
+leads is a query_binding parameter and lead_type a type parameter.
+`extend` retains original columns and adds distinct named integer,
+number or text columns. `field` and `code` read the current revision of
+an identity column (which must agree with its row reference); `column`
+reads a scalar column, `param` a JSON parameter, `at` an unfiltered
+nonnegative list position. `as` explicitly tests scalar type, returning
+missing on mismatch; number excludes bool unless number-or-bool is
+requested, which converts bool to 0/1. `ordinal` maps a text value to its
+position in a declared ordered list or missing. `fallback` selects the
+first nonmissing value, not the first truthy value. JSON null is present
+until an explicit type test rejects it. If an extended value is missing
+or has wrong shape for its declared output type, the result blocks,
+rather than silently removing a row. Every field dependency is validated
+even on an empty selection. All fallback operands are tracked.
+
+Inputs can declare number/text columns using the same list-marker syntax
+as integer. Canonical scalar equality preserves 1 versus 1.0 as distinct
+number cells; ordering compares numeric values, then the canonical full
+tuple breaks ties. Text compares Unicode code points. Identity ordering
+compares identities, not mutable public codes. Order is permitted only
+at the result boundary or directly beneath root take. Take requires an
+explicit order and a nonnegative integer JSON limit (including zero).
+Subsequent input consumes the selected row set, not inherited ordering;
+a downstream ordered answer must specify its own order. V9/v10 results
+and verified migration are preserved. This is not arbitrary arithmetic,
+implicit coercion, derived values, nested ordered bags or physical
+top-k indexing. Shared key/selection maintenance remains a separate
+performance investigation.
