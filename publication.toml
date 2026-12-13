@@ -39,6 +39,7 @@ type-member = "templates/type-member.html"
 successors = "templates/successors.html"
 
 [assets]
+"topology-force.js" = "templates/topology-force.js"
 "data-model.js" = "templates/data-model.js"
 "style.css" = "templates/style.css"
 "search.js" = "templates/search.js"
