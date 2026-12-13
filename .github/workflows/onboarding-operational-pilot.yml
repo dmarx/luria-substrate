@@ -1,11 +1,11 @@
-name: Onboarding operational pilot
+name: Native onboarding registration preview
 on:
   push:
     branches: [chatgpt/onboarding-operational-pilot]
 permissions:
   contents: read
 jobs:
-  survey:
+  preview:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
@@ -17,10 +17,15 @@ jobs:
       - run: |
           python -m luria_substrate.project_record publish PUB-CONTRIBUTOR --stdout
           python -m luria_substrate.project_record publish PUB-STYLE-GUIDE --stdout
-          python -m luria_substrate.project_record list
-          python -m project.onboarding_survey --output "$RUNNER_TEMP/survey.json" --term "justifi" --term "successor" --term "new evidence" --term "reconsider" --term "bounded" --term "onboard" --term "relevance" --term "review"
-          git diff --exit-code -- record/transactions
+          python -m luria_substrate.project_record publish PUB-COMMITMENTS --stdout
+          cp -a record/transactions "$RUNNER_TEMP/onboarding"
+          python -m project.prepare_onboarding "$RUNNER_TEMP/onboarding" "$RUNNER_TEMP/onboarding-site" --expected-head 118 --config publication-onboarding-preview.toml
+          git diff --exit-code -- record/transactions publication.toml
       - uses: actions/upload-artifact@v4
         with:
-          name: onboarding-survey
-          path: ${{ runner.temp }}/survey.json
+          name: native-onboarding-registration
+          path: |
+            ${{ runner.temp }}/onboarding/000119.json
+            ${{ runner.temp }}/onboarding-site/onboarding.html
+            ${{ runner.temp }}/onboarding-site/onboarding.md
+            ${{ runner.temp }}/onboarding-site/manifest.json
