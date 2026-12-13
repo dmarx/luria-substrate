@@ -13,6 +13,7 @@ const mode=select("View",[["realized","Realized relationships"],["schema","Decla
 const layout=select("Layout",[["directional","Directional"],["force","Force network"]]);
 const focus=select("Type",[["","All groups"],...data.nodes.map(n=>[n.id,n.code+(n.withdrawn?" (withdrawn)":"")])]);
 const pred=select("Predicate",[["","All predicates"],...data.predicates.map(p=>[p.id,p.code+(p.withdrawn?" (withdrawn)":"")])]);
+const sizing=select("Node size",[["equal","Equal size"],["connected","Visible endpoints"],["members","All current members"]]);
 const dir=select("Direction",[["both","Both"],["out","Outgoing"],["in","Incoming"]]);
 const summary=el("p",undefined,root), graph=el("div",undefined,root), matrix=el("div",undefined,root), detail=el("section",undefined,root);
 graph.style.overflow="auto";matrix.style.overflow="auto";
@@ -27,7 +28,7 @@ function draw(){
 graph.replaceChildren();matrix.replaceChildren();detail.replaceChildren();
 const f=focus.value,p=pred.value,d=dir.value;
 const match=(a,b)=>!f||(d!=="in"&&a===f)||(d!=="out"&&b===f);
-layout.disabled=mode.value==="schema";
+layout.disabled=mode.value==="schema";sizing.disabled=mode.value==="schema"||layout.value!=="force";
 if(mode.value==="schema"){
  const table=el("table",undefined,matrix),h=el("tr",undefined,table);["Predicate","Allowed sources","Allowed targets","Definition"].forEach(x=>el("th",x,h));
  let count=0;
@@ -47,12 +48,27 @@ const used=[...new Set(rows.flatMap(e=>[e.source,e.target]))].sort((a,b)=>label(
 summary.textContent=used.length+" connected groups · "+pairs.size+" directed pairs · "+new Set(rows.map(e=>e.predicate)).size+" distinct predicates · "+rows.reduce((s,e)=>s+e.assertions,0)+" assertion identities";
 if(!used.length){el("p","No relationships match the selection.",graph);return;}
 if(layout.value==="force"){
- const width=Math.max(850,Math.ceil(Math.sqrt(used.length))*180),height=Math.max(570,Math.ceil(Math.sqrt(used.length))*155);
- const radius=new Map(used.map(id=>[id,Math.min(28,12+Math.sqrt(nodes.get(id)?.members||0)*1.3)]));
+ const width=Math.max(1050,Math.ceil(Math.sqrt(used.length))*235),height=Math.max(750,Math.ceil(Math.sqrt(used.length))*205);
+ const visible=new Map(used.map(id=>[id,new Set()]));
+ for(const v of pairs.values())for(const aid of v.ids){const a=assertions.get(aid);for(const [id,endpoint] of [[v.source,a.source],[v.target,a.target]])if(!endpoint.withdrawn)visible.get(id).add(endpoint.id);}
+ const countFor=id=>sizing.value==="members"?(nodes.get(id)?.members||0):visible.get(id).size;
+ const radius=new Map(used.map(id=>[id,sizing.value==="equal"?17:Math.min(30,11+Math.sqrt(countFor(id))*1.4)]));
  const positions=globalThis.topologyForceLayout(used,[...pairs.values()],width,height,radius);
- el("p","Force network: node size represents current member count; edge width represents assertion count. Arrowheads show direction. Drag a node to rearrange; click or keyboard-select it to focus. Spatial proximity is a layout heuristic, not semantic similarity.",graph);
- const g=svg("svg",{viewBox:"0 0 "+width+" "+height,width,role:"group","aria-label":"Interactive force-directed relationship network"},graph);
- g.style.touchAction="none";g.style.maxWidth="none";
+ el("p","Force network: choose equal size, visible live endpoints, or all current members. A type node is an aggregate, not one entity. Edge width represents assertion count. Hover or focus edges for predicates and counts. Drag nodes to rearrange; drag background to pan. Spatial proximity is a layout heuristic.",graph);
+ const toolbar=el("div",undefined,graph),tooltip=el("div","Hover or focus an edge for its directed predicates.",graph);tooltip.setAttribute("role","status");tooltip.style.minHeight="3em";
+ const g=svg("svg",{viewBox:"0 0 "+width+" "+height,width:"100%",height:600,role:"group","aria-label":"Interactive force-directed relationship network"},graph);
+ g.style.touchAction="none";g.style.maxWidth="100%";g.style.border="1px solid currentColor";
+ let view={x:0,y:0,w:width,h:height};
+ function applyView(){g.setAttribute("viewBox",[view.x,view.y,view.w,view.h].join(" "));zoomLabel.textContent=Math.round(width/view.w*100)+"%";}
+ function svgPoint(e){const point=g.createSVGPoint();point.x=e.clientX;point.y=e.clientY;return point.matrixTransform(g.getScreenCTM().inverse());}
+ function zoom(factor,center={x:view.x+view.w/2,y:view.y+view.h/2}){const scale=Math.max(.2,Math.min(8,width/view.w*factor)),w=width/scale,h=height/scale;view={x:center.x-(center.x-view.x)*w/view.w,y:center.y-(center.y-view.y)*h/view.h,w,h};applyView();}
+ for(const [name,fn] of [["Zoom in",()=>zoom(1.3)],["Zoom out",()=>zoom(1/1.3)],["Fit / reset",()=>{view={x:0,y:0,w:width,h:height};applyView();}]]){const btn=el("button",name,toolbar);btn.type="button";btn.addEventListener("click",fn);}
+ const zoomLabel=el("span","100%",toolbar);
+ g.addEventListener("wheel",e=>{e.preventDefault();zoom(Math.exp(-e.deltaY*.0015),svgPoint(e));},{passive:false});
+ let pan=null;
+ g.addEventListener("pointerdown",e=>{if(e.target!==g||e.button!==0)return;pan={x:e.clientX,y:e.clientY};g.setPointerCapture(e.pointerId);});
+ g.addEventListener("pointermove",e=>{if(!pan)return;const m=g.getScreenCTM();view.x-=(e.clientX-pan.x)/m.a;view.y-=(e.clientY-pan.y)/m.d;pan={x:e.clientX,y:e.clientY};applyView();});
+ for(const event of ["pointerup","pointercancel"])g.addEventListener(event,()=>{pan=null;});
  const defs=svg("defs",{},g),marker=svg("marker",{id:"force-arrow",markerWidth:7,markerHeight:7,refX:6,refY:3.5,orient:"auto"},defs);svg("path",{d:"M0 0 L7 3.5 L0 7Z",fill:"#64748b"},marker);
  const paths=[],groups=[];
  function geometry(v){
@@ -65,19 +81,25 @@ if(layout.value==="force"){
  }
  for(const v of pairs.values()){
   const path=svg("path",{d:geometry(v),fill:"none",stroke:"#64748b","stroke-width":Math.min(5,1+Math.log2(v.ids.length)),opacity:.7,"marker-end":"url(#force-arrow)",tabindex:0,role:"button","aria-label":label(v.source)+" to "+label(v.target)+": "+v.ids.length+" assertions"},g);
-  const title=svg("title",{},path);title.textContent=label(v.source)+" → "+label(v.target)+": "+[...v.predicates].map(label).join(", ");
+  const counts=new Map();for(const aid of v.ids){const id=assertions.get(aid).predicate.id;counts.set(id,(counts.get(id)||0)+1);}
+  const description=label(v.source)+" → "+label(v.target)+": "+[...counts].sort((a,b)=>label(a[0]).localeCompare(label(b[0]))).map(([id,n])=>label(id)+" ("+n+")").join(", ");
+  const title=svg("title",{},path);title.textContent=description;
+  const hit=svg("path",{d:geometry(v),fill:"none",stroke:"transparent","stroke-width":16,"pointer-events":"stroke"},g);hit.style.cursor="pointer";
+  const show=()=>{tooltip.textContent=description;path.setAttribute("stroke","#0d9488");path.setAttribute("opacity","1");};
+  const hide=()=>{tooltip.textContent="Hover or focus an edge for its directed predicates.";path.setAttribute("stroke","#64748b");path.setAttribute("opacity",".7");};
+  for(const x of [path,hit]){x.addEventListener("pointerenter",show);x.addEventListener("pointerleave",hide);}path.addEventListener("focus",show);path.addEventListener("blur",hide);
   const open=()=>inspect(v.ids.map(id=>assertions.get(id)));
-  path.addEventListener("click",open);path.addEventListener("keydown",e=>{if(e.key==="Enter"||e.key===" "){e.preventDefault();open();}});path.style.cursor="pointer";paths.push([v,path]);
+  path.addEventListener("click",open);path.addEventListener("keydown",e=>{if(e.key==="Enter"||e.key===" "){e.preventDefault();open();}});path.style.cursor="pointer";hit.addEventListener("click",open);paths.push([v,path,hit]);
  }
- function refresh(){for(const [v,path] of paths)path.setAttribute("d",geometry(v));for(const [id,group] of groups){const p=positions.get(id);group.setAttribute("transform","translate("+p.x+" "+p.y+")");}}
+ function refresh(){for(const [v,path,hit] of paths){const d=geometry(v);path.setAttribute("d",d);hit.setAttribute("d",d);}for(const [id,group] of groups){const p=positions.get(id);group.setAttribute("transform","translate("+p.x+" "+p.y+")");}}
  for(const id of used){
   const node=nodes.get(id),r=radius.get(id),p=positions.get(id);
   const group=svg("g",{transform:"translate("+p.x+" "+p.y+")",tabindex:0,role:"button","aria-label":"Focus "+label(id)},g);
   group.style.cursor="grab";groups.push([id,group]);
   svg("circle",{r,fill:node?.withdrawn?"#94a3b8":id.startsWith("kind:")?"#b45309":"#0d9488","fill-opacity":.8,stroke:"currentColor","stroke-width":id===f?3:1},group);
-  const count=svg("text",{"text-anchor":"middle",y:4,fill:"white","font-size":11},group);count.textContent=node?.members??0;
+  const count=svg("text",{"text-anchor":"middle",y:4,fill:"white","font-size":11},group);count.textContent=countFor(id);
   const t=svg("text",{"text-anchor":"middle",y:r+13,fill:"currentColor","font-size":11,"pointer-events":"none"},group);t.textContent=label(id);
-  svg("title",{},group).textContent=label(id)+(node?.withdrawn?" (withdrawn)":"")+" · "+(node?.members??0)+" members";
+  svg("title",{},group).textContent=label(id)+(node?.withdrawn?" (withdrawn)":"")+" · "+(node?.members??0)+" total live members; "+visible.get(id).size+" live endpoints in current filter";
   const choose=()=>{focus.value=id;draw();};
   let drag=null;
   group.addEventListener("pointerdown",e=>{if(e.button!==0)return;drag={x:e.clientX,y:e.clientY,moved:false};group.setPointerCapture(e.pointerId);group.style.cursor="grabbing";});
@@ -101,6 +123,6 @@ const table=el("table",undefined,matrix);el("caption","Source rows → target co
 const head=el("tr",undefined,table);el("th","Source / target",head);for(const b of used)el("th",label(b),head);
 for(const a of used){const tr=el("tr",undefined,table);el("th",label(a),tr);for(const b of used){const td=el("td",undefined,tr),v=pairs.get(a+"|"+b);if(!v){td.textContent="·";continue;}const button=el("button",v.predicates.size+" / "+v.ids.length,td);button.title=[...v.predicates].map(label).join(", ");button.addEventListener("click",()=>inspect(v.ids.map(id=>assertions.get(id))));}}
 }
-for(const s of [mode,layout,focus,pred,dir])s.addEventListener("change",draw);
+for(const s of [mode,layout,sizing,focus,pred,dir])s.addEventListener("change",draw);
 draw();
 })();
