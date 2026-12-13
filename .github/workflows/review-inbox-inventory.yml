@@ -1,0 +1,49 @@
+name: Review inbox inventory
+on:
+  push:
+    branches: [chatgpt/review-inbox-inventory]
+permissions:
+  contents: read
+jobs:
+  inventory:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+      - name: Contributor context
+        run: |
+          python -m luria_substrate.project_record publish PUB-CONTRIBUTOR --stdout
+          python -m luria_substrate.project_record list
+          python -m luria_substrate.project_record publish PUB-STYLE-GUIDE --stdout
+          python -m luria_substrate.project_record check
+      - name: Native review inventory
+        run: |
+          python - <<'PY'
+          import json
+          from luria_substrate.journal import Journal
+          from luria_substrate.project_record import check
+          with Journal("record/transactions", validate=check) as j:
+              r = j.record
+              print("HEAD", r.head, j.digest)
+              for code in ("ASSESSMENTS-ALL", "ASSESSMENTS-FRESH", "ASSESSMENTS-REVIEW"):
+                  oid = r.resolve(code)
+                  if oid is not None:
+                      print(code, json.dumps(r.query_result(oid), default=str))
+              for oid, _ in sorted(r.facts("identity")):
+                  rev = r.revision(oid)
+                  code = rev.data.get("code")
+                  if code and ("JUST" in code or "ASSESS" in code or "REVIEW" in code) and rev.kind in ("query", "binding"):
+                      print("DISCOVERY", code, rev.kind, json.dumps(rev.data, default=str))
+              for typ in ("JUSTIFICATION-ANNOTATION", "REQUIREMENT-ASSESSMENT"):
+                  oid = r.resolve(typ)
+                  if oid is None:
+                      continue
+                  for _, member in sorted(r.lookup("type_members", (oid,))):
+                      rev = r.revision(member)
+                      if not rev.data["withdrawn"]:
+                          review = r.annotation_review(member)
+                          print("ANNOTATION", typ, rev.data["code"], member, review.status, json.dumps(rev.data["text"], default=str))
+          PY
+          git diff --exit-code -- record/transactions
