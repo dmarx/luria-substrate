@@ -396,9 +396,10 @@ class RealizationRecord(OntologyRecord):
 
 
 class RealizationTransaction(OntologyTransaction):
-    def _create_definition(self, kind, definition, *, object_id=None, code=None):
+    def _create_definition(self, kind, definition, *, object_id=None, code=None, properties=None):
         return self._stage(str(uuid4()) if object_id is None else object_id, "create", kind, {
-            "code": code, "type_id": None, "standing": None, "properties": {},
+            "code": code, "type_id": None, "standing": None,
+            "properties": {} if properties is None else properties,
             "relation": None, "withdrawn": False, "successors": [], "realization": definition,
         })
 
@@ -533,7 +534,7 @@ class RealizationTransaction(OntologyTransaction):
                     raise InvalidMutation("realization payload on wrong kind")
                 continue
             if (d is None or "text" in data or "ontology" in data or
-                data["type_id"] is not None or data["standing"] is not None or data["properties"]):
+                data["type_id"] is not None or data["standing"] is not None):
                 raise InvalidMutation("invalid realization object envelope")
             if rev.kind == "query":
                 if is_expression(d):

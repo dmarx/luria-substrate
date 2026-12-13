@@ -5,6 +5,10 @@ defaults. A selected field identifies their semantics. Read-time selection
 does not introduce an index, duplicate text body or new ontology authority.
 """
 from .ontology import CONCEPTS
+
+# Realization definitions use the same ordinary descriptive fields, but
+# remain distinct from ontology concepts and structural contracts.
+DESCRIBABLE_KINDS = CONCEPTS | {"query", "query_binding", "view"}
 from .native import InvalidMutation
 from .journal import JournalError
 
@@ -12,7 +16,7 @@ from .journal import JournalError
 def validate_scope(record, spec):
     kinds = spec["kinds"]
     if (type(kinds) is not list or not kinds or
-            any(type(k) is not str or k not in CONCEPTS for k in kinds) or
+            any(type(k) is not str or k not in DESCRIBABLE_KINDS for k in kinds) or
             len(set(kinds)) != len(kinds)):
         raise JournalError("ontology scope requires distinct concept kinds")
     if type(spec["include_withdrawn"]) is not bool:
@@ -69,14 +73,15 @@ def ontology_selection(record, spec):
             contract = d.get("ontology")
             members.append({"id": v.id, "revision": v.number, "code": d["code"],
                             "kind": kind, "standing": state, "description": desc,
-                            "description_status": desc_status, "contract": contract})
+                            "description_status": desc_status, "contract": contract,
+                            **({"realization": d["realization"]} if kind in {"query", "query_binding", "view"} else {})})
             lines += [f"### {d['code'] or v.id}", "",
                       f"Identity: {v.id} · revision {v.number} · transaction {v.commit} · {state}", "",
                       desc if desc_status == "authored" else f"Description: [{desc_status}]", ""]
             if d["successors"]:
                 lines += ["Successors: " + labels(d["successors"])]
             if contract is None:
-                lines += ["Structural contract: not explicitly defined.", ""]
+                lines += ["Realization definition is separate from descriptive metadata." if kind in {"query", "query_binding", "view"} else "Structural contract: not explicitly defined.", ""]
                 continue
             if kind == "type":
                 lines += ["- Declared fields: " + labels(contract["fields"]),
