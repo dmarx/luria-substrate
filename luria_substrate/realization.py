@@ -360,21 +360,33 @@ class RealizationTransaction(OntologyTransaction):
                     parameters=parameters, where=where, order=order)})
 
     def define_relational_query(self, *, variables, parameters, edges, filters, project,
-                                absent=None, **kwargs):
-        """Declare a connected typed match; optional bounded anti-joins use v7."""
-        definition = dict(version=6 if absent is None else 7, variables=variables,
-                    parameters=parameters, edges=edges, filters=filters, project=project)
-        if absent is not None:
-            definition["absent"] = absent
+                                absent=None, version=None, **kwargs):
+        """Declare a connected typed match; v7 uses compositional predicates.
+
+        Omitted version preserves the v6 API unless absent is supplied.
+        Explicit version=7 supports Boolean predicates without an anti-join.
+        """
+        definition = self._relational_definition(variables, parameters, edges,
+                                                 filters, project, absent, version)
         return self._create_definition("query", definition, **kwargs)
 
     def revise_relational_query(self, oid, *, variables, parameters, edges, filters,
-                                project, absent=None):
-        definition = dict(version=6 if absent is None else 7, variables=variables,
-                    parameters=parameters, edges=edges, filters=filters, project=project)
-        if absent is not None:
-            definition["absent"] = absent
+                                project, absent=None, version=None):
+        definition = self._relational_definition(variables, parameters, edges,
+                                                 filters, project, absent, version)
         self._stage(oid, "revise", None, {"realization": definition})
+
+    @staticmethod
+    def _relational_definition(variables, parameters, edges, filters, project, absent, version):
+        if version is None:
+            version = 6 if absent is None else 7
+        if type(version) is not int or version not in (6, 7) or (version == 6 and absent is not None):
+            raise InvalidMutation("invalid relational query version")
+        definition = dict(version=version, variables=variables, parameters=parameters,
+                          edges=edges, filters=filters, project=project)
+        if version == 7:
+            definition["absent"] = [] if absent is None else absent
+        return definition
 
     def bind(self, query, params, **kwargs):
         return self._create_definition("query_binding", dict(query=query, params=params), **kwargs)

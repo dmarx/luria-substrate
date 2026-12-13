@@ -66,30 +66,51 @@ def validate(spec, expect):
     filters = spec["filters"]
     if type(filters) is not list:
         raise InvalidMutation("filters must be an ordered list")
-    def validate_filter(f):
-        if type(f) is not list or not f:
-            raise InvalidMutation("invalid relational filter")
-        if f[0] in ("standing", "not-standing") and len(f) == 2:
-            parameter(f[1], "term")
-        elif f[0] == "eq" and len(f) == 3:
-            field = _id(f[1])
-            expect(field, "field")
-            fields.add(field)
-            parameter(f[2], "json")
-        else:
-            raise InvalidMutation("unsupported relational filter")
+    def validate_predicate(expression):
+        # Same Boolean node shapes as native text predicates. Walk every
+        # branch, including those that cannot affect today's match.
+        todo = [expression]
+        while todo:
+            node = todo.pop()
+            if type(node) is not list or not node or type(node[0]) is not str:
+                raise InvalidMutation("invalid relational predicate node")
+            op = node[0]
+            if op in ("and", "or") and len(node) >= 3:
+                todo.extend(node[1:])
+            elif op == "not" and len(node) == 2:
+                todo.append(node[1])
+            elif op == "standing" and len(node) == 2:
+                parameter(node[1], "term")
+            elif op in ("present", "eq") and len(node) == (3 if op == "eq" else 2):
+                field = _id(node[1])
+                expect(field, "field")
+                fields.add(field)
+                if op == "eq":
+                    parameter(node[2], "json")
+            else:
+                raise InvalidMutation("unsupported relational predicate operator or arity")
 
     for f in filters:
-        if type(f) is not list or len(f) not in (3, 4):
+        if type(f) is not list or not f:
             raise InvalidMutation("invalid relational filter")
         variable(f[0])
-        validate_filter(f[1:])
+        if version == 6:
+            # Preserve the exact legacy authoring shape. New operators are
+            # never retroactively assigned meaning in a v6 definition.
+            if not ((len(f) == 3 and f[1] in ("standing", "not-standing"))
+                    or (len(f) == 4 and f[1] == "eq")):
+                raise InvalidMutation("unsupported v6 relational filter")
+            validate_predicate(_legacy_predicate(f[1:]))
+        else:
+            if len(f) != 2:
+                raise InvalidMutation("v7 filter requires variable and predicate expression")
+            validate_predicate(f[1])
     # Each anti-join ranges over one explicitly typed, adjacent witness.
     # All outer variables are bound by the positive conjunction first.
     # This is not arbitrary nested negation or recursion through negation.
     if version == 7:
-        if type(spec["absent"]) is not list or not spec["absent"]:
-            raise InvalidMutation("absence must be a nonempty list")
+        if type(spec["absent"]) is not list:
+            raise InvalidMutation("absence must be a list")
         for absence in spec["absent"]:
             if type(absence) is not dict or set(absence) != {
                     "anchor", "predicate", "direction", "type", "filters"}:
@@ -102,7 +123,7 @@ def validate(spec, expect):
             if type(absence["filters"]) is not list:
                 raise InvalidMutation("absence filters must be an ordered list")
             for f in absence["filters"]:
-                validate_filter(f)
+                validate_predicate(f)
     projection = spec["project"]
     if type(projection) is not list or not projection:
         raise InvalidMutation("relational projection must be nonempty")
@@ -113,6 +134,42 @@ def validate(spec, expect):
     if used != params.keys():
         raise InvalidMutation("unused relational parameter declaration")
     return fields
+
+
+def _legacy_predicate(node):
+    """Interpret only the already-versioned v6 spelling."""
+    if node[0] == "not-standing":
+        return ["not", ["standing", node[1]]]
+    return node
+
+
+def _matches(expression, data, params):
+    """Iterative Boolean evaluation on an already eligible live identity."""
+    values = []
+    todo = [(expression, False)]
+    while todo:
+        node, ready = todo.pop()
+        op = node[0]
+        if op in ("and", "or", "not"):
+            if not ready:
+                todo.append((node, True))
+                todo.extend((child, False) for child in reversed(node[1:]))
+            else:
+                count = len(node) - 1
+                children = values[-count:]
+                del values[-count:]
+                values.append(all(children) if op == "and" else
+                              any(children) if op == "or" else not children[0])
+        elif op == "standing":
+            values.append(data["standing"] == params[node[1]])
+        elif op == "present":
+            values.append(node[1] in data["properties"])
+        elif op == "eq":
+            values.append(node[1] in data["properties"] and
+                          canonical(data["properties"][node[1]]) == canonical(params[node[2]]))
+        else:
+            raise InvalidMutation("unsupported relational predicate")
+    return values[0]
 
 
 def evaluate(spec, params, reader):
@@ -128,7 +185,7 @@ def evaluate(spec, params, reader):
     edges = spec["edges"]
     filters = {name: [] for name in variables}
     for f in spec["filters"]:
-        filters[f[0]].append(f)
+        filters[f[0]].append(_legacy_predicate(f[1:]) if spec["version"] == 6 else f[1])
     # Cache only within this evaluation/Reader; each binding subscribes
     # independently, including empty adjacency and unavailable endpoints.
     objects = {}
@@ -145,18 +202,12 @@ def evaluate(spec, params, reader):
         data = value["data"]
         if data["withdrawn"] or data["type_id"] != typ:
             return False
-        for f in tests:
-            if f[0] == "standing" and data["standing"] != params[f[1]]:
-                return False
-            if f[0] == "not-standing" and data["standing"] == params[f[1]]:
-                return False
-            if f[0] == "eq" and (f[1] not in data["properties"] or
-                    canonical(data["properties"][f[1]]) != canonical(params[f[2]])):
-                return False
-        return True
+        # Type/lifecycle eligibility is outside the Boolean expression;
+        # negation never makes a withdrawn or wrong-type object eligible.
+        return all([_matches(f, data, params) for f in tests])
 
     def eligible(name, oid):
-        return eligible_type(oid, params[variables[name]], [f[1:] for f in filters[name]])
+        return eligible_type(oid, params[variables[name]], filters[name])
 
     def absent(clause, bound):
         anchor = bound[clause["anchor"]]

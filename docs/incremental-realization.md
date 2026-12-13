@@ -362,8 +362,9 @@ asserted triple, with repeated variables enforcing identity equality; all
 edges and filters are conjunctive. Variables must form a connected graph
 (single-variable selection is allowed). No implicit Cartesian product,
 recursive predicate, arbitrary Boolean join expression or inferred edge.
-Standing and not-standing are explicit tests; a missing standing is not
-identical to a named standing. Equality on an authored field uses canonical
+The v6 `not-standing` spelling is retained solely for saved definitions
+and callers using v6. New expressions should use the compositional v7
+predicate contract below. A missing standing is not identical to a named standing. Equality on an authored field uses canonical
 JSON and does not treat missing as null. Withdrawn nodes do not match;
 superseded but nonwithdrawn nodes remain eligible unless filtered.
 All declared input definitions must be available even if no rows match.
@@ -388,26 +389,49 @@ operator is version 6. This is a bounded first logical contract, not a
 claim that #126's full acceptance or Nucleation parity is established.
 
 
-## Version 7 bounded relational absence (pilot #128)
+## Version 7 compositional predicates and bounded relational absence (pilot #128)
 
-The optional `absent` argument to `define_relational_query` and
-`revise_relational_query` selects v7, with the v6 positive conjunction
-unchanged. Each clause is evaluated after the positive assignment is bound:
+Use the same Boolean expression nodes for both positive variable filters and
+anti-join witness filters, following the native text-predicate grammar:
+`["standing", term_param]`, `["eq", field_id, json_param]`,
+`["present", field_id]`, `["not", expression]`,
+`["and", expr1, expr2, ...]`, and `["or", expr1, expr2, ...]`.
+Negation is a unary operator, not an operator-name prefix. Conjunction and
+disjunction require at least two children; the validator visits every branch.
+Each positive filter is a pair of variable name and predicate expression:
+
+    filters=[["g", ["not", ["standing", "rejected"]]]]
+
+Use explicit `version=7` even without an anti-join. Supplying `absent` also
+selects v7. Calls omitting both version and absent retain v6 behavior for
+API compatibility. V6 definitions retain their exact old syntax and
+results; v7 rejects `not-standing` rather than introducing an alias.
+
+Boolean complement is within the already eligible exact live structural
+type. It cannot make an unavailable input, wrong-type or withdrawn object
+eligible. Equality with null is false for a missing field; consequently
+`not(eq(..., null))` includes missing fields. Use
+`["and", ["present", field], ["not", ["eq", field, "value"]]]`
+to require a present nonmatching value. A missing standing is distinct
+from a named standing. Unavailable declared type, predicate, term or field
+inputs block the binding before any Boolean evaluation, including empty
+candidate universes and branches with a true sibling.
+
+Relational absence is a separate, bounded anti-join over already bound
+positive assignments, not a negated standing predicate:
 
     absent=[{"anchor": "reading", "predicate": "grounds",
              "direction": "incoming", "type": "claim",
-             "filters": [["not-standing", "rejected"],
-                         ["not-standing", "superseded"]]}]
+             "filters": [["not", ["or", ["standing", "rejected"],
+                                        ["standing", "superseded"]]]]}]
 
 This retains a row iff no nonwithdrawn adjacent witness of the declared
-exact type satisfies all filters. Several clauses are conjunctive; using
-one per eligible relation/type alternative expresses absence of their
-union. Witness filters use standing/not-standing and canonical authored
-field equality as in v6 (without the variable prefix). Missing field is
-not null. A wrong-type or withdrawn witness is ineligible, not proof of
-falsehood. Unknown/unavailable declared type, predicate, standing or field
-inputs block the binding even on an empty candidate universe. No implicit
-remote resolution or arbitrary nested not-exists, recursion through
+exact type satisfies all witness predicates. Several clauses are
+conjunctive; using one per eligible relation/type alternative expresses
+absence of their union. Empty witness filters admit every live witness
+of the specified type. A witness filter may negate a predicate; the
+anti-join itself still means no eligible witness exists. No implicit
+remote resolution, arbitrary nested not-exists, recursion through
 negation, derived edges, unbounded candidate universe, or epistemic claim.
 
 All adjacency and candidate revision reads are tracked, including empty
@@ -415,5 +439,6 @@ adjacency. Witness exchange can keep the answer unchanged but replace the
 read set. A reading without a qualifying user is not the same as a reading
 with users but no primary line; the latter needs ordered multivalue
 selection (#129). This increment does not reproduce that full view.
-Version 6 definitions still have the exact same shape and result semantics;
-operator version 7 recognizes exact v6 physical plans via verified copy.
+Version 6 definitions retain their previous result semantics and migration
+recognizes exact v6 physical plans. No general Boolean join expression
+across multiple variables is introduced.
