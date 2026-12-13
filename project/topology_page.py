@@ -15,4 +15,5 @@ def render_topology(record):
 <p><a href="data-dictionary.html">Data dictionary</a> · <a href="data-model.json">Download exact topology JSON</a></p>
 <div id="topology-app"><p>Interactive topology requires JavaScript. The complete assertion inventory is available in the JSON projection.</p></div>
 <script id="topology-data" type="application/json">{payload}</script>
+<script src="topology-force.js" defer></script>
 <script src="data-model.js" defer></script>"""),data
