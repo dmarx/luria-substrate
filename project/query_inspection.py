@@ -14,7 +14,8 @@ from luria_substrate.query_expression import candidate_types, is_expression
 
 def _pin(rev):
     return {"id":rev.id,"kind":rev.kind,"revision":rev.number,"commit":rev.commit,
-            "withdrawn":rev.data["withdrawn"],"code":rev.data["code"]}
+            "withdrawn":rev.data["withdrawn"],"code":rev.data["code"],
+            "properties":rev.data["properties"]}
 
 
 def _parameters(spec):
