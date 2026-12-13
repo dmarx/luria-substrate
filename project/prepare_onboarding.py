@@ -52,8 +52,12 @@ def prepare(root, expected_head):
         # not semantic dependence or evidence of fulfillment.
         desc=oid("description")
         context_type=t.define_type(code="UNDERTAKING",properties={desc:"An addressable activity or enterprise serving as a context of applicability. Not a commitment or protocol."})
+        project_context=t.create(code="UNDERTAKING-SUBSTRATE",type_id=context_type)
         context=t.create(code="UNDERTAKING-ONBOARDING",type_id=context_type)
         applies=t.define_predicate(code="applies-in-context",properties={desc:"Authored applicability of a commitment to an addressable context. No automatic inheritance, exclusive partition, universal default or satisfaction inference."})
+        # Seed only the explicit overarching goals; other legacy applicability
+        # remains to be reviewed, rather than silently assumed global.
+        t.relate(oid("GOAL-005"),applies,project_context)
         addresses=t.define_predicate(code="addresses-requirement",source_types=[oid("PROTOCOL")],target_types=[oid("REQUIREMENT")],properties={desc:"A procedure is intended to address a requirement; not evidence that it satisfies it."})
         implements=t.define_predicate(code="procedure-for",source_types=[oid("PROTOCOL")],target_types=[context_type],properties={desc:"A protocol is a procedure for an undertaking, not its identity."})
         nuc=source("SRC-CONTEXTUAL-OBLIGATION","Nucleation TERM-060@4: context-indexed obligations","https://github.com/dmarx/nucleation/blob/8c02008f6044ffd7e10cb9337726b4428e4ce72a/record/terms.d/TERM-060.md")
@@ -86,7 +90,7 @@ def prepare(root, expected_head):
             if code!="REQ-043":
                 t.relate(req,applies,context)
         protocol=body("PROTOCOL-ONBOARDING","Experimental onboarding procedure",
-            "Registered procedure for review, not an execution result or a mandatory certification gate. Freeze journal head, Git commit, latest merged PR and protocol revision before the exercise. Preserve authoritative bytes. Read contributor and style publications. Use QUERY-COMMITMENTS and PUB-COMMITMENTS for the dynamic inventory. Review the unscoped legacy portfolio as a provisional survey domain, not as a claim of universal applicability; identify explicitly scoped obligations separately. Distinguish Active from Proposed/Deferred and other non-governing material. Decisions remain authoritative where applicable but are not all commitments. Do not filter by task relevance before the restatement. Reviewer prepares independent source-based coverage and interpretation checks without giving expected answers to the candidate. Review and approve the exact protocol revision before starting any participant exercise.",
+            "Registered procedure for review, not an execution result or a mandatory certification gate. Freeze journal head, Git commit, latest merged PR and protocol revision before the exercise. Preserve authoritative bytes. Read contributor and style publications. Use QUERY-COMMITMENTS and PUB-COMMITMENTS for the dynamic inventory. Use UNDERTAKING-SUBSTRATE as the overarching project context. Review explicitly project-scoped commitments and the unscoped legacy portfolio as distinct survey domains; do not treat unscoped as universally applicable. Identify local obligations separately. Distinguish Active from Proposed/Deferred and other non-governing material. Decisions remain authoritative where applicable but are not all commitments. Do not filter by task relevance before the restatement. Reviewer prepares independent source-based coverage and interpretation checks without giving expected answers to the candidate. Review and approve the exact protocol revision before starting any participant exercise.",
             "PROTOCOL")
         t.relate(protocol,implements,context)
         t.relate(requirements[3],applies,protocol)
@@ -122,6 +126,24 @@ def prepare(root, expected_head):
         av=t.view([Segment.query(ab)],code="VIEW-ONBOARDING-CONTEXT")
         pb=t.bind(aq,{"r":oid("REQUIREMENT"),"p":applies,"context":protocol},code="ONBOARDING-PROTOCOL-REQUIREMENTS")
         pvscope=t.view([Segment.query(pb)],code="VIEW-ONBOARDING-PROTOCOL-SCOPE")
+        # Same dynamic conceptual domain as QUERY-COMMITMENTS, with
+        # applicability as a separate filter. No subtype enumeration.
+        cq=t.define_expression_query(version=5,kind="composition",
+            types=[["reachable","root","sub","incoming","transitive"]],
+            parameters={"root":"type","sub":"predicate","p":"predicate","context":"identity"},
+            where=["outgoing","p",["identity","context"]],order="code",
+            code="QUERY-CONTEXT-COMMITMENTS")
+        cb=t.bind(cq,{"root":oid("COMMITMENT"),"sub":oid("conceptual-subtype-of"),
+            "p":applies,"context":project_context},code="SUBSTRATE-CONTEXT-COMMITMENTS")
+        project_view=t.view([Segment.query(cb)],code="VIEW-SUBSTRATE-CONTEXT")
+        uq=t.define_expression_query(version=5,kind="composition",
+            types=[["reachable","root","sub","incoming","transitive"]],
+            parameters={"root":"type","sub":"predicate","p":"predicate"},
+            where=["not",["outgoing","p",["all"]]],order="code",
+            code="QUERY-UNSCOPED-COMMITMENTS")
+        ub=t.bind(uq,{"root":oid("COMMITMENT"),"sub":oid("conceptual-subtype-of"),
+            "p":applies},code="UNSCOPED-COMMITMENTS")
+        unscoped_view=t.view([Segment.query(ub)],code="VIEW-UNSCOPED-COMMITMENTS")
         pv=t.view([Segment.follow(x) for x in [protocol,*procedures]],code="VIEW-ONBOARDING-PROTOCOL")
         cv=t.view([Segment.query(oid("QUERY-COMMITMENTS"))],code="VIEW-ONBOARDING-COMMITMENTS")
         t.create(code="PUB-ONBOARDING",type_id=oid("PUBLICATION-SPECIFICATION"),
@@ -131,6 +153,8 @@ def prepare(root, expected_head):
                             {"title":"Onboarding undertaking applicability","view":av},
                             {"title":"Protocol-specific applicability","view":pvscope},
                             {"title":"Experimental procedure","view":pv},
+                            {"title":"Explicitly project-scoped commitments","view":project_view},
+                            {"title":"Unscoped commitments (applicability not established)","view":unscoped_view},
                             {"title":"Current commitment portfolio (standing remains independent)","view":cv}],
                 "renderers":["view-text-v1","view-html-v1"],"defaults":["view-text-v1"]}})
         j.append(t)
@@ -183,6 +207,15 @@ def verify(r):
         assert set(r.query_result(oid(binding))["members"])==wanted
         assert wanted
         print("CONTEXT_SELECTION",binding,sorted(live[i].data["code"] for i in wanted),flush=True)
+    scope_edges=[v.data["relation"] for v in live.values()
+                 if v.kind=="relation" and v.data["relation"][1]==oid("applies-in-context")]
+    project_expected={a for a,p,b in scope_edges if b==oid("UNDERTAKING-SUBSTRATE")} & expected
+    unscoped_expected=expected-{a for a,p,b in scope_edges}
+    assert set(r.query_result(oid("SUBSTRATE-CONTEXT-COMMITMENTS"))["members"])==project_expected
+    assert set(r.query_result(oid("UNSCOPED-COMMITMENTS"))["members"])==unscoped_expected
+    assert oid("GOAL-005") in project_expected
+    assert oid("REQ-040") not in project_expected|unscoped_expected
+    print("PROJECT_SCOPE",len(project_expected),"UNSCOPED",len(unscoped_expected),flush=True)
     assert not r.findings() and not r.obligations()
     return s.metadata
 
