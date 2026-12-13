@@ -16,6 +16,7 @@ import json
 from .native import InvalidMutation, canonical, _id
 from .review_facts import current, ref, anchor_fact, pin_fact
 from .reachability import reachable
+from . import relational_query
 
 IDENTITY_KINDS = frozenset(("annotation", "entity"))
 ANCHOR_STATES = ("current", "stale-mappable", "stale-unmapped", "blocked", "retired")
@@ -35,6 +36,8 @@ def identity_result(spec):
 
 
 def validate_expression(spec, expect, *, material):
+    if relational_query.row_result(spec):
+        return relational_query.validate(spec, expect)
     if (set(spec) != EXPRESSION_FIELDS
             or type(spec["version"]) is not int or spec["version"] not in (2, 3, 4, 5)
             or spec["kind"] is not None and (type(spec["kind"]) is not str or spec["kind"] not in (IDENTITY_KINDS if identity_result(spec) else material))
@@ -156,6 +159,8 @@ def binding_types(record, binding):
     spec = record.get(data["query"]).data["realization"]
     if identity_result(spec):
         raise InvalidMutation("identity query cannot supply text material")
+    if relational_query.row_result(spec):
+        raise InvalidMutation("row query cannot supply text material")
     return candidate_types(spec, data["params"])
 
 
@@ -207,6 +212,8 @@ def evaluate_expression(spec, params, reader, material, blocked):
             live(params[name], kind)
     for field in sorted(fields):
         live(field, "field")
+    if relational_query.row_result(spec):
+        return relational_query.evaluate(spec, params, reader)
     domain = _domain_types(spec, params, reader)
     candidates = {}
     for typ in sorted(domain):

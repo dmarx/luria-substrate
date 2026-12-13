@@ -341,3 +341,48 @@ and publication in a disposable copy, not the authoritative journal.
 The query_result operator is version 5 with unchanged declared reads.
 Exact built-in v4 manifests are recognized for verified copy migration
 alongside earlier versions; journal replay retains prior query semantics.
+
+
+## Version 6 connected relational row queries (pilot #126)
+
+Use a separate structured result, not implicit text selection. For example:
+
+    q = tx.define_relational_query(
+        variables={"c": "claim", "g": "argument", "p": "claim"},
+        parameters={"claim": "type", "argument": "type",
+                    "concludes": "predicate", "rests": "predicate",
+                    "rejected": "term"},
+        edges=[["g", "concludes", "c"], ["g", "rests", "p"]],
+        filters=[["g", "not-standing", "rejected"]],
+        project=["c", "g", "p"])
+
+Bind the named parameters to native type, predicate and standing identities.
+Every variable has an exact live structural type. Every edge is a distinct
+asserted triple, with repeated variables enforcing identity equality; all
+edges and filters are conjunctive. Variables must form a connected graph
+(single-variable selection is allowed). No implicit Cartesian product,
+recursive predicate, arbitrary Boolean join expression or inferred edge.
+Standing and not-standing are explicit tests; a missing standing is not
+identical to a named standing. Equality on an authored field uses canonical
+JSON and does not treat missing as null. Withdrawn nodes do not match;
+superseded but nonwithdrawn nodes remain eligible unless filtered.
+All declared input definitions must be available even if no rows match.
+
+Projection specifies ordered named identity columns. The result has
+`result_kind: rows`, columns (name, kind, bound type) and ordered rows of
+revision-specific native references, sorted by projected identity tuple.
+Distinct tuples collapse duplicate assertion support and repeated join paths.
+Project an intermediate ARG to preserve each argument witness; project
+only c,p to obtain the distinct derived pair, which survives loss of one
+of two witnesses. Assertion-level identities and proof paths are outside
+this increment. No automatic standing or truth inference. Row queries are
+not text views and cannot supply restricted textual publication scope.
+Existing v2–v5 and identity-result manifests retain their previous shapes.
+
+The pilot evaluates each affected binding with a deterministic keyed walk
+starting in the lexicographically first variable's type partition, then
+following declared connected edges. Reads go through the kernel Reader;
+there is no shared answer cache, optimizer, or new runtime dependency.
+Exact v5 manifests are supported by verified-copy migration; the query
+operator is version 6. This is a bounded first logical contract, not a
+claim that #126's full acceptance or Nucleation parity is established.
