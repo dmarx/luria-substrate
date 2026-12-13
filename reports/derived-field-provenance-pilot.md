@@ -38,4 +38,23 @@ Separate full scoped corpus experiment compares effective THEORY/NOTE
 values from raw YAML against upstream Adr.meta for the five exact
 declared shapes. Retain exact row values, authored presence, document
 hashes, config and reader pins and mismatches. Dates normalize to ISO
-strings only. No native import parity claim. Results pending Actions.
+strings only. No native import parity claim. ## Scoped corpus result
+
+[Run 49080393252](https://github.com/dmarx/luria-substrate/actions/runs/49080393252)
+passed; [exact field comparison artifact](https://github.com/dmarx/luria-substrate/actions/runs/49080393252/artifacts/16662006723).
+All 13,019 independently derived cells agree with the pinned upstream
+reader (12,989 present, 30 absent; zero mismatches).
+
+| Scope | Documents | Field cells |
+|---|---:|---:|
+| THEORY (primary_topic, published) | 2,662 | 5,324 |
+| NOTE (primary_topic, published, tags) | 2,565 | 7,695 |
+
+THEORY-1005 resolves representation-learning and 2024-06-17.
+NOTE-1174 resolves the same topic/date and the full ordered tags
+[representation-learning, causality, anthology-candidate].
+All five example output fields lack authored assignments. The artifact
+retains every typed cell and source document hash, including absence.
+This verifies the bounded independent source interpretation, not native
+corpus parity, arbitrary derivation templates or requirement satisfaction.
+Native mutation suite is separately verified by regular CI.
