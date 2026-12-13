@@ -1,0 +1,42 @@
+name: Stewardship evidence preview
+on:
+  push:
+    branches: [chatgpt/stewardship-evidence-reconciliation]
+permissions:
+  contents: read
+jobs:
+  preview:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+      - run: |
+          python -m luria_substrate.project_record publish PUB-CONTRIBUTOR --stdout
+          python -m luria_substrate.project_record list
+          python -m luria_substrate.project_record publish PUB-STYLE-GUIDE --stdout
+          cp -a record/transactions "$RUNNER_TEMP/stewardship"
+          python -m project.prepare_stewardship_evidence "$RUNNER_TEMP/stewardship"
+          python - <<'PY'
+          import os
+          from pathlib import Path
+          from luria_substrate.journal import Journal
+          from luria_substrate.project_record import check, resolve
+          from luria_substrate.publication_profiles import select
+          with Journal(Path(os.environ["RUNNER_TEMP"])/"stewardship",validate=check) as j:
+              r=j.record
+              assert r.head==119
+              assert not r.findings() and not r.obligations()
+              s=select(r,resolve(r,"PUB-REVIEW-INBOX"))
+              assert len(s.metadata["sections"][0]["selection"]["result"]["rows"])==12
+              for code in ("REQ-038","REQ-039"):
+                  assert r.revision(resolve(r,code)).data["standing"]==resolve(r,"Proposed")
+          PY
+          git diff --exit-code -- record/transactions
+      - uses: actions/upload-artifact@v4
+        with:
+          name: stewardship-evidence-append
+          path: ${{ runner.temp }}/stewardship/000119.json
