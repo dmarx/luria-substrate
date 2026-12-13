@@ -12,7 +12,7 @@ KINDS = frozenset(("type", "predicate", "term", "json"))
 
 
 def row_result(spec):
-    return spec.get("version") in (6, 7, 8)
+    return spec.get("version") in (6, 7, 8, 9, 10)
 
 
 def validate(spec, expect):

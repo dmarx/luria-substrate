@@ -22,3 +22,16 @@ If the upstream reader does not interpret this case as expected, retain
 the intermediate artifact and investigate rather than rewriting the
 oracle to pass. No new authored Nucleation claims, lint policy or native
 commitment standing. Verification pending. Stacked on #152.
+
+## Failed first control run
+
+[Run 49079192662](https://github.com/dmarx/luria-substrate/actions/runs/49079192662)
+failed; [retained artifact](https://github.com/dmarx/luria-substrate/actions/runs/49079192662/artifacts/16661667435).
+Direct authored scan found ten seeded matches; upstream found none.
+The fixture used six-digit numbers while pinned reader contract.py's
+_REF_CODE_RE recognizes numbered references with one to four digits.
+That makes the fixture outside the reference grammar (the document
+listing itself tolerates more digits). Change to collision-checked
+9901–9999 codes, retain the exact positive and converse expectations,
+and rerun. The failed comparison does not establish a native matcher
+bug or genuine held-relation mismatch. Corrected runtime pending.

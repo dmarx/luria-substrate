@@ -75,6 +75,12 @@ def _plans():
                 # never accept arbitrary custom manifests.
                 prior = json.loads(manifest)
                 query, = (op for op in prior["operators"] if op[0] == "query_result")
+                if query[3] == "10":
+                    query[3] = "9"
+                    result[json.dumps(prior, separators=(",", ":"), ensure_ascii=True)] = name + "-v9"
+                if query[3] == "9":
+                    query[3] = "8"
+                    result[json.dumps(prior, separators=(",", ":"), ensure_ascii=True)] = name + "-v8"
                 if query[3] == "8":
                     query[3] = "7"
                     result[json.dumps(prior, separators=(",", ":"), ensure_ascii=True)] = name + "-v7"
@@ -266,7 +272,7 @@ def migrate(source, destination, *, target="realization", expected_head=None, va
     if target_storage not in FORMATS:
         raise ValueError("unknown target storage format")
     order = tuple(PLANS)
-    source_family = source_plan.rsplit("-v", 1)[0] if source_plan.endswith(("-v1", "-v2", "-v3", "-v4", "-v5", "-v6", "-v7")) else source_plan
+    source_family = source_plan.rsplit("-v", 1)[0] if source_plan.endswith(("-v1", "-v2", "-v3", "-v4", "-v5", "-v6", "-v7", "-v8", "-v9")) else source_plan
     if order.index(target) < order.index(source_family):
         raise IncompatiblePlan("downgrade is not supported")
     authority = [sorted(base, key=lambda item: (item[0], encode(item[1]))), commits]

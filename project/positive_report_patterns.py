@@ -16,10 +16,11 @@ from project.nucleation_report_patterns import PATTERNS
 
 def controls():
     docs, expected = {}, {name:set() for name in PATTERNS}
-    serial=990000
+    serial=9900
     def new(scheme,status,**fields):
         nonlocal serial
         serial+=1
+        require(serial<=9999,"control reference exceeds upstream numbered-code grammar")
         code=f"{scheme}-{serial}"
         docs[code]={"status":status,"title":"Disposable pattern control "+code,
                     "date":"2026-01-01",**fields}
