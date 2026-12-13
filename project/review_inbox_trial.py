@@ -145,7 +145,7 @@ def experiment(source,destination):
                     standing=ids["Proposed"],properties={ids["promotion-condition"]:"Fixture only, not a promotion proposal"})
                 t.relate(d,ids["origin"],origin)
                 return d
-            decision,premise=entry("TRIAL-INBOX-DECISION"),entry("TRIAL-INBOX-PREMISE")
+            decision,premise=entry("TRIAL-INBOX-FIXTURE-DECISION"),entry("TRIAL-INBOX-FIXTURE-PREMISE")
             t.relate(decision,ids["depends-on"],premise)
             j.append(t)
             selected=select_inbox(r,bindings)

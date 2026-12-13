@@ -28,3 +28,15 @@ page. If useful, next pilot native authoritative selection definitions
 and configured text/HTML publication, separate unavailable reasons
 and span justification review. No native assessment or standing change
 outside scratch copy. Runtime pending.
+
+## Initial trial failure
+
+[Run 49083174956](https://github.com/dmarx/luria-substrate/actions/runs/49083174956)
+passed contributor bootloader and record check (head 117, 1,535 identities,
+zero contract findings or migration obligations), authored the trial
+bindings and compared the baseline rows/passages successfully. The first
+fixture append was rejected because a fixture decision reused the public
+code TRIAL-INBOX-PREMISE, already assigned to a query binding.
+[Baseline artifact](https://github.com/dmarx/luria-substrate/actions/runs/49083174956/artifacts/16663037071).
+Rename fixture codes into a separate namespace; retain unique-code guard,
+selection criteria and independent oracle unchanged. Full rerun pending.
