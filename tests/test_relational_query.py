@@ -110,7 +110,7 @@ class RelationalQueryTests(unittest.TestCase):
                     for binding in (b,b2,pairs):
                         with self.assertRaises(BlockedView):
                             r.query_result(binding)
-                    t=tx(r); t.revise(rests,withdrawn=False); t.commit()
+                    t=tx(r); t.restore(rests); t.commit()
                     self.assertEqual(len(self.compare(r,b)),1)
                 with RealizationRecord(path,storage=storage) as r:
                     self.assertEqual(len(self.compare(r,b)),1)
