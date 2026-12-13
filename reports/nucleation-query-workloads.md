@@ -74,3 +74,24 @@ first line, no line, no user and retired user. Preserve these differences
 in #128/#129. Current commitments cover those distinctions; #134 should
 investigate discoverable row schemas, typed composition compatibility and
 query explanations when the first native relational interface exists.
+
+
+## Follow-up: complete published grouped rows (#128/#129/#130)
+
+The first run (49066890711) established only reading headline counts. The
+follow-up independently compares each published (line, THEORY code,
+distinct user count), the full vocabulary count table including zero groups,
+and every no-line reading/topic tuple. The source oracle retains exact user
+identities separately, since the published page does not list them. For
+works, compare every work key, eligible claim count, Active claim count,
+all ARG count and existence of EXEC, including zero groups. These counts
+have different eligibility rules; a Rejected ARG or Superseded EXEC is not
+implicitly removed. A reading can have users but no line, distinct from
+no user at all. The scope is the published logical rows, not full upstream
+user-identity parity, source mapping or native query verification.
+
+Counterexamples distinguish zero from absent groups, first-line vs any-line
+membership, duplicate users/works, the same-count wrong membership row,
+and consumer-specific standing. Preserve the source-derived user IDs for
+future native fixture comparison. Config and exact template bytes are
+hashed in the experiment artifact. Follow-up results are pending.
