@@ -1,0 +1,17 @@
+{
+  "format": 2,
+  "parent": "fc99ffbf9a0e5d0236e4d5f9d41359337f193c9fbca5842e74e9b5a955931915",
+  "expected_head": 127,
+  "transaction_id": "0cfae7b5-4451-418b-920c-88a1b219aab8",
+  "parent_id": "dceef947-f436-4650-9ba9-0aecd4eff5ce",
+  "recorded_at": "2026-12-14T18:49:59.942097Z",
+  "legacy": null,
+  "actor": "ChatGPT",
+  "reason": "Record bounded opt-in FancyDoc compatibility experiment, not dependency adoption or requirement satisfaction",
+  "commands": [
+    {"data":{"code":"SRC-FANCYDOC-PILOT","properties":{"dca5e000-0000-4000-8000-000000000008":"https://github.com/dmarx/luria-substrate/actions/runs/49364895291","dca5e000-0000-4000-8000-00000000000a":"Pinned FancyDoc adapter comparison, native head 127; dedicated CI run and contribution"},"relation":null,"standing":null,"successors":[],"type_id":"dca5e000-0000-4000-8000-000000000010","withdrawn":false},"id":"c9ae26b3-9ab5-4809-962f-dcd1fc4a6e6b","kind":"entity","operation":"create"},
+    {"data":{"code":null,"properties":{},"relation":null,"standing":null,"successors":[],"text":{"authors":["ChatGPT"],"content":"\n## Addressable material operations can be delegated without changing native persistence\n\nPR #180 tests a project-only adapter against FancyDoc 9e954c0f786eef3c9385b0c35042ff5edc095004. At native head 127 it compared all 238 fragment and 287 composition revisions, including 2598 source spans and 525 nonempty selection checks, against existing native realization, selection and source-map results. The separate synthetic fixtures exercise exact reanchoring, delegated edit staging, native FTS and annotation behavior, rollback, stale leases, captures, and bounded transfer of native composition history to normalized SQLite. No runtime dependency, default evaluator, plan, journal encoding or authority changed. The comparison shares native persistence and does not establish independent replay correctness, corpus-scale performance, full FancyDoc compatibility or requirement fulfillment. Richer intermediate FancyDoc lineage is not serialized into the existing native flat placement format.\n","source":null},"type_id":null,"withdrawn":false},"id":"f9bcb98c-71ce-4715-b0e7-a85c48a33d49","kind":"fragment","operation":"create"},
+    {"data":{"code":"OBS-075","properties":{},"relation":null,"standing":"dca5e000-0000-4000-8000-000000000001","successors":[],"text":{"pieces":[["08bac12d-62ee-4d5f-831c-ec7162cf3874","f9bcb98c-71ce-4715-b0e7-a85c48a33d49",0,994]]},"type_id":"dca5e000-0000-4000-8000-00000000000e","withdrawn":false},"id":"6fd7c6ea-bba0-4623-b4ad-39b26a592cb6","kind":"composition","operation":"create"},
+    {"data":{"code":null,"properties":{},"relation":["6fd7c6ea-bba0-4623-b4ad-39b26a592cb6","dca5e000-0000-4000-8000-000000000012","c9ae26b3-9ab5-4809-962f-dcd1fc4a6e6b"],"standing":null,"successors":[],"type_id":null,"withdrawn":false},"id":"c3ca5a89-a899-4597-bc91-0c09f3efc178","kind":"relation","operation":"create"}
+  ]
+}
