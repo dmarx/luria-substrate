@@ -33,6 +33,7 @@ jobs:
         run: |
           set -o pipefail
           julia --project=. experiment.jl | tee results.txt
+          julia --project=. relational_semantics.jl | tee relational-results.txt
       - uses: actions/upload-artifact@v4
         if: always()
         with:
@@ -41,3 +42,4 @@ jobs:
             sandbox/julia/Project.toml
             sandbox/julia/Manifest.toml
             sandbox/julia/results.txt
+            sandbox/julia/relational-results.txt

@@ -1,0 +1,59 @@
+# Data, not evaluator branches, specifies domain and rules.
+[domains]
+object = ["Socrates", "Human", "Mammal", "Species", "Animal"]
+assertion = ["old-answer", "retained-edge"]
+event = ["split"]
+review = ["receipt"]
+
+[relations.instance]
+columns = ["subject", "class"]
+types = ["object", "object"]
+rows = [
+  { values = ["Socrates", "Human"], witness = "i1" },
+  { values = ["Socrates", "Human"], witness = "i2" },
+  { values = ["Human", "Species"], witness = "i3" },
+]
+[relations.subtype]
+columns = ["specific", "general"]
+types = ["object", "object"]
+rows = [
+  { values = ["Human", "Mammal"], witness = "s1" },
+  { values = ["Mammal", "Animal"], witness = "s2" },
+]
+[relations.negative_instance]
+columns = ["subject", "class"]
+types = ["object", "object"]
+rows = [{ values = ["Socrates", "Mammal"], witness = "n1" }]
+[relations.affected]
+columns = ["event", "assertion"]
+types = ["event", "assertion"]
+rows = [
+  { values = ["split", "old-answer"], witness = "a1" },
+  { values = ["split", "retained-edge"], witness = "a2" },
+]
+[relations.receipts]
+columns = ["event", "assertion", "review"]
+types = ["event", "assertion", "review"]
+rows = [{ values = ["split", "retained-edge", "receipt"], witness = "r1" }]
+
+[[rules]]
+name = "inherit-membership"
+left = { op = "project", columns = ["subject", "class"], input = { op = "rename", mapping = { general = "class" }, input = { op = "project", columns = ["subject", "general"], input = { op = "join", args = [{ op = "rename", mapping = { class = "specific" }, input = { op = "ref", name = "instance" } }, { op = "ref", name = "subtype" }] } } } }
+right = { op = "ref", name = "instance" }
+negative = "negative_instance"
+complete = false
+policy = "investigate"
+
+[[rules]]
+name = "subtype-transitivity"
+left = { op = "project", columns = ["specific", "general"], input = { op = "join", args = [{ op = "rename", mapping = { general = "middle" }, input = { op = "ref", name = "subtype" } }, { op = "rename", mapping = { specific = "middle" }, input = { op = "ref", name = "subtype" } }] } }
+right = { op = "ref", name = "subtype" }
+complete = false
+policy = "derive-candidate"
+
+[[rules]]
+name = "migration-coverage"
+left = { op = "ref", name = "affected" }
+right = { op = "project", columns = ["event", "assertion"], input = { op = "ref", name = "receipts" } }
+complete = true
+policy = "review"
