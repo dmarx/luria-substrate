@@ -1,19 +1,22 @@
 """Native history projection and bounded B/D comparison; disposable #175."""
+from __future__ import annotations
 import json, sys, time
+from typing import Any
+from sandbox.ladybug.contracts import material_selection
 from pathlib import Path
 import ladybug as lb
 from luria_substrate import RealizationRecord
 from luria_substrate.journal import Journal
 from sandbox.ladybug.baseline import bulk, result_rows
 
-def execute(c,q,p=None):
+def execute(c: lb.Connection, q: str, p: dict[str, Any] | None = None) -> list[tuple[Any, ...]]:
     return result_rows(c.execute(q,p) if p is not None else c.execute(q))
 
-def snapshot(r):
+def snapshot(r: RealizationRecord) -> tuple[int, list[tuple[str, str]], list[tuple[str, int, int, str]], list[tuple[str, int]]]:
     with r.snapshot() as head:
         return head, sorted(r.facts("identity")), sorted(r.facts("revision")), sorted(r.facts("object_head"))
 
-def project(r,path):
+def project(r: RealizationRecord, path: Path) -> tuple[lb.Database, lb.Connection, dict[str, int | float]]:
     start=time.perf_counter()
     head,identities,revisions,heads=snapshot(r)
     read=time.perf_counter()
@@ -39,7 +42,7 @@ def project(r,path):
     stats={"head":head,"identities":len(identities),"revisions":len(revisions),"assertions":len(edges),"snapshot_ms":(read-start)*1000,"build_ms":(built-read)*1000,"verify_ms":(time.perf_counter()-built)*1000}
     return db,c,stats
 
-def main(out):
+def main(out: Path) -> None:
     report={}
     with Journal("record/transactions") as j:
         db,c,stats=project(j.record,out/"native-self.lbug")
@@ -49,8 +52,8 @@ def main(out):
             r=j.record
             root=r.resolve("COMMITMENT"); pred=r.resolve("conceptual-subtype-of")
             b=r.resolve("QUERY-COMMITMENTS")
-            native=r.query_result(b)
-            expected={row["id"] if isinstance(row,dict) else row[0]["id"] for row in native["members"]} if "members" in native else {row[0]["id"] for row in native["rows"]}
+            native = material_selection(r.query_result(b))
+            expected: set[str] = set(native["members"])
             # Explicit iterative typed closure using Cypher adjacency.
             seen={root};pending=[root]
             while pending:
