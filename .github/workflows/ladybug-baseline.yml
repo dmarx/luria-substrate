@@ -41,6 +41,8 @@ jobs:
           /usr/bin/time -v -o evidence/baseline-time.txt python -m sandbox.ladybug.baseline upstream-nucleation evidence
       - name: Matched indexed SQL and graph mutation control
         run: /usr/bin/time -v -o evidence/mutation-time.txt python -m sandbox.ladybug.mutations evidence
+      - name: Native self-record and historical assertion projection
+        run: /usr/bin/time -v -o evidence/native-time.txt python -m sandbox.ladybug.native_projection evidence
       - uses: actions/upload-artifact@v4
         if: always()
         with:

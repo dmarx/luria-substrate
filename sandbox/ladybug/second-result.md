@@ -1,0 +1,5 @@
+# Second baseline result
+
+Run [49236020837](https://github.com/dmarx/luria-substrate/actions/runs/49236020837) passed all status edits, rollback, reopen, and exact query checks. Warm graph / original SQL median ms: argument pairs 2.239/2.750; premise witnesses 3.454/4.804; undercuts 2.963/3.467; backlog 2.314/14.289. On reject-argument after SQL indexing, graph edit 0.602 ms / SQL 0.965 ms; four fresh views 10.506 / 4.662 ms; premise query 3.411 / 0.922 ms. Sparse figures are components of full-consumption trace. No native transaction comparison; no general engine ranking. Conventional fresh evaluation is cheap on these workloads, so no demonstrated need for hybrid maintenance yet.
+
+Next arm B: full native self-record projection of exact revision payloads, current heads and independent assertions, compare commitment discovery with maintained binding. Bounded fixture checks last-support withdrawal and historical code retrieval after rename. Rebuild each projection for correctness first; no claim of incremental synchronization or native graph write support. Native review and attributed text consumers remain open.
