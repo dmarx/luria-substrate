@@ -39,10 +39,10 @@ type-member = "templates/type-member.html"
 successors = "templates/successors.html"
 
 [assets]
-"topology-force.js" = "templates/topology-force.js"
-"data-model.js" = "templates/data-model.js"
 "style.css" = "templates/style.css"
 "search.js" = "templates/search.js"
+"data-model.js" = "templates/data-model.js"
+"topology-force.js" = "templates/topology-force.js"
 "ci-latency.json" = "templates/ci-latency-pilot.json"
 
 [site]
@@ -76,12 +76,12 @@ output = "documentation.html"
 label = "Documentation"
 
 [[site.navigation]]
-output = "data-model.html"
-label = "Data model"
-
-[[site.navigation]]
 output = "ontology-evolution.html"
 label = "Ontology evolution"
+
+[[site.navigation]]
+output = "data-model.html"
+label = "Data model"
 
 [[site.navigation]]
 output = "ci-latency.html"
@@ -116,3 +116,19 @@ title = "Scoped review inbox"
 output = "review-inbox.html"
 markdown = "review-inbox.md"
 navigation = "Review inbox"
+
+[[site.pages]]
+publication = "PUB-ONBOARDING"
+role = "reference-page"
+title = "Onboarding protocol"
+output = "onboarding.html"
+markdown = "onboarding.md"
+navigation = "Onboarding"
+
+[[site.pages]]
+publication = "PUB-VERIFICATION-STEWARDSHIP"
+role = "reference-page"
+title = "Verification stewardship"
+output = "verification-stewardship.html"
+markdown = "verification-stewardship.md"
+navigation = "Verification stewardship"
