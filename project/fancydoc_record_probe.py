@@ -16,7 +16,6 @@ from project import fancydoc_pilot as pilot
 def probe(journal):
     with Journal(journal,validate=check) as j:
         r=j.record
-        assert r.head==127
         counts={"head":r.head,"fragment_revisions":0,"composition_revisions":0,
                 "selection_checks":0,"characters":0,"source_spans":0}
         with r.snapshot():

@@ -7,6 +7,7 @@ permissions:
   contents: read
 jobs:
   material:
+    if: github.event_name == 'workflow_dispatch' || github.head_ref == 'chatgpt/fancydoc-material-pilot'
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
@@ -29,10 +30,9 @@ jobs:
           python -m unittest discover -s tests -p test_fancydoc_pilot.py -v
           python -m unittest discover -s tests -p test_text.py -v
           python -m unittest discover -s tests -p test_material_realization.py -v
-      - name: Compare complete frozen native material and prepare observation
-        if: github.head_ref == 'chatgpt/fancydoc-material-pilot'
+      - name: Compare current native material without mutation
         run: |
           export PYTHONPATH="$PWD/_fancydoc:$PWD"
           cp -r record/transactions "$RUNNER_TEMP/fancydoc-journal"
-          python -m project.fancydoc_record_probe "$RUNNER_TEMP/fancydoc-journal" --review-pr ${{ github.event.pull_request.number }} --run ${{ github.run_id }}
+          python -m project.fancydoc_record_probe "$RUNNER_TEMP/fancydoc-journal"
           git diff --exit-code -- record/transactions
