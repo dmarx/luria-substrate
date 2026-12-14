@@ -15,7 +15,7 @@ root.replaceChildren();
 const controls=el("div",undefined,root);
 function select(title,options){const l=el("label",title+" ",controls),s=el("select",undefined,l);for(const [v,t] of options){const o=el("option",t,s);o.value=v;}return s;}
 const mode=select("View",[["realized","Realized relationships"],["schema","Declared contracts"],["conceptual","Type-to-type assertions"]]);
-const layout=select("Layout",[["directional","Directional"],["force","Force network"]]);
+const layout=select("Layout",[["force","Force network"],["directional","Directional"]]);
 const focus=select("Type",[["","All groups"],...data.nodes.map(n=>[n.id,n.code+(n.withdrawn?" (withdrawn)":"")])]);
 const pred=select("Predicate",[["","All predicates"],...data.predicates.map(p=>[p.id,p.code+(p.withdrawn?" (withdrawn)":"")])]);
 const sizing=select("Node size",[["equal","Equal size"],["connected","Visible endpoints"],["members","All current members"]]);
