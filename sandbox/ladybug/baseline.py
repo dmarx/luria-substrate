@@ -10,7 +10,7 @@ import random
 import sqlite3
 import sys
 import time
-import traceback
+import statistics
 from collections import defaultdict
 
 import ladybug as lb
@@ -42,6 +42,8 @@ QUERIES = {
 }
 
 def digest(rows):
+    # Canonicalize numeric priority across SQL REAL and source integer values.
+    rows=[tuple(float(v) if isinstance(v,(int,float)) else v for v in row) for row in rows]
     return hashlib.sha256(json.dumps(rows,ensure_ascii=False,separators=(",",":")).encode()).hexdigest()
 
 def result_rows(result):
@@ -164,6 +166,9 @@ def main(root,out):
                         log.write(json.dumps(item)+"\n");log.flush()
                         if round_id==-1: print(item,flush=True)
             report["failures"]=failures
+        samples=[json.loads(line) for line in (out/"measurements.jsonl").read_text().splitlines()]
+        report["warm_median_ms"]={name:{engine:statistics.median(x["full_ns"] for x in samples if x["query"]==name and x["engine"]==engine and x["round"]>=0)/1e6 for engine in ("graph","sql")} for name in QUERIES}
+        print("WARM_MEDIANS",json.dumps(report["warm_median_ms"]),flush=True)
         assert not failures,failures
     finally:
         conn.close();db.close();sql.close()
