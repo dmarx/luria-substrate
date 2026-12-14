@@ -33,8 +33,26 @@ class CommitmentQueryTests(unittest.TestCase):
                 query_payload=r.get(q).payload
                 binding_payload=r.get(b).payload
                 domain=set(result()["candidate_types"])
-                self.assertEqual(domain,{oid("GOAL"),oid("REQUIREMENT")})
-                self.assertEqual(original,set(r.query_result(oid("QUERY-GOALS"))["members"])|set(r.query_result(oid("QUERY-REQUIREMENTS"))["members"]))
+                # Independently reconstruct conceptual reachability from live
+                # authored edges. Keep explicit positive and negative controls
+                # for the adopted classification; do not use the result as oracle.
+                raw={i:r.revision(i) for i,_ in r.facts("identity")}
+                live={i:v for i,v in raw.items() if not v.data["withdrawn"]}
+                expected_domain={root}
+                while True:
+                    extra={v.data["relation"][0] for v in live.values()
+                           if v.kind=="relation" and v.data["relation"][1]==pred
+                           and v.data["relation"][2] in expected_domain
+                           and v.data["relation"][0] in live
+                           and live[v.data["relation"][0]].kind=="type"}
+                    if extra<=expected_domain:
+                        break
+                    expected_domain.update(extra)
+                self.assertEqual(domain,expected_domain)
+                self.assertTrue({oid("GOAL"),oid("REQUIREMENT"),oid("PRINCIPLE"),oid("GUIDELINE")}<=domain)
+                self.assertNotIn(oid("DECISION"),domain)
+                self.assertEqual(original,{i for i,v in live.items()
+                    if v.kind=="composition" and v.data["type_id"] in expected_domain})
                 t=tx("Create unrelated third and fourth types with existing members")
                 a=t.define_type(code="FIXTURE-THIRD-TYPE",properties={oid("description"):"Fixture only"})
                 c=t.define_type(code="FIXTURE-FOURTH-TYPE",properties={oid("description"):"Fixture only"})

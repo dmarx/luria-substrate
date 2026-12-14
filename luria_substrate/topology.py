@@ -1,7 +1,8 @@
 """Read-only reflective topology, separate contracts from assertions.
 
-The grouping key is a structural type identity or an explicit unclassified
-kernel-kind bucket. Conceptual subtype assertions are not inheritance.
+Relationship endpoints use a definition identity, structural instance group,
+or explicit unclassified kernel-kind bucket. Structural memberships remain
+exact even when a classified definition is independently rendered. Conceptual subtype assertions are not inheritance.
 No Cartesian expansion of unrestricted predicate endpoints.
 """
 from collections import defaultdict
@@ -29,6 +30,8 @@ def topology(record):
                 nodes[key]={"id":key,"code":"Unclassified "+v.kind,"kind":v.kind,"withdrawn":False,"members":0}
             if not v.data["withdrawn"]:
                 nodes[key]["members"]+=1
+                if v.kind=="type" and v.data["type_id"]:
+                    nodes[v.data["type_id"]]["members"]+=1
         # Member counts describe the whole type partition, not the currently
         # visible neighborhood. Also publish exact membership and participating endpoints.
         for node in nodes.values():
@@ -37,6 +40,8 @@ def topology(record):
         for v in revisions.values():
             if not v.data["withdrawn"]:
                 nodes[group(v)]["member_ids"].append(v.id)
+                if v.kind=="type" and v.data["type_id"]:
+                    nodes[v.data["type_id"]]["member_ids"].append(v.id)
         for node in nodes.values(): node["member_ids"].sort()
         predicates=[]
         for v in revisions.values():
@@ -56,6 +61,9 @@ def topology(record):
             for key in ("source","target"):
                 v=revisions[row[key]["id"]]
                 if not v.data["withdrawn"]: connected[group(v)].add(v.id)
+        for v in revisions.values():
+            if v.kind=="type" and v.data["type_id"] and v.id in connected[group(v)]:
+                connected[v.data["type_id"]].add(v.id)
         for key,ids in connected.items(): nodes[key]["connected_members"]=len(ids)
         edges=[]
         for (a,p,b),rows in sorted(groups.items()):
