@@ -1,0 +1,53 @@
+{
+  "source_run": 49368422041,
+  "source_commit": "3a75d99b5989843a970ba8c64420203a6e6642a7",
+  "fancydoc": "bf38871ba6cbe5fa833b94ebb4416b72812db3f8",
+  "final_rows": {
+    "contract_finding": 0,
+    "migration_decision": 0,
+    "migration_obligation": 0,
+    "migration_source": 0,
+    "ontology_assignment": 703,
+    "ontology_definition": 68,
+    "ontology_live": 1764,
+    "transformation_participant": 6,
+    "vocabulary_member": 14
+  },
+  "finding_rule_occurrences": {},
+  "head": 127,
+  "nonempty_prefixes": {
+    "findings": 0,
+    "obligations": 0
+  },
+  "prefixes": 127,
+  "projection_comparisons": 1143,
+  "rows_across_prefixes": {
+    "contract_finding": 0,
+    "migration_decision": 0,
+    "migration_obligation": 0,
+    "migration_source": 0,
+    "ontology_assignment": 40644,
+    "ontology_definition": 4358,
+    "ontology_live": 98082,
+    "transformation_participant": 258,
+    "vocabulary_member": 767
+  },
+  "timing_scope": "one sequential pass, unequal work: native cached read versus fresh on-demand evaluation; replay includes event transition check",
+  "timing_seconds": {
+    "native_projection_read_s": {
+      "max": 0.003984647999999424,
+      "median": 0.0015684470000039141,
+      "sum": 0.2299763459999582
+    },
+    "on_demand_evaluation_s": {
+      "max": 0.015321919999998102,
+      "median": 0.00534689200000571,
+      "sum": 0.7907982600000238
+    },
+    "relational_replay_with_transition_check_s": {
+      "max": 0.024953419999995674,
+      "median": 0.0062534810000016705,
+      "sum": 0.9499667369999756
+    }
+  }
+}

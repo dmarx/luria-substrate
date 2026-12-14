@@ -1,0 +1,40 @@
+name: Relational knowledge record pilot
+on:
+  pull_request:
+    branches: [main]
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  compare:
+    if: github.event_name == 'workflow_dispatch' || github.head_ref == 'chatgpt/relational-record-pilot'
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+      - uses: actions/checkout@v4
+        with:
+          repository: dmarx/fancydoc
+          ref: bf38871ba6cbe5fa833b94ebb4416b72812db3f8
+          path: _fancydoc
+          persist-credentials: false
+      - name: Test optional relational implementation
+        run: |
+          test "$(git -C _fancydoc rev-parse HEAD)" = "bf38871ba6cbe5fa833b94ebb4416b72812db3f8"
+          export PYTHONPATH="$PWD/_fancydoc:$PWD"
+          python -m unittest discover -s tests -p test_relational_record_pilot.py -v
+          python -m unittest discover -s tests -p test_relational_ontology.py -v
+      - name: Compare independently replayed history and selected queries
+        run: |
+          export PYTHONPATH="$PWD/_fancydoc:$PWD"
+          python -m project.relational_record_probe record/transactions
+          git diff --exit-code -- record/transactions
+      - name: Compare on-demand ontology at every frozen prefix
+        run: |
+          export PYTHONPATH="$PWD/_fancydoc:$PWD"
+          python -m project.relational_ontology_probe record/transactions
+          git diff --exit-code -- record/transactions
