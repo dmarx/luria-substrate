@@ -48,6 +48,8 @@ jobs:
         run: /usr/bin/time -v -o evidence/mutation-time.txt python -m sandbox.ladybug.mutations evidence
       - name: Native self-record and historical assertion projection
         run: /usr/bin/time -v -o evidence/native-time.txt python -m sandbox.ladybug.native_projection evidence
+      - name: Native review inbox selection comparison
+        run: /usr/bin/time -v -o evidence/review-time.txt python -m sandbox.ladybug.review_comparison evidence
       - uses: actions/upload-artifact@v4
         if: always()
         with:
