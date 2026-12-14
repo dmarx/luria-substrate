@@ -18,9 +18,16 @@ class ComposableDocumentationTests(unittest.TestCase):
         with tempfile.TemporaryDirectory() as tmp:
             tmp = Path(tmp)
             directory = tmp / "transactions"
-            shutil.copytree(ROOT, directory)
+            # The test requires a known reviewed starting state. Later real
+            # observations may legitimately stale the handoff; never acknowledge
+            # those changes just to make this synthetic propagation test green.
+            # Head 127 is the verified pre-pilot fixture, with fresh baselines.
+            directory.mkdir()
+            for path in sorted(ROOT.glob("*.json"))[:127]:
+                shutil.copy2(path, directory / path.name)
             with Journal(directory, validate=check) as j:
                 r = j.record
+                self.assertEqual(r.head, 127)
                 passage, req, handoff = (resolve(r, c) for c in ("PASS-AUTHORITY", "DOC-REQUIREMENTS", "DOC-HANDOFF"))
                 original = inspect_all(r)
                 for oid in (passage, req, handoff):
