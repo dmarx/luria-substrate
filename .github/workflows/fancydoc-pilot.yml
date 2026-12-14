@@ -1,0 +1,38 @@
+name: FancyDoc material compatibility pilot
+on:
+  pull_request:
+    branches: [main]
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  material:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+      - uses: actions/checkout@v4
+        with:
+          repository: dmarx/fancydoc
+          ref: 9e954c0f786eef3c9385b0c35042ff5edc095004
+          path: _fancydoc
+          persist-credentials: false
+      - name: Verify pinned optional dependency and exercise compatibility
+        run: |
+          test "$(git -C _fancydoc rev-parse HEAD)" = "9e954c0f786eef3c9385b0c35042ff5edc095004"
+          export PYTHONPATH="$PWD/_fancydoc:$PWD"
+          python -c "import fancydoc; print(fancydoc.__file__)"
+          python -m unittest discover -s tests -p test_fancydoc_pilot.py -v
+          python -m unittest discover -s tests -p test_text.py -v
+          python -m unittest discover -s tests -p test_material_realization.py -v
+      - name: Compare complete frozen native material and prepare observation
+        if: github.head_ref == 'chatgpt/fancydoc-material-pilot'
+        run: |
+          export PYTHONPATH="$PWD/_fancydoc:$PWD"
+          cp -r record/transactions "$RUNNER_TEMP/fancydoc-journal"
+          python -m project.fancydoc_record_probe "$RUNNER_TEMP/fancydoc-journal" --review-pr ${{ github.event.pull_request.number }} --run ${{ github.run_id }}
+          git diff --exit-code -- record/transactions
