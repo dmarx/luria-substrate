@@ -1,4 +1,4 @@
-name: Columnar publication experiment
+name: Columnar publication verification
 on:
   pull_request:
   push:

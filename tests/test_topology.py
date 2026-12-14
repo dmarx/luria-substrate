@@ -25,6 +25,11 @@ class TopologyTests(unittest.TestCase):
             self.assertEqual(node["member_ids"],[x])
             self.assertEqual(node["connected_members"],1)
             self.assertEqual(len(d["type_assertions"]),1)
+            definition=next(n for n in d["nodes"] if n["id"]=="definition:"+a)
+            self.assertEqual(definition["member_ids"],[a])
+            self.assertEqual(definition["definition_id"],a)
+            self.assertTrue(any(e["source"]=="definition:"+a and e["target"]=="definition:"+b for e in d["edges"]))
+            self.assertEqual({o["id"] for o in d["objects"]},{oid for oid,_ in r.facts("identity")})
             e=next(e for e in d["edges"] if e["predicate"]==p)
             self.assertEqual((e["source"],e["target"],e["assertions"],e["distinct_pairs"]),(a,b,2,1))
             self.assertEqual(set(e["assertion_ids"]),{one,two})
@@ -35,3 +40,21 @@ class TopologyTests(unittest.TestCase):
             t.commit()
             self.assertEqual(next(e for e in topology(r)["edges"] if e["predicate"]==p)["assertions"],1)
             self.assertEqual(len(topology(r)["assertions"]),3)
+
+    def test_classified_definition_retains_exact_membership(self):
+        with RealizationRecord() as r:
+            t=r.transaction(actor="test",reason="definition classification is not subsumption")
+            m=t.define_type(code="META")
+            a=t.define_type(code="A",type_id=m)
+            p=t.define_predicate()
+            t.relate(a,p,m)
+            t.commit()
+            d=topology(r)
+            nodes={n["id"]:n for n in d["nodes"]}
+            self.assertEqual(nodes[m]["member_ids"],[a])
+            self.assertEqual(nodes[m]["connected_members"],1)
+            self.assertEqual(nodes["definition:"+a]["member_ids"],[a])
+            self.assertEqual(nodes["definition:"+a]["connected_members"],1)
+            self.assertEqual(set(nodes[m]["member_ids"]),{oid for _,oid in r.lookup("type_members",(m,))})
+            self.assertEqual(d["edges"][0]["source"],"definition:"+a)
+            self.assertEqual(d["edges"][0]["target"],"definition:"+m)
