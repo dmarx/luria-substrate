@@ -1,0 +1,22 @@
+name: Architecture commitment preparation preview
+on:
+  pull_request:
+    branches: [main]
+permissions:
+  contents: read
+jobs:
+  preview:
+    if: github.head_ref == 'chatgpt/architecture-commitments'
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+      - name: Prepare and validate native transaction in disposable journal
+        run: |
+          cp -r record/transactions "$RUNNER_TEMP/architecture-journal"
+          python -m project.prepare_architecture_commitments "$RUNNER_TEMP/architecture-journal" --review-pr ${{ github.event.pull_request.number }}
+          git diff --exit-code -- record/transactions
