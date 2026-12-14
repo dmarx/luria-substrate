@@ -1,0 +1,21 @@
+name: Prospective evidence audit
+on:
+  push:
+    branches: [chatgpt/prospective-evidence-audit]
+permissions:
+  contents: read
+jobs:
+  audit:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+      - run: |
+          python -m luria_substrate.project_record publish PUB-CONTRIBUTOR --stdout
+          python -m luria_substrate.project_record list
+          python -m luria_substrate.project_record publish PUB-STYLE-GUIDE --stdout
+          python -m project.prospective_evidence_audit
