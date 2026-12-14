@@ -52,6 +52,8 @@ jobs:
         run: /usr/bin/time -v -o evidence/review-time.txt python -m sandbox.ladybug.review_comparison evidence
       - name: Mixed-relation dialectic expressiveness
         run: python -m sandbox.ladybug.dialectic evidence
+      - name: In-engine semantic relation composition
+        run: python -m sandbox.ladybug.semantic_composition evidence
       - uses: actions/upload-artifact@v4
         if: always()
         with:
