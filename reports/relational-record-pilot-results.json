@@ -1,0 +1,38 @@
+{
+  "source_run": 49367169117,
+  "source_commit": "131223bccb2f2e95c4725811b0b8524ebde0b1e3",
+  "counts": {
+    "code_points": 2515050,
+    "decision_roots": 13,
+    "evidence_gap_pairs": 23,
+    "identities": 1779,
+    "material_revisions": 525,
+    "membership_checks": 54,
+    "projection_rows": 5601,
+    "relational_db_bytes": 4210688,
+    "revision_digest": "c5c0eb93db11e9f07287286ffcbd4a20965e617bd0c24481f14cab8f8d3a6866",
+    "revisions": 1910,
+    "source_spans": 2598
+  },
+  "fancydoc": "bf38871ba6cbe5fa833b94ebb4416b72812db3f8",
+  "head": 127,
+  "replay_timings": [
+    {
+      "native_replay_s": 8.713967749000002,
+      "order": [
+        "native",
+        "relational"
+      ],
+      "relational_replay_s": 0.23932775800000172
+    },
+    {
+      "native_replay_s": 8.825400317,
+      "order": [
+        "relational",
+        "native"
+      ],
+      "relational_replay_s": 0.22977401200000003
+    }
+  ],
+  "timing_scope": "unequal maintained capabilities; in-memory replay only"
+}
