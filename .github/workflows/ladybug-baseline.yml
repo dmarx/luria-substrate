@@ -1,0 +1,49 @@
+name: LadybugDB comparative baseline
+on:
+  push:
+    branches: [chatgpt/ladybug-baseline]
+permissions:
+  contents: read
+jobs:
+  baseline:
+    runs-on: ubuntu-latest
+    timeout-minutes: 35
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - name: Native governing context
+        run: |
+          python -m luria_substrate.project_record publish PUB-CONTRIBUTOR --stdout
+          python -m luria_substrate.project_record list
+          python -m luria_substrate.project_record publish PUB-STYLE-GUIDE --stdout
+          python -m luria_substrate.project_record show DP-015
+          python -m luria_substrate.project_record show REQ-020
+      - uses: actions/checkout@v4
+        with:
+          repository: dmarx/nucleation
+          ref: 8c02008f6044ffd7e10cb9337726b4428e4ce72a
+          path: upstream-nucleation
+      - name: Install isolated experimental dependencies
+        run: |
+          mkdir -p evidence
+          python -m pip install 'ladybug==0.23.0' 'pyarrow==19.0.1' 'luria @ git+https://github.com/dmarx/luria.git@6a9d836918445dae08bdeeaad90b2daa9b8c6bb8'
+          python -m pip freeze > evidence/dependencies.txt
+      - name: Export using existing Luria reader
+        run: |
+          cd upstream-nucleation
+          /usr/bin/time -v -o ../evidence/export-time.txt luria export --out "$GITHUB_WORKSPACE/evidence/source.sqlite"
+      - name: Run graph and SQL baseline
+        env:
+          PYTHONUNBUFFERED: '1'
+        run: |
+          /usr/bin/time -v -o evidence/baseline-time.txt python -m sandbox.ladybug.baseline upstream-nucleation evidence
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: ladybug-baseline-evidence
+          path: |
+            evidence/*.json
+            evidence/*.jsonl
+            evidence/*.txt
