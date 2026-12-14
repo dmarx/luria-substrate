@@ -1,0 +1,43 @@
+name: Julia categorical sandbox
+on:
+  push:
+    branches: [chatgpt/julia-categorical-sandbox]
+permissions:
+  contents: read
+jobs:
+  experiment:
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+      - name: Native governing context
+        run: |
+          python -m luria_substrate.project_record publish PUB-CONTRIBUTOR --stdout
+          python -m luria_substrate.project_record list
+          python -m luria_substrate.project_record publish PUB-STYLE-GUIDE --stdout
+          python -m luria_substrate.project_record show DP-015
+          python -m luria_substrate.project_record show REQ-020
+      - uses: julia-actions/setup-julia@v2
+        with:
+          version: '1.12'
+      - name: Install isolated experimental packages
+        working-directory: sandbox/julia
+        env:
+          JULIA_PKG_PRECOMPILE_AUTO: '0'
+        run: julia --project=. -e 'using Pkg; Pkg.add(["Catlab", "AlgebraicRewriting"]); Pkg.status()'
+      - name: Run finite relation and categorical rewriting experiments
+        working-directory: sandbox/julia
+        run: |
+          set -o pipefail
+          julia --project=. experiment.jl | tee results.txt
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: julia-sandbox-evidence
+          path: |
+            sandbox/julia/Project.toml
+            sandbox/julia/Manifest.toml
+            sandbox/julia/results.txt
