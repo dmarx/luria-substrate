@@ -27,8 +27,14 @@ jobs:
           test "$(git -C _fancydoc rev-parse HEAD)" = "bf38871ba6cbe5fa833b94ebb4416b72812db3f8"
           export PYTHONPATH="$PWD/_fancydoc:$PWD"
           python -m unittest discover -s tests -p test_relational_record_pilot.py -v
+          python -m unittest discover -s tests -p test_relational_ontology.py -v
       - name: Compare independently replayed history and selected queries
         run: |
           export PYTHONPATH="$PWD/_fancydoc:$PWD"
           python -m project.relational_record_probe record/transactions
+          git diff --exit-code -- record/transactions
+      - name: Compare on-demand ontology at every frozen prefix
+        run: |
+          export PYTHONPATH="$PWD/_fancydoc:$PWD"
+          python -m project.relational_ontology_probe record/transactions
           git diff --exit-code -- record/transactions

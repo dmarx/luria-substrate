@@ -334,7 +334,7 @@ class RelationalRecord:
             INSERT INTO head VALUES (?,?) ON CONFLICT(id) DO UPDATE SET number=excluded.number
             """,(oid,num))
 
-    def apply_entry(self,data):
+    def apply_entry(self,data,*,validate=None):
         """Atomic replay of one trusted entry, not a general authoring API."""
         self.db.execute("BEGIN IMMEDIATE")
         try:
@@ -361,6 +361,8 @@ class RelationalRecord:
                 GROUP BY code HAVING count(*)>1 LIMIT 1
                 """).fetchone():
                 raise ReplayError("duplicate current code")
+            if validate is not None:
+                validate(self)
             self.db.commit()
         except BaseException:
             self.db.rollback()
